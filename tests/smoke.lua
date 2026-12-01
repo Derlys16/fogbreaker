@@ -324,6 +324,23 @@ local fl = ExploreForeverDB.flags[flagged.key]
 check(fl.realX == 40 and fl.realY == 65, "à la découverte : la vraie position est jointe au signalement")
 local exp = ns.ExportText()
 check(exp:find("\nE;" .. flagged.key .. ";Redridge Mountains;40;58;", 1, true) and exp:find(";40;65", 1, true), "export : signalement avec position fausse et vraie")
+-- une position signalée ne guide plus le trajet
+playerMap = 1
+ACH[2].crit[1][2] = false
+ns.Update(false)
+local canyonIt
+for _, it in ipairs(ns.state.route) do if it.name == "Canyons des Carmines" then canyonIt = it end end
+local firstBefore = ns.state.route[1].name
+ns.ToggleFlag(canyonIt, "Redridge Mountains")
+ns.Update(false)
+local last = ns.state.route[#ns.state.route]
+check(last.name == "Canyons des Carmines" and last.flagged and not last.dist, "signalée : passe en fin de trajet, sans distance")
+check(ns.PlaceMarkers({ last }) == 0, "signalée : aucun marqueur posé dessus")
+ns.DrawMapPins()
+ns.ToggleFlag(last, "Redridge Mountains")
+ns.Update(false)
+check(ns.state.route[1].name == firstBefore, "signalement annulé : l'ordre d'origine revient")
+
 local again = { key = "k-test", name = "Test", x = 1, y = 1 }
 ns.ToggleFlag(again); ns.ToggleFlag(again)
 check(not ExploreForeverDB.flags["k-test"], "second clic droit : signalement annulé")

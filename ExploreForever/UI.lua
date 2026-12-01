@@ -268,7 +268,8 @@ function ns.ItemClick(it, button)
     end
     ns.Update(ns.placed)
   else
-    if ns.Goto(it) then Sound("MAP_PING"); ns.Print("cap sur " .. it.name .. " !")
+    if it.flagged then ns.Print(it.name .. " : position signalée erronée, pas de marqueur. Clic droit pour annuler le signalement.")
+    elseif ns.Goto(it) then Sound("MAP_PING"); ns.Print("cap sur " .. it.name .. " !")
     else ns.Print(it.name .. " : position inconnue. Clic droit sur place pour l'enregistrer.") end
     if ns.RefreshAll then ns.RefreshAll() end
   end
@@ -342,7 +343,8 @@ end
 
 -- Texte de droite d'une sous-zone : distance, coordonnées ou position inconnue
 local function InfoText(it)
-  local star = it.flagged and " |TInterface\\COMMON\\Indicator-Red:10|t" or (it.fp and "" or (" " .. SourceDot(it.src)))
+  if it.flagged then return RED .. "signalée|r |TInterface\\COMMON\\Indicator-Red:10|t" end
+  local star = it.fp and "" or (" " .. SourceDot(it.src))
   if not it.x then return RED .. "position ?|r" end
   if it.dist then
     local d = it.dist >= 1000 and string.format("%.1f km", it.dist / 1000) or (math.floor(it.dist / 10 + 0.5) * 10 .. " m")

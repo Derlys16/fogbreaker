@@ -1,5 +1,10 @@
 # Notes de version — Explore Forever
 
+## v1.9.2 — Correctif signalements (2026-12-02)
+
+- Une position signalée erronée ne guide plus le trajet : elle passe en fin de liste, sans marqueur, et l'ordre est recalculé sans elle.
+- Sur la carte du monde, elle reste visible en rouge, détachée du tracé.
+
 ## v1.9.1 — Signaler une erreur (2026-12-02)
 
 - Clic droit sur une sous-zone ou un point de vol : la position est signalée erronée (pastille rouge). Un second clic droit annule.

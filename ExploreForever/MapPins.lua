@@ -90,8 +90,10 @@ function ns.DrawMapPins()
   -- points : le joueur (s'il est sur cette carte), puis le trajet
   local pts = {}
   if px then pts[#pts + 1] = { x = px, y = py, player = true } end
+  local flagged = {}
   for _, it in ipairs(route) do
-    if it.x then pts[#pts + 1] = { x = it.x, y = it.y, item = it } end
+    if it.x and it.flagged then flagged[#flagged + 1] = { x = it.x, y = it.y, item = it }
+    elseif it.x then pts[#pts + 1] = { x = it.x, y = it.y, item = it } end
   end
 
   local nl = 0
@@ -107,6 +109,8 @@ function ns.DrawMapPins()
     l:Show()
   end
 
+  -- les positions signalées erronées : en rouge, hors du trajet
+  for _, pt in ipairs(flagged) do pts[#pts + 1] = pt end
   local np = 0
   for _, pt in ipairs(pts) do
     if pt.item then
@@ -116,7 +120,9 @@ function ns.DrawMapPins()
       p:SetScale(inv)
       p:ClearAllPoints()
       p:SetPoint("CENTER", overlay, "TOPLEFT", pt.x / 100 * w / inv, -pt.y / 100 * h / inv)
-      if pt.item.fp then
+      if pt.item.flagged then
+        p.icon:SetTexture("Interface\\COMMON\\Indicator-Red"); p.num:SetText("")
+      elseif pt.item.fp then
         p.icon:SetTexture(FLY_TEX); p.num:SetText("")
       else
         p.icon:SetTexture(DOT_TEX); p.num:SetText(pt.item.index)

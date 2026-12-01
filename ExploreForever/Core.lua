@@ -251,8 +251,9 @@ ns.TwoOpt = TwoOpt
 -- Plus proche voisin depuis le joueur, puis 2-opt
 local function Order(items, px, py)
   local known, unknown = {}, {}
+  -- une position signalée erronée ne guide plus le trajet : elle passe à la fin
   for _, it in ipairs(items) do
-    if it.x then known[#known + 1] = it else unknown[#unknown + 1] = it end
+    if it.x and not it.flagged then known[#known + 1] = it else unknown[#unknown + 1] = it end
   end
   local out = {}
   local cx, cy = px or 50, py or 50
@@ -475,7 +476,7 @@ function ns.ZoneState()
   st.route = Order(all, px, py)
   for i, it in ipairs(st.route) do
     it.index = i
-    if it.x and px then it.dist = Distance(it.map or mapID, px, py, it.x, it.y) end
+    if it.x and px and not it.flagged then it.dist = Distance(it.map or mapID, px, py, it.x, it.y) end
   end
   return st
 end
@@ -563,7 +564,7 @@ function ns.ClearMarkers()
 end
 
 local function AddOne(it, label)
-  if not (it and it.x and it.map) then return false end
+  if not (it and it.x and it.map) or it.flagged then return false end
   if ns.HasTomTom() then
     local uid = TomTom:AddWaypoint(it.map, it.x / 100, it.y / 100, {
       -- sur la carte du monde, nos propres repères numérotés remplacent ceux de TomTom
