@@ -1,5 +1,13 @@
 # Notes de version — Explore Forever
 
+## v1.5.0 — Défis d'Héritage (2026-12-01)
+
+- Onglet Azeroth : progression des défis d'Héritage d'exploration, sur 3 points (Royaumes de l'Est, Kalimdor, Azeroth).
+- Chaque zone indique si elle est à ton niveau, facile ou trop haute, et si c'est un territoire ennemi. Niveau et faction sont lus sur ton personnage.
+- Les zones sont triées par utilité : à ton niveau d'abord, puis le continent le plus proche de son point.
+- Mont Hyjal et Shen'dralas reconnus (positions à relever en jeu).
+- /explo tout affiche les points d'Héritage obtenus.
+
 ## v1.4.0 — Rives-Claires complète (2026-12-01)
 
 - Garde du sud : position ajoutée en 36, 73 (vérifiée en jeu).

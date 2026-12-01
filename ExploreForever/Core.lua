@@ -264,9 +264,37 @@ function ns.ZoneState()
   return st
 end
 
+-- Conseil pour une zone selon le niveau et la faction du personnage
+-- tag : "level" (à ton niveau), "easy" (sous ton niveau), "high" (trop haut) ; hostile : zone de l'autre faction
+local TAG_RANK = { level = 1, easy = 2, high = 3 }
+
+-- Défis d'Héritage d'exploration : points obtenus et continent à prioriser
+local function LegacyPoints(ex)
+  local ct = ns.CONTINENT_TOTAL or { EK = 23, K = 20 }
+  ex.EKdone, ex.Kdone = ex.EK >= ct.EK, ex.K >= ct.K
+  ex.points = (ex.EKdone and 1 or 0) + (ex.Kdone and 1 or 0) + ((ex.EKdone and ex.Kdone) and 1 or 0)
+  -- le continent le plus proche de la fin rapporte son point en premier
+  local remEK, remK = ct.EK - ex.EK, ct.K - ex.K
+  if remEK == 0 then ex.focus = "K" elseif remK == 0 then ex.focus = "EK"
+  else ex.focus = (remEK <= remK) and "EK" or "K" end
+end
+function ns.Advice(info)
+  if not info then return nil end
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  local my = faction == "Alliance" and "A" or (faction == "Horde" and "H" or nil)
+  local lmin, lmax, side = info[2], info[3], info[4]
+  local tag
+  if lvl >= lmax and lmax < 60 then tag = "easy"
+  elseif lvl >= lmin - 3 then tag = "level"
+  else tag = "high" end
+  return tag, (side ~= "C" and my and side ~= my) or false
+end
+
 -- Progression de toutes les zones (onglet Azeroth et /explo tout)
 function ns.AllProgress()
   local rows = {}
+  local ex = { done = 0, total = ns.EXPLORER_TOTAL or 43, EK = 0, K = 0 }
   for _, a in ipairs(achs) do
     local all = Criteria(a)
     local done, unknown, miss = 0, 0, {}
@@ -277,16 +305,30 @@ function ns.AllProgress()
         if not it.x then unknown = unknown + 1 end
       end
     end
-    rows[#rows + 1] = { ach = a, name = a.mapName or a.name, icon = a.icon, total = #all, done = done, unknown = unknown, missing = miss }
+    local info = a.data and ns.ZONE_INFO and ns.ZONE_INFO[a.data.name]
+    local tag, hostile = ns.Advice(info)
+    local row = { ach = a, name = a.mapName or a.name, icon = a.icon, total = #all, done = done,
+      unknown = unknown, missing = miss, info = info, tag = tag, hostile = hostile }
+    if info and done == #all then
+      ex.done = ex.done + 1
+      ex[info[1]] = ex[info[1]] + 1
+    end
+    rows[#rows + 1] = row
   end
+  LegacyPoints(ex)
+  for _, row in ipairs(rows) do row.focus = row.info and row.info[1] == ex.focus end
   table.sort(rows, function(x, y)
     local cx, cy = x.done == x.total, y.done == y.total
-    if cx ~= cy then return cy end                      -- les zones finies en bas
+    if cx ~= cy then return cy end                       -- les zones finies en bas
+    local tx = (TAG_RANK[x.tag] or 4) + (x.hostile and 0.5 or 0)
+    local ty = (TAG_RANK[y.tag] or 4) + (y.hostile and 0.5 or 0)
+    if tx ~= ty then return tx < ty end                  -- à ton niveau, puis faciles, puis trop hautes
+    if x.focus ~= y.focus then return x.focus end        -- puis le continent prioritaire
     local rx, ry = x.total - x.done, y.total - y.done
     if rx ~= ry then return rx < ry end                  -- les plus proches de la fin en haut
     return x.name < y.name
   end)
-  return rows
+  return rows, ex
 end
 
 ---------------------------------------------------------------- marqueurs
@@ -382,11 +424,13 @@ end
 
 ---------------------------------------------------------------- commandes
 local function ShowAll()
-  local rows = ns.AllProgress()
+  local rows, ex = ns.AllProgress()
   local todo = 0
   for _, r in ipairs(rows) do if r.done < r.total then todo = todo + 1 end end
+  Print(string.format("défis d'Héritage d'exploration : %d / 3 points — Royaumes de l'Est %d/23, Kalimdor %d/20.",
+    ex.points, ex.EK, ex.K))
   if todo == 0 then Print("toutes les explorations sont terminées !") return end
-  Print(todo .. " zone(s) à finir :")
+  Print(todo .. " zone(s) à finir, les plus utiles d'abord :")
   for _, r in ipairs(rows) do
     if r.done < r.total then
       DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s : %d/%d%s", r.name, r.done, r.total,

@@ -4,6 +4,16 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.5.0", date = "2026-12-01", title = "Défis d'Héritage",
+    notes = {
+      "Onglet Azeroth : progression des défis d'Héritage d'exploration, sur 3 points (Royaumes de l'Est, Kalimdor, Azeroth).",
+      "Chaque zone indique si elle est à ton niveau, facile ou trop haute, et si c'est un territoire ennemi. Niveau et faction sont lus sur ton personnage.",
+      "Les zones sont triées par utilité : à ton niveau d'abord, puis le continent le plus proche de son point.",
+      "Mont Hyjal et Shen'dralas reconnus (positions à relever en jeu).",
+      "/explo tout affiche les points d'Héritage obtenus.",
+    },
+  },
+  {
     v = "1.4.0", date = "2026-12-01", title = "Rives-Claires complète",
     notes = {
       "Garde du sud : position ajoutée en 36, 73 (vérifiée en jeu).",

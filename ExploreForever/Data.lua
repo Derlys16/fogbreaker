@@ -718,3 +718,41 @@ Z("Riverglades", "riverglades|rives clair", {
   { "Wheeler's Grange", 54, 76, "wheeler|charron" },                      -- Grange des Charron
   { "Windstead", 76, 37, "windstead|venteuse" },                          -- Venteuse
 })
+
+-- Mont Hyjal et Shen'dralas : zones reconnues, positions à relever en jeu
+Z("Mount Hyjal", "hyjal", {})
+Z("Shen'dralas", "shen dralas|shendralas", {})
+
+---------------------------------------------------------------- INFOS DE ZONE (défi d'Héritage « Explorateur »)
+-- Les 43 zones des hauts faits d'exploration de continent : continent, niveaux, faction (A/H/C = contestée).
+-- Défis d'Héritage : 1 point pour les Royaumes de l'Est (23 zones), 1 pour Kalimdor (20),
+-- 1 pour Explorer Azeroth (les deux continents). Soit 3 points en tout.
+-- Niveaux d'après Classic, et pour les zones nouvelles d'après les guides de Forever.
+ns.EXPLORER_TOTAL = 43
+ns.CONTINENT_TOTAL = { EK = 23, K = 20 }
+ns.ZONE_INFO = {
+  -- Royaumes de l'Est (23)
+  ["Elwynn Forest"] = { "EK", 1, 10, "A" },        ["Dun Morogh"] = { "EK", 1, 10, "A" },
+  ["Tirisfal Glades"] = { "EK", 1, 10, "H" },      ["Westfall"] = { "EK", 10, 20, "A" },
+  ["Loch Modan"] = { "EK", 10, 20, "A" },          ["Silverpine Forest"] = { "EK", 10, 20, "H" },
+  ["Redridge Mountains"] = { "EK", 15, 25, "C" },  ["Duskwood"] = { "EK", 18, 30, "C" },
+  ["Wetlands"] = { "EK", 20, 30, "C" },            ["Hillsbrad Foothills"] = { "EK", 20, 30, "C" },
+  ["Alterac Mountains"] = { "EK", 30, 40, "C" },   ["Arathi Highlands"] = { "EK", 30, 40, "C" },
+  ["Stranglethorn Vale"] = { "EK", 30, 45, "C" },  ["Badlands"] = { "EK", 35, 45, "C" },
+  ["Swamp of Sorrows"] = { "EK", 35, 45, "C" },    ["Riverglades"] = { "EK", 36, 44, "C" },
+  ["The Hinterlands"] = { "EK", 40, 50, "C" },     ["Searing Gorge"] = { "EK", 43, 50, "C" },
+  ["Blasted Lands"] = { "EK", 45, 55, "C" },       ["Burning Steppes"] = { "EK", 50, 58, "C" },
+  ["Western Plaguelands"] = { "EK", 51, 58, "C" }, ["Eastern Plaguelands"] = { "EK", 53, 60, "C" },
+  ["Deadwind Pass"] = { "EK", 55, 60, "C" },
+  -- Kalimdor (20)
+  ["Durotar"] = { "K", 1, 10, "H" },               ["Mulgore"] = { "K", 1, 10, "H" },
+  ["Teldrassil"] = { "K", 1, 10, "A" },            ["The Barrens"] = { "K", 10, 25, "H" },
+  ["Darkshore"] = { "K", 10, 20, "A" },            ["Stonetalon Mountains"] = { "K", 15, 27, "C" },
+  ["Ashenvale"] = { "K", 18, 30, "C" },            ["Thousand Needles"] = { "K", 25, 35, "C" },
+  ["Desolace"] = { "K", 30, 40, "C" },             ["Dustwallow Marsh"] = { "K", 35, 45, "C" },
+  ["Tanaris"] = { "K", 40, 50, "C" },              ["Feralas"] = { "K", 40, 50, "C" },
+  ["Shen'dralas"] = { "K", 42, 50, "C" },          ["Azshara"] = { "K", 45, 55, "C" },
+  ["Felwood"] = { "K", 48, 55, "C" },              ["Un'Goro Crater"] = { "K", 48, 55, "C" },
+  ["Silithus"] = { "K", 55, 60, "C" },             ["Winterspring"] = { "K", 55, 60, "C" },
+  ["Moonglade"] = { "K", 1, 60, "C" },             ["Mount Hyjal"] = { "K", 60, 60, "C" },
+}

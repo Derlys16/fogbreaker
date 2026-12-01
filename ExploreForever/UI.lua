@@ -329,10 +329,25 @@ local aSummary = ap:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 aSummary:SetPoint("TOPLEFT", 0, -2); aSummary:SetPoint("RIGHT", 0, 0); aSummary:SetJustifyH("LEFT")
 
 local aBar = Bar(ap, 18)
-aBar:SetPoint("TOPLEFT", 0, -24); aBar:SetPoint("RIGHT", 0, 0)
+aBar:SetPoint("TOPLEFT", 0, -22); aBar:SetPoint("RIGHT", 0, 0)
+aBar:EnableMouse(true)
+aBar:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine("Défis d'Héritage d'exploration : 3 points")
+  GameTooltip:AddLine("• Royaumes de l'Est (23 zones) : 1 point", 1, 1, 1)
+  GameTooltip:AddLine("• Kalimdor (20 zones) : 1 point", 1, 1, 1)
+  GameTooltip:AddLine("• Azeroth, les deux continents : 1 point de plus", 1, 1, 1)
+  GameTooltip:AddLine(" ")
+  GameTooltip:AddLine("L'exploration compte par personnage, les points pour tout le compte. Le plus efficace : explorer chaque zone pendant que tu y montes de niveau, en finissant d'abord le continent le plus avancé pour toucher son point plus tôt.", 0.8, 0.8, 0.8, true)
+  GameTooltip:Show()
+end)
+aBar:SetScript("OnLeave", GameTooltip_Hide)
+
+local aSub = ap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+aSub:SetPoint("TOPLEFT", 0, -46); aSub:SetPoint("RIGHT", 0, 0); aSub:SetJustifyH("LEFT")
 
 local aScroll = Scroll(ap)
-aScroll:SetPoint("TOPLEFT", 0, -52)
+aScroll:SetPoint("TOPLEFT", 0, -64)
 aScroll:SetPoint("BOTTOMRIGHT", aScroll.hasBar and -24 or 0, 0)
 local aContent = aScroll.content
 local aRows = {}
@@ -347,8 +362,11 @@ local function AzerothRow(i)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetSize(24, 24); r.icon:SetPoint("LEFT", 2, 0)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  r.name:SetPoint("LEFT", 32, 0); r.name:SetPoint("RIGHT", -130, 0); r.name:SetJustifyH("LEFT")
+  r.name:SetPoint("TOPLEFT", 32, -2); r.name:SetPoint("RIGHT", -130, 0); r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
+  r.tag = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.tag:SetPoint("BOTTOMLEFT", 32, 2); r.tag:SetPoint("RIGHT", -130, 0); r.tag:SetJustifyH("LEFT")
+  r.tag:SetWordWrap(false)
   r.bar = Bar(r, 14)
   r.bar:SetPoint("RIGHT", -4, 0); r.bar:SetWidth(120)
   r:SetScript("OnEnter", function(self)
@@ -356,6 +374,14 @@ local function AzerothRow(i)
     if not row then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(row.name)
+    if row.info then
+      GameTooltip:AddLine(string.format("Niveaux %d-%d%s", row.info[2], row.info[3],
+        row.info[1] == "EK" and " · Royaumes de l'Est" or " · Kalimdor"), 0.8, 0.8, 0.8)
+      GameTooltip:AddLine("Compte pour les défis d'Héritage d'exploration.", 1, 0.82, 0)
+      if row.focus then GameTooltip:AddLine("Continent prioritaire : le plus proche de son point.", 0.5, 1, 0.5, true) end
+    else
+      GameTooltip:AddLine("Ne compte pas pour les défis d'Héritage.", 0.6, 0.6, 0.6)
+    end
     if #row.missing == 0 then
       GameTooltip:AddLine("Entièrement explorée !", 0.5, 1, 0.5)
     else
@@ -373,8 +399,14 @@ local function AzerothRow(i)
   return r
 end
 
+local TAGS = {
+  level = GREEN .. "À ton niveau|r",
+  easy = GREY .. "Facile, sous ton niveau|r",
+  high = RED .. "Trop haut pour l'instant|r",
+}
+
 local function RefreshAzeroth()
-  local rows = ns.AllProgress()
+  local rows, ex = ns.AllProgress()
   local zonesDone, sumDone, sumTotal = 0, 0, 0
   for _, r in ipairs(aRows) do r:Hide(); r.row = nil end
   for i, row in ipairs(rows) do
@@ -385,11 +417,30 @@ local function RefreshAzeroth()
     r.name:SetText(row.done == row.total and (GREY .. row.name .. "|r") or row.name)
     r.bar:Set(row.done, row.total)
     r.bar.text:SetText(row.done == row.total and "Terminé" or (row.done .. " / " .. row.total))
+    local tag = ""
+    if row.done == row.total then
+      tag = ""
+    elseif row.info then
+      tag = string.format("%s  %s(%d-%d)|r", TAGS[row.tag] or "", GREY, row.info[2], row.info[3])
+      if row.hostile then tag = tag .. RED .. " · territoire ennemi|r" end
+      if row.focus then tag = tag .. GOLD .. " · prioritaire|r" end
+    else
+      tag = GREY .. "hors défis d'Héritage|r"
+    end
+    r.tag:SetText(tag)
   end
   aContent:SetHeight(math.max(1, #rows * AROW_H))
-  aSummary:SetText(string.format("%s%d|r / %d zones terminées", GOLD, zonesDone, #rows))
-  aBar:Set(sumDone, sumTotal)
-  aBar.text:SetText(string.format("%d / %d sous-zones  —  %d %%", sumDone, sumTotal, math.floor(sumDone / math.max(sumTotal, 1) * 100 + 0.5)))
+  aSummary:SetText(string.format("%sDéfis d'Héritage d'exploration : %d / 3 points|r", GOLD, ex.points))
+  aBar:Set(ex.done, ex.total)
+  aBar.text:SetText(ex.points >= 3 and "Les 3 points d'Héritage sont gagnés !"
+    or string.format("%d / %d zones  —  %d %%", ex.done, ex.total, math.floor(ex.done / ex.total * 100 + 0.5)))
+  local function cont(label, n, total, done, focus)
+    local c = done and GREEN or (focus and GOLD or "")
+    return string.format("%s%s %d/%d%s|r", c, label, n, total, done and " |TInterface\\RaidFrame\\ReadyCheck-Ready:12|t" or "")
+  end
+  aSub:SetText(cont("Royaumes de l'Est", ex.EK, 23, ex.EKdone, ex.focus == "EK") .. "   " ..
+    cont("Kalimdor", ex.K, 20, ex.Kdone, ex.focus == "K") .. "   " ..
+    GREY .. "(prioritaire en or)|r")
 end
 
 ---------------------------------------------------------------- page 3 : Nouveautés

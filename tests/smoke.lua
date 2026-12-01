@@ -35,6 +35,8 @@ GetCursorPosition = function() return 0, 0 end
 C_Timer = { After = function(_, fn) fn() end }
 C_AddOns = { GetAddOnMetadata = function() return "TEST" end }
 Enum = { UIMapType = { Zone = 3 } }
+UnitLevel = function() return 38 end
+UnitFactionGroup = function() return "Alliance" end
 
 local maps = { [1] = "Les Carmines", [2] = "Marche de l'Ouest", [3] = "Rives-Claires", [4] = "Forêt d'Elwynn" }
 local playerMap = 2
@@ -108,6 +110,16 @@ for _, c in ipairs({ "", "go", "stop", "auto", "tout", "notes", "version", "aide
   SlashCmdList.EXPLOREFOREVER(c)
 end
 check(true, "toutes les commandes s'exécutent sans erreur")
+
+-- défis d'Héritage et conseils
+local rows, ex = ns.AllProgress()
+check(ex.points == 0 and ex.EK == 0, "0 point d'Héritage, 0 zone terminée")
+check(ex.focus == "K", "sans zone finie, Kalimdor (20 zones) est prioritaire sur l'Est (23)")
+local byName = {}
+for _, r in ipairs(rows) do byName[r.name] = r end
+check(byName["Rives-Claires"].tag == "level", "niveau 38 : Rives-Claires (36-44) est à ton niveau")
+check(byName["Marche de l'Ouest"].tag == "easy", "niveau 38 : Marche de l'Ouest (10-20) est facile")
+check(rows[1].name == "Rives-Claires", "la zone à ton niveau passe en premier")
 
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
