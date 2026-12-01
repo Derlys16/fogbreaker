@@ -4,6 +4,16 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.0.0", date = "2026-12-02", title = "Positions exactes partout",
+    notes = {
+      "549 positions exactes pour les 43 zones des défis d'Héritage (dont Rives-Claires, Mont Hyjal et Shen'dralas), d'après le guide Forever de Wowhead.",
+      "Les positions sont reliées à l'identifiant de chaque critère : elles fonctionnent quelle que soit la langue du jeu. Fini les « position ? » dus à un nom français inconnu.",
+      "Priorité : tes relevés et corrections, puis la position exacte du guide, puis les imports, puis les anciennes estimations.",
+      "Si une mise à jour corrige une position que tu avais signalée, ton signalement est levé et tu es prévenu dans le chat.",
+      "Coordonnées affichées au dixième près.",
+    },
+  },
+  {
     v = "1.9.2", date = "2026-12-02", title = "Correctif signalements",
     notes = {
       "Une position signalée erronée ne guide plus le trajet : elle passe en fin de liste, sans marqueur, et l'ordre est recalculé sans elle.",

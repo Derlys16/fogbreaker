@@ -7,6 +7,12 @@ local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 ns.VERSION = (GetMeta and GetMeta(ADDON, "Version")) or "?"
 ns.COLOR = "|cff4fc3f7"
 
+-- « 61.8, 70 » : coordonnées lisibles, entières ou à une décimale
+function ns.XY(x, y)
+  local function f(v) v = math.floor(v * 10 + 0.5) / 10; return (v == math.floor(v)) and tostring(math.floor(v)) or tostring(v) end
+  return f(x) .. ", " .. f(y)
+end
+
 function ns.Print(msg) DEFAULT_CHAT_FRAME:AddMessage(ns.COLOR .. "Explore Forever|r : " .. msg) end
 local Print = ns.Print
 
@@ -157,9 +163,15 @@ local function Criteria(a)
     local str, _, done, _, _, _, _, _, _, critID = GetAchievementCriteriaInfo(a.id, i)
     local item = { name = str, key = KeyFor(a.id, critID, i), map = a.mapID, done = done and true or false }
     local o = ExploreForeverDB.pos[item.key]
-    if o then
+    local exact = ns.CRIT and critID and ns.CRIT[critID]
+    -- priorité : tes relevés > position exacte du guide > import > estimation de la base
+    if o and o.src ~= "import" then
       item.x, item.y, item.map, item.custom = o.x, o.y, o.m, true
       item.src = o.src or "manual"
+    elseif exact then
+      item.x, item.y, item.map, item.src = exact[1], exact[2], a.mapID or exact[3], "guide"
+    elseif o then
+      item.x, item.y, item.map, item.custom, item.src = o.x, o.y, o.m, true, "import"
     elseif a.data then
       local nstr = norm(str)
       local best, bestScore = nil, 0
@@ -172,7 +184,18 @@ local function Criteria(a)
         item.src = (best[5] == "v" and "verified") or (best[5] == "c" and "community") or "estimate"
       end
     end
-    item.flagged = ExploreForeverDB.flags and ExploreForeverDB.flags[item.key] and true or nil
+    -- un signalement dont la position a été corrigée depuis (mise à jour, import) est levé
+    local flag = ExploreForeverDB.flags and ExploreForeverDB.flags[item.key]
+    if flag and flag.src ~= "import" and item.x and flag.x and not item.custom
+      and (math.abs(flag.x - item.x) > 0.5 or math.abs(flag.y - item.y) > 0.5) then
+      ExploreForeverDB.flags[item.key] = nil
+      ExploreForeverDB.resolved = ExploreForeverDB.resolved or {}
+      ExploreForeverDB.resolved[item.key] = { name = item.name, fromX = flag.x, fromY = flag.y, toX = item.x, toY = item.y }
+      ns.pendingResolved = ns.pendingResolved or {}
+      table.insert(ns.pendingResolved, ExploreForeverDB.resolved[item.key])
+      flag = nil
+    end
+    item.flagged = flag and true or nil
     out[#out + 1] = item
   end
   return out
@@ -891,6 +914,14 @@ function ns.Update(autoPlace)
   elseif autoPlace and st.ach then
     ns.PlaceMarkers(st.route)
   end
+  -- prévenir des signalements levés par une correction
+  if ns.pendingResolved and #ns.pendingResolved > 0 then
+    for _, r in ipairs(ns.pendingResolved) do
+      Print(string.format("%s : position corrigée par la mise à jour (%s > %s). Ton signalement est levé.",
+        r.name, ns.XY(r.fromX, r.fromY), ns.XY(r.toX, r.toY)))
+    end
+    ns.pendingResolved = nil
+  end
   Fire("UPDATE", st)
   return st
 end
@@ -963,7 +994,7 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     if cmd == "ici" then
       local ok, x, y = ns.SaveHere(it, st.mapID)
       if not ok then Print("position du joueur indisponible ici.") return end
-      Print(string.format("%s enregistré en %d, %d.", it.name, x, y))
+      Print(it.name .. " enregistré en " .. ns.XY(x, y) .. ".")
     else
       ns.Forget(it)
       Print(it.name .. " : position par défaut rétablie.")

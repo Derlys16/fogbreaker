@@ -41,7 +41,13 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 
 ## Données
 
-Les noms des sous-zones viennent du jeu, la liste est donc toujours exacte. Les coordonnées viennent de `Data.lua` : d'après la carte Classic pour les zones d'origine (approximatives), et relevées en jeu ou sur les cartes communautaires pour les zones nouvelles de Forever. Les points marqués « vérifié en jeu » ont été confirmés.
+Les noms des sous-zones viennent du jeu. Les positions, par ordre de priorité :
+1. tes relevés automatiques et tes corrections ;
+2. `CritData.lua` : 549 positions exactes, une par critère de haut fait, d'après le guide Forever de Wowhead (indépendantes de la langue) ;
+3. les positions importées ;
+4. `Data.lua` : estimations d'après Classic, en dernier recours.
+
+Les points de vol, les liaisons entre zones et les transports sont dans `Data.lua` et `Travel.lua`.
 
 ## Développement
 

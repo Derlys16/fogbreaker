@@ -260,7 +260,7 @@ function ns.ItemClick(it, button)
     elseif it.x then
       local zone = st and st.ach and st.ach.data and st.ach.data.name
       if ns.ToggleFlag(it, zone) then
-        ns.Print(string.format("%s : position %d, %d signalée erronée. Elle partira dans ton export (/explo export).", it.name, it.x, it.y))
+        ns.Print(string.format("%s : position %s signalée erronée. Elle partira dans ton export (/explo export).", it.name, ns.XY(it.x, it.y)))
         Sound("IG_MAINMENU_OPTION_CHECKBOX_OFF", "MAP_PING")
       else
         ns.Print(it.name .. " : signalement annulé.")
@@ -307,7 +307,7 @@ function ns.ItemTooltip(owner, it)
     GameTooltip:AddLine("Déjà explorée.", 0.5, 1, 0.5)
   else
     if it.x then
-      GameTooltip:AddLine(string.format("Coordonnées : %d, %d", it.x, it.y), 1, 1, 1)
+      GameTooltip:AddLine("Coordonnées : " .. ns.XY(it.x, it.y), 1, 1, 1)
       local label, color = ns.SourceLabel(it.src)
       local c = color == "Green" and { 0.5, 1, 0.5 } or (color == "Yellow" and { 1, 0.82, 0 } or { 0.6, 0.6, 0.6 })
       GameTooltip:AddLine("Fiabilité : " .. label, c[1], c[2], c[3])
@@ -326,6 +326,7 @@ end
 -- Fiabilité d'une position : pastille de couleur + libellé
 local SOURCES = {
   verified = { "Green", "Vérifiée en jeu" },
+  guide = { "Green", "Position exacte du critère (guide Forever de Wowhead)" },
   auto = { "Green", "Relevée automatiquement à ta découverte" },
   manual = { "Green", "Ta correction" },
   import = { "Yellow", "Importée" },
@@ -350,7 +351,7 @@ local function InfoText(it)
     local d = it.dist >= 1000 and string.format("%.1f km", it.dist / 1000) or (math.floor(it.dist / 10 + 0.5) * 10 .. " m")
     return d .. star
   end
-  return GREY .. it.x .. ", " .. it.y .. "|r" .. star
+  return GREY .. ns.XY(it.x, it.y) .. "|r" .. star
 end
 
 local function ZoneRow(i)
@@ -951,7 +952,7 @@ local function FlightRow(i)
     if not it then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(it.name)
-    GameTooltip:AddLine(it.zoneName .. string.format("  (%d, %d)", it.x, it.y), 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(it.zoneName .. "  (" .. ns.XY(it.x, it.y) .. ")", 0.8, 0.8, 0.8)
     if it.flagged then GameTooltip:AddLine("Position signalée erronée par toi.", 1, 0.3, 0.3) end
     if it.known then GameTooltip:AddLine("Déjà connu.", 0.5, 1, 0.5)
     elseif it.unsure then GameTooltip:AddLine("Pas encore vérifié : ouvre la carte d'un maître de vol.", 1, 0.82, 0, true)

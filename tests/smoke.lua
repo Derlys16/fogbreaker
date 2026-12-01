@@ -62,7 +62,7 @@ rawset(WorldMapFrame.ScrollContainer, "Child", Dummy())
 NumTaxiNodes = function() return #taxi end
 TaxiNodeName = function(i) return taxi[i] end
 
-local maps = { [1] = "Les Carmines", [2] = "Marche de l'Ouest", [3] = "Rives-Claires", [4] = "Forêt d'Elwynn" }
+local maps = { [1] = "Les Carmines", [2] = "Marche de l'Ouest", [3] = "Rives-Claires", [4] = "Forêt d'Elwynn", [1418] = "Terres ingrates" }
 local playerMap = 2
 C_Map = {
   GetMapInfo = function(id) if maps[id] then return { name = maps[id], mapType = 3 } end end,
@@ -77,6 +77,8 @@ local ACH = {
     { "Mine Veine-de-Jango", false }, { "Ruisselune", true }, { "Maison de Demont", false } } },
   { id = 102, name = "Exploration des Carmines", crit = { { "Canyons des Carmines", false }, { "Lac Placide", false } } },
   { id = 103, name = "Exploration des Rives-Claires", crit = { { "Collines hirsutes", false }, { "Zone inconnue", false } } },
+  { id = 765, name = "Exploration des Terres ingrates", crit = { { "Camp Boff", false, 1015 }, { "Goulet de la Bourrasque", false, 1024 },
+    { "Site de fouilles de Martèlorteil", false, 1025 }, { "La Terrasse du Faiseur", false, 1026 } } },
 }
 GetCategoryList = function() return { 1 } end
 GetCategoryNumAchievements = function() return #ACH end
@@ -88,12 +90,12 @@ local function byId(id) for _, a in ipairs(ACH) do if a.id == id then return a e
 GetAchievementNumCriteria = function(id) return #byId(id).crit end
 GetAchievementCriteriaInfo = function(id, i)
   local c = byId(id).crit[i]
-  return c[1], 43, c[2], 0, 1, nil, nil, 0, "", id * 100 + i
+  return c[1], 43, c[2], 0, 1, nil, nil, 0, "", c[3] or (id * 100 + i)
 end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Data.lua", "Changelog.lua", "Core.lua", "Travel.lua", "Share.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Data.lua", "CritData.lua", "Changelog.lua", "Core.lua", "Travel.lua", "Share.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -103,7 +105,7 @@ scripts.OnEvent(nil, "PLAYER_LOGIN")
 
 local function check(cond, msg) if not cond then error("ÉCHEC : " .. msg, 2) end print("  ok  " .. msg) end
 
-check(#ns.achs == 3, "3 hauts faits d'exploration détectés")
+check(#ns.achs == 4, "4 hauts faits d'exploration détectés")
 for _, a in ipairs(ns.achs) do check(a.mapID ~= nil, a.name .. " relié à sa carte") end
 
 local st = ns.ZoneState()
@@ -214,7 +216,7 @@ end
 
 -- itinéraire optimisé
 local plan = ns.PlanRoute("EK")
-check(#plan.steps == 3, "itinéraire Royaumes de l'Est : 3 zones à faire")
+check(#plan.steps == 4, "itinéraire Royaumes de l'Est : 4 zones à faire")
 check(plan.steps[1].zone == "Riverglades" or plan.steps[1].zone == "Westfall", "départ depuis la zone actuelle ou la plus proche")
 local seen = {}
 for _, s in ipairs(plan.steps) do seen[s.zone] = true; ns.HopsText(s.hops, function(z) return z end) end
@@ -344,6 +346,26 @@ check(ns.state.route[1].name == firstBefore, "signalement annulé : l'ordre d'or
 local again = { key = "k-test", name = "Test", x = 1, y = 1 }
 ns.ToggleFlag(again); ns.ToggleFlag(again)
 check(not ExploreForeverDB.flags["k-test"], "second clic droit : signalement annulé")
+
+-- positions exactes par critère (guide Forever) et signalement levé par la mise à jour
+ExploreForeverDB.flags = ExploreForeverDB.flags or {}
+ExploreForeverDB.flags[1015] = { name = "Camp Boff", zone = "Badlands", x = 51, y = 76, src = "estimate" }
+playerMap = 1418
+local said = {}
+local oldAdd = DEFAULT_CHAT_FRAME.AddMessage
+DEFAULT_CHAT_FRAME.AddMessage = function(_, m) said[#said + 1] = m end
+ns.Update(false)
+DEFAULT_CHAT_FRAME.AddMessage = oldAdd
+local byName = {}
+for _, it in ipairs(ns.state.missing) do byName[it.name] = it end
+check(byName["Camp Boff"].x == 61.8 and byName["Camp Boff"].y == 70 and byName["Camp Boff"].src == "guide", "Camp Boff : position exacte 61.8, 70 (guide)")
+check(byName["Goulet de la Bourrasque"].x == 65.8, "nom français inconnu de la base, position trouvée par l'ID du critère")
+check(byName["La Terrasse du Faiseur"].x == 47.1 and byName["Site de fouilles de Martèlorteil"].x == 53.8, "Terrasse du Faiseur et Martèlorteil placés")
+check(not ExploreForeverDB.flags[1015] and not byName["Camp Boff"].flagged, "signalement de Camp Boff levé par la correction")
+local warned = false
+for _, m in ipairs(said) do if m:find("Camp Boff : position corrigée par la mise à jour (51, 76 > 61.8, 70)", 1, true) then warned = true end end
+check(warned, "le joueur est prévenu : « position corrigée par la mise à jour »")
+check(ns.XY(61.8, 70) == "61.8, 70", "affichage lisible des coordonnées")
 
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")

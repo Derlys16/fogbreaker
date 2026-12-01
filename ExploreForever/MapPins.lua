@@ -46,7 +46,7 @@ local function Pin(i)
     if not it then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine((it.fp and (BLUE .. "Vol : ") or (GOLD .. it.index .. ". ")) .. it.name .. "|r")
-    GameTooltip:AddLine(string.format("%d, %d", it.x, it.y), 1, 1, 1)
+    GameTooltip:AddLine(ns.XY(it.x, it.y), 1, 1, 1)
     if not it.fp and ns.SourceLabel then GameTooltip:AddLine("Fiabilité : " .. ns.SourceLabel(it.src), 0.8, 0.8, 0.8) end
     if it.flagged then GameTooltip:AddLine("Signalée erronée par toi.", 1, 0.3, 0.3) end
     GameTooltip:AddLine("Clic : un seul marqueur vers ce point", 0.8, 0.8, 0.8)
