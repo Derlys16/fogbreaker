@@ -9,6 +9,7 @@ local function Dummy()
     if k == "GetChecked" then return function() return false end end
     if k == "IsShown" then return function() return true end end
     if k == "GetWidth" or k == "GetHeight" or k == "GetStringHeight" or k == "GetEffectiveScale" then return function() return 100 end end
+    if k == "GetFrameLevel" or k == "GetCanvasScale" then return function() return 1 end end
     if k == "GetVerticalScrollRange" or k == "GetVerticalScroll" then return function() return 0 end end
     if k == "GetCenter" then return function() return 50, 50 end end
     if k == "GetPoint" then return function() return "CENTER", nil, "CENTER", 0, 0 end end
@@ -41,6 +42,12 @@ UnitFactionGroup = function() return faction end
 UnitName = function() return "Testeur" end
 GetRealmName = function() return "Royaume" end
 local taxi = {}
+hooksecurefunc = function() end
+local shownMap = 2
+WorldMapFrame = Dummy()
+rawset(WorldMapFrame, "GetMapID", function() return shownMap end)
+rawset(WorldMapFrame, "ScrollContainer", Dummy())
+rawset(WorldMapFrame.ScrollContainer, "Child", Dummy())
 NumTaxiNodes = function() return #taxi end
 TaxiNodeName = function(i) return taxi[i] end
 
@@ -75,7 +82,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Data.lua", "Changelog.lua", "Core.lua", "UI.lua" }) do
+for _, f in ipairs({ "Data.lua", "Changelog.lua", "Core.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -156,6 +163,18 @@ check(table.concat(both, ",") == "Gadgetzan", "vol neutre (Gadgetzan) proposé a
 SlashCmdList.EXPLOREFOREVER("vols")
 for _, i in ipairs({ 1, 2, 3 }) do ns.SelectTab(i) end
 check(true, "commande /explo vols et onglets avec vols sans erreur")
+
+-- trajet sur la carte du monde
+local route = ns.RouteForMap(2)
+check(route and #route > 0, "trajet de la zone courante disponible pour la carte du monde")
+ns.DrawMapPins()
+local other = ns.RouteForMap(1)
+local hasLakeshire = false
+for _, it in ipairs(other or {}) do if it.fp and it.name == "Lakeshire" then hasLakeshire = true end end
+check(other and #other == 3 and hasLakeshire, "Carmines : 2 sous-zones + vol de Comté-du-Lac (Alliance), depuis le centre")
+shownMap = 1; ns.DrawMapPins()
+SlashCmdList.EXPLOREFOREVER("carte"); SlashCmdList.EXPLOREFOREVER("carte")
+check(true, "repères dessinés sans erreur, commande /explo carte ok")
 
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")

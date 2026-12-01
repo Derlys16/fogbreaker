@@ -30,6 +30,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 | `/explo vols` | points de vol de ta faction à récupérer (`off`/`on` pour les retirer du trajet) |
 | `/explo ici N` / `/explo oubli N` | corriger / rétablir la position de la sous-zone N |
 | `/explo notes` / `/explo version` | notes de version / version installée |
+| `/explo carte` | trajet numéroté sur la carte du monde (activer/désactiver) |
 | `/explo minimap` | afficher/masquer le bouton de la minicarte |
 
 ## Données

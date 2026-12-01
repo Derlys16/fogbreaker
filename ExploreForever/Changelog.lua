@@ -4,6 +4,16 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.7.0", date = "2026-12-02", title = "Le trajet sur la carte",
+    notes = {
+      "Carte du monde : les sous-zones manquantes et les points de vol à prendre s'affichent d'un coup, numérotés et reliés dans l'ordre du trajet proposé.",
+      "Le premier tronçon, depuis ta position, est en vert. Clic sur un repère : un seul marqueur vers ce point.",
+      "Fonctionne pour n'importe quelle zone affichée sur la carte, pas seulement celle où tu te trouves.",
+      "Avec TomTom, ses repères de carte sont remplacés par ces repères numérotés (la flèche et la minicarte ne changent pas).",
+      "Nouvelle commande /explo carte pour activer ou désactiver le trajet sur la carte.",
+    },
+  },
+  {
     v = "1.6.0", date = "2026-12-01", title = "Plus léger, et les points de vol",
     notes = {
       "Retour du petit cadre minimaliste, désormais affiché par défaut. Le bouton + l'agrandit en fenêtre complète, le bouton - la réduit.",

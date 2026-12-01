@@ -300,6 +300,27 @@ local function AchForZone(mapID, zoneName)
   end
 end
 
+-- Trajet pour n'importe quelle carte de zone (carte du monde) : depuis le joueur s'il y est,
+-- sinon depuis le centre de la carte.
+function ns.RouteForMap(mapID)
+  if ns.state and ns.state.mapID == mapID and ns.state.ach then
+    local px, py = PlayerXY(mapID)
+    return ns.state.route, px, py
+  end
+  local info = mapID and C_Map.GetMapInfo(mapID)
+  if not (info and info.mapType == ZONE) then return nil end
+  local a = AchForZone(mapID, info.name)
+  if not a then return nil end
+  local all = {}
+  for _, it in ipairs(Criteria(a)) do if not it.done then all[#all + 1] = it end end
+  if ExploreForeverDB.flights ~= false then
+    for _, f in ipairs(ns.MissingFlights(a.data, mapID)) do all[#all + 1] = f end
+  end
+  local route = Order(all, nil, nil)
+  for i, it in ipairs(route) do it.index = i end
+  return route
+end
+
 function ns.ZoneState()
   local mapID, zoneName = PlayerZone()
   local st = { mapID = mapID, zoneName = zoneName, missing = {}, done = {}, total = 0, flights = {}, route = {} }
@@ -412,7 +433,8 @@ local function AddOne(it, label)
   if not (it and it.x and it.map) then return false end
   if ns.HasTomTom() then
     local uid = TomTom:AddWaypoint(it.map, it.x / 100, it.y / 100, {
-      title = label, persistent = false, minimap = true, world = true, crazy = true,
+      -- sur la carte du monde, nos propres repères numérotés remplacent ceux de TomTom
+      title = label, persistent = false, minimap = true, world = ExploreForeverDB.mapPins == false, crazy = true,
     })
     if uid then uids[#uids + 1] = uid; return true end
   elseif C_Map.SetUserWaypoint and UiMapPoint then
@@ -512,6 +534,7 @@ local function Help()
     "/explo ici N — enregistrer ta position pour la sous-zone n° N",
     "/explo oubli N — revenir à la position par défaut de la sous-zone n° N",
     "/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)",
+    "/explo carte — trajet numéroté sur la carte du monde (on/off)",
     "/explo notes — notes de version",
     "/explo version — version installée",
     "/explo minimap — afficher/masquer le bouton de la minicarte",
@@ -577,6 +600,11 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     if total == 0 then Print("tous les points de vol de ta faction sont connus !")
     else Print(total .. " point(s) de vol " .. (my == "A" and "de l'Alliance" or "de la Horde") .. " à récupérer (liste au-dessus).") end
     if not ns.FlightsSynced() then Print("|cffff7f7fpas encore synchronisé : ouvre la carte d'un maître de vol pour que je sache lesquels tu connais.|r") end
+  elseif cmd == "carte" or cmd == "map" then
+    ExploreForeverDB.mapPins = (ExploreForeverDB.mapPins == false)
+    Print("trajet sur la carte du monde : " .. (ExploreForeverDB.mapPins and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r"))
+    if ns.DrawMapPins then ns.DrawMapPins() end
+    if ns.placed then ns.Update(true) end
   elseif cmd == "notes" or cmd == "changelog" then
     if ns.ShowNotes then ns.ShowNotes() end
   elseif cmd == "version" or cmd == "v" then
