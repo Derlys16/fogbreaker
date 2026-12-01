@@ -706,4 +706,5 @@ Z("Riverglades", "riverglades|rives clair", {
   { "Farholde Keep", 61, 82, "farholde" },                  -- point de vol Alliance
   { "Powderfuse Port", 79, 54, "powderfuse" },              -- port gobelin
   { "Bolder'ok", 68, 13, "bolder ok|bolderok" },            -- entrée de la grotte
+  { "Southern Watch", 36, 73, "southern watch|garde du sud" }, -- vérifié en jeu (Garde du sud)
 })

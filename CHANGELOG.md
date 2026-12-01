@@ -1,5 +1,9 @@
 # Notes de version — Explore Forever
 
+## v1.3.1 — Rives-Claires (2026-12-01)
+
+- Garde du sud : position ajoutée en 36, 73 (vérifiée en jeu).
+
 ## v1.3.0 — La grande refonte (2026-12-01)
 
 - Nouvelle fenêtre avec trois onglets : Zone, Azeroth et Nouveautés.

@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.3.1", date = "2026-12-01", title = "Rives-Claires",
+    notes = {
+      "Garde du sud : position ajoutée en 36, 73 (vérifiée en jeu).",
+    },
+  },
+  {
     v = "1.3.0", date = "2026-12-01", title = "La grande refonte",
     notes = {
       "Nouvelle fenêtre avec trois onglets : Zone, Azeroth et Nouveautés.",
