@@ -1,5 +1,14 @@
 # Notes de version — Explore Forever
 
+## v1.8.0 — Où aller ensuite ? (2026-12-02)
+
+- « Et ensuite ? » : une fois ta zone finie, l'addon compare depuis ta position le bateau, le vol et la route à pied, et recommande la prochaine zone la plus rentable (plus deux alternatives). Clic : marqueur vers le quai ou le maître de vol.
+- Onglet Azeroth repensé : une carte par continent (clic pour filtrer), option « Masquer finies ».
+- Vue « Itinéraire » : l'ordre des zones le plus court pour finir un continent, à pied, en vol, en bateau, en zeppelin ou en tram, selon ta faction. Les vols sont récupérés en route ; les zones trop hautes sont évitées et gardées pour plus tard.
+- Nouvel onglet Vols : tous les points de vol de ta faction, connus ou à récupérer, par continent.
+- Points de vol en français, et remplacés par le nom exact du jeu dès que l'addon le voit.
+- Nouvelle commande /explo suite.
+
 ## v1.7.1 — Correctif points de vol (2026-12-02)
 
 - Les points de vol ne sont plus proposés tant que l'addon ne sait pas lesquels tu connais : il ne suppose plus qu'ils te manquent.

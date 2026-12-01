@@ -136,11 +136,11 @@ local tabs, pages = {}, {}
 local currentTab = 1
 local Refresh
 
-local TAB_NAMES = { "Zone", "Azeroth", "Nouveautés" }
+local TAB_NAMES = { "Zone", "Azeroth", "Vols", "Notes" }
 for i, name in ipairs(TAB_NAMES) do
   local b = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
-  b:SetSize(112, 24)
-  b:SetPoint("TOPLEFT", 20 + (i - 1) * 117, -66)
+  b:SetSize(85, 24)
+  b:SetPoint("TOPLEFT", 20 + (i - 1) * 88, -66)
   b:SetText(name)
   b:SetScript("OnClick", function() ns.SelectTab(i) end)
   tabs[i] = b
@@ -212,9 +212,43 @@ local zContent = zScroll.content
 local zRows = {}
 local ROW_H = 26
 
+-- « Et ensuite ? » : prochaines zones conseillées depuis ta position
+local function ZoneNameOf(zone)
+  for _, a in ipairs(ns.achs) do
+    if a.data and a.data.name == zone and a.mapName then return a.mapName end
+  end
+  return zone
+end
+
+function ns.NextItems()
+  local out = {}
+  if not ns.NextOptions then return out end
+  local st = ns.state
+  for i, o in ipairs(ns.NextOptions(3)) do
+    local d = o.first and o.first.depart
+    out[#out + 1] = {
+      nextOpt = true, best = (i == 1), name = o.row.name, zone = o.zone,
+      step = ns.FirstStepText(o.first, ZoneNameOf), hops = ns.HopsText(o.hops, ZoneNameOf),
+      cost = o.cost, tag = o.row.tag, focus = o.focus, left = o.row.total - o.row.done,
+      departName = d and d.name, x = d and d.x, y = d and d.y, map = st and st.mapID,
+    }
+  end
+  return out
+end
+
 -- Clic sur une sous-zone (fenêtre complète ou cadre réduit)
 function ns.ItemClick(it, button)
   if not it or it.done then return end
+  if it.nextOpt then
+    if button == "RightButton" then return end
+    if it.x and it.map and ns.Goto(it) then
+      Sound("MAP_PING"); ns.Print("cap " .. it.departName .. " pour " .. it.name .. " !")
+    else
+      ns.Print(it.step .. " (pas de marqueur pour une sortie à pied : suis la route vers " .. it.name .. ").")
+    end
+    if ns.RefreshAll then ns.RefreshAll() end
+    return
+  end
   local st = ns.state
   if button == "RightButton" and it.fp then
     ns.Print(it.name .. " est un point de vol : sa position ne se corrige pas.")
@@ -239,6 +273,18 @@ end
 function ns.ItemTooltip(owner, it)
   if not it then return end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  if it.nextOpt then
+    GameTooltip:AddLine((it.best and "Recommandé : " or "Option : ") .. it.name)
+    GameTooltip:AddLine(it.left .. " sous-zone(s) à explorer · ~" .. it.cost .. " min de trajet", 1, 1, 1)
+    if it.tag == "level" then GameTooltip:AddLine("À ton niveau.", 0.5, 1, 0.5) end
+    if it.focus then GameTooltip:AddLine("Sur le continent le plus proche de son point d'Héritage.", 1, 0.82, 0, true) end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Trajet : " .. it.hops, 0.55, 0.83, 1, true)
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(it.x and "Clic : marqueur vers le point de départ" or "Départ à pied : suis la route.", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+    return
+  end
   if it.fp then
     local my = ns.MyFaction and ns.MyFaction()
     GameTooltip:AddLine("Point de vol : " .. it.name)
@@ -318,12 +364,32 @@ local function RefreshZone()
   cbAuto:SetChecked(ExploreForeverDB.auto)
   headIcon:SetTexture((st.ach and st.ach.icon) or MAP_ICON)
 
+  local function ShowNext(startIndex)
+    local i = startIndex
+    for _, it in ipairs(ns.NextItems()) do
+      i = i + 1
+      local r = ZoneRow(i); r.item = it; r:Show()
+      r.num:SetText(it.best and (GOLD .. "»|r") or (GREY .. "·|r")); r.num:Show(); r.check:Hide()
+      r.name:SetText((it.best and GOLD or "") .. it.name .. "|r" .. GREY .. "  " .. it.step .. "|r")
+      r.info:SetText("~" .. it.cost .. " min")
+    end
+    return i
+  end
+
   if not st.ach then
     zName:SetText(st.zoneName or "Zone inconnue")
-    zBar:Hide(); zMood:SetText("")
+    zBar:Hide()
     bPlace:Disable(); bClear:Disable()
-    zEmpty:SetText(GREY .. "Pas de haut fait d'exploration ici.\n\nOuvre l'onglet " .. GOLD .. "Azeroth|r" .. GREY .. " pour choisir ta prochaine destination.|r")
-    zEmpty:Show(); zScroll:Hide()
+    local n = ShowNext(0)
+    if n > 0 then
+      zMood:SetText(GOLD .. "Et ensuite ?|r  Le plus rentable depuis ici :")
+      zEmpty:Hide(); zScroll:Show()
+      zContent:SetHeight(n * ROW_H)
+    else
+      zMood:SetText("")
+      zEmpty:SetText(GREY .. "Pas de haut fait d'exploration ici.|r")
+      zEmpty:Show(); zScroll:Hide()
+    end
     return
   end
 
@@ -334,8 +400,8 @@ local function RefreshZone()
   bClear:Enable()
 
   if #st.missing == 0 then
-    zMood:SetText(GREEN .. "Zone entièrement explorée. Bravo !|r" ..
-      (#st.flights > 0 and (BLUE .. "  Il reste un point de vol à prendre.|r") or ""))
+    zMood:SetText(GREEN .. "Zone explorée !|r " ..
+      (#st.flights > 0 and (BLUE .. "Prends le vol, puis :|r ") or "") .. GOLD .. "Et ensuite ?|r")
     if #st.route > 0 then bPlace:Enable() else bPlace:Disable() end
   else
     local pct, mood = done / math.max(total, 1), MOODS[1][2]
@@ -347,6 +413,25 @@ local function RefreshZone()
 
   -- manquantes d'abord (dans l'ordre de parcours), puis les explorées
   local i = 0
+  if #st.missing == 0 then
+    for _, it in ipairs(st.route) do   -- points de vol à prendre avant de partir
+      i = i + 1
+      local r = ZoneRow(i); r.item = it; r:Show()
+      r.num:SetText(FLY_ICON); r.num:Show(); r.check:Hide()
+      r.name:SetText(BLUE .. "Vol : " .. it.name .. "|r")
+      r.info:SetText(InfoText(it))
+    end
+    i = ShowNext(i)
+    for _, it in ipairs(st.done) do
+      i = i + 1
+      local r = ZoneRow(i); r.item = it; r:Show()
+      r.num:Hide(); r.check:Show()
+      r.name:SetText(GREY .. it.name .. "|r")
+      r.info:SetText("")
+    end
+    zContent:SetHeight(math.max(1, i * ROW_H))
+    return
+  end
   for _, it in ipairs(st.route) do
     i = i + 1
     local r = ZoneRow(i); r.item = it; r:Show()
@@ -365,130 +450,454 @@ local function RefreshZone()
 end
 
 ---------------------------------------------------------------- page 2 : Azeroth
+-- En-tête : points d'Héritage + une carte par continent (cliquer = filtrer).
+-- Puis deux vues : la liste des zones, ou l'itinéraire optimisé pour finir.
 local ap = pages[2]
+local CONT_NAME = { EK = "Royaumes de l'Est", K = "Kalimdor" }
+local RefreshAzeroth
 
-local aSummary = ap:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-aSummary:SetPoint("TOPLEFT", 0, -2); aSummary:SetPoint("RIGHT", 0, 0); aSummary:SetJustifyH("LEFT")
-
-local aBar = Bar(ap, 18)
-aBar:SetPoint("TOPLEFT", 0, -22); aBar:SetPoint("RIGHT", 0, 0)
-aBar:EnableMouse(true)
-aBar:SetScript("OnEnter", function(self)
+local aSummary = CreateFrame("Frame", nil, ap)
+aSummary:SetPoint("TOPLEFT", 0, 0); aSummary:SetPoint("RIGHT", 0, 0); aSummary:SetHeight(18)
+aSummary:EnableMouse(true)
+aSummary.text = aSummary:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+aSummary.text:SetPoint("LEFT"); aSummary.text:SetPoint("RIGHT"); aSummary.text:SetJustifyH("LEFT")
+aSummary:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:AddLine("Défis d'Héritage d'exploration : 3 points")
   GameTooltip:AddLine("• Royaumes de l'Est (23 zones) : 1 point", 1, 1, 1)
   GameTooltip:AddLine("• Kalimdor (20 zones) : 1 point", 1, 1, 1)
   GameTooltip:AddLine("• Azeroth, les deux continents : 1 point de plus", 1, 1, 1)
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine("L'exploration compte par personnage, les points pour tout le compte. Le plus efficace : explorer chaque zone pendant que tu y montes de niveau, en finissant d'abord le continent le plus avancé pour toucher son point plus tôt.", 0.8, 0.8, 0.8, true)
+  GameTooltip:AddLine("L'exploration compte par personnage, les points pour tout le compte. Finir d'abord le continent le plus avancé fait gagner son point plus tôt.", 0.8, 0.8, 0.8, true)
   GameTooltip:Show()
 end)
-aBar:SetScript("OnLeave", GameTooltip_Hide)
+aSummary:SetScript("OnLeave", GameTooltip_Hide)
 
-local aSub = ap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-aSub:SetPoint("TOPLEFT", 0, -46); aSub:SetPoint("RIGHT", 0, 0); aSub:SetJustifyH("LEFT")
+-- cartes de continent
+local cards = {}
+for i, key in ipairs({ "EK", "K" }) do
+  local c = CreateFrame("Button", nil, ap)
+  c:SetSize(169, 40)
+  c:SetPoint("TOPLEFT", (i - 1) * 181, -22)
+  c.bg = c:CreateTexture(nil, "BACKGROUND"); c.bg:SetAllPoints()
+  local hl = c:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+  c.label = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  c.label:SetPoint("TOPLEFT", 6, -4); c.label:SetPoint("RIGHT", -6, 0); c.label:SetJustifyH("LEFT")
+  c.bar = Bar(c, 12)
+  c.bar:SetPoint("BOTTOMLEFT", 6, 5); c.bar:SetPoint("RIGHT", -6, 0)
+  c.key = key
+  c:SetScript("OnClick", function(self)
+    ExploreForeverDB.azFilter = (ExploreForeverDB.azFilter == self.key) and nil or self.key
+    Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
+    RefreshAzeroth()
+  end)
+  c:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(CONT_NAME[self.key])
+    GameTooltip:AddLine(ExploreForeverDB.azFilter == self.key and "Clic : afficher les deux continents" or "Clic : n'afficher que ce continent", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+  end)
+  c:SetScript("OnLeave", GameTooltip_Hide)
+  cards[key] = c
+end
+
+-- vue et options
+local bZones = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
+bZones:SetSize(80, 20); bZones:SetPoint("TOPLEFT", 0, -68); bZones:SetText("Zones")
+local bRoute = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
+bRoute:SetSize(90, 20); bRoute:SetPoint("LEFT", bZones, "RIGHT", 4, 0); bRoute:SetText("Itinéraire")
+bZones:SetScript("OnClick", function() ExploreForeverDB.azView = "zones"; RefreshAzeroth() end)
+bRoute:SetScript("OnClick", function() ExploreForeverDB.azView = "route"; RefreshAzeroth() end)
+bRoute:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine("Itinéraire optimisé")
+  GameTooltip:AddLine("L'ordre des zones qui demande le moins de déplacements pour finir le continent choisi : à pied, en vol (tes points de vol connus, et ceux que tu récupères en route), en bateau, en zeppelin ou en tram, selon ta faction. Les zones trop hautes pour ton niveau sont gardées pour plus tard.", 1, 1, 1, true)
+  GameTooltip:Show()
+end)
+bRoute:SetScript("OnLeave", GameTooltip_Hide)
+
+local cbDone = CreateFrame("CheckButton", nil, ap, "UICheckButtonTemplate")
+cbDone:SetSize(22, 22); cbDone:SetPoint("LEFT", bRoute, "RIGHT", 8, 0)
+local cbDoneText = ap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+cbDoneText:SetPoint("LEFT", cbDone, "RIGHT", 0, 1); cbDoneText:SetText("Masquer finies")
+cbDone:SetScript("OnClick", function(self) ExploreForeverDB.hideDone = self:GetChecked() and true or false; RefreshAzeroth() end)
 
 local aScroll = Scroll(ap)
-aScroll:SetPoint("TOPLEFT", 0, -64)
+aScroll:SetPoint("TOPLEFT", 0, -94)
 aScroll:SetPoint("BOTTOMRIGHT", aScroll.hasBar and -24 or 0, 0)
 local aContent = aScroll.content
-local aRows = {}
-local AROW_H = 30
 
-local function AzerothRow(i)
-  if aRows[i] then return aRows[i] end
+---------------------------------------------------------------- lignes (trois modèles réutilisés)
+local zonePool, stepPool, headPool = {}, {}, {}
+local AROW_H, STEP_H, HEAD_H = 30, 34, 22
+
+local function ZoneTooltip(self)
+  local row = self.row
+  if not row then return end
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(row.name)
+  if row.info then
+    GameTooltip:AddLine(string.format("Niveaux %d-%d · %s", row.info[2], row.info[3], CONT_NAME[row.info[1]]), 0.8, 0.8, 0.8)
+  else
+    GameTooltip:AddLine("Ne compte pas pour les défis d'Héritage.", 0.6, 0.6, 0.6)
+  end
+  if self.hops then
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Pour y aller : " .. self.hops, 0.55, 0.83, 1, true)
+  end
+  GameTooltip:AddLine(" ")
+  if #row.missing == 0 then
+    GameTooltip:AddLine("Entièrement explorée !", 0.5, 1, 0.5)
+  else
+    GameTooltip:AddLine(#row.missing .. " sous-zone(s) manquante(s) :", 1, 1, 1)
+    for k, n in ipairs(row.missing) do
+      if k > 15 then GameTooltip:AddLine("…", 0.7, 0.7, 0.7) break end
+      GameTooltip:AddLine("• " .. n, 0.8, 0.8, 0.8)
+    end
+    if row.unknown > 0 then GameTooltip:AddLine(row.unknown .. " sans position connue.", 1, 0.5, 0.5) end
+  end
+  GameTooltip:Show()
+end
+
+local function NewZoneRow()
   local r = CreateFrame("Frame", nil, aContent)
   r:SetHeight(AROW_H); r:EnableMouse(true)
-  r:SetPoint("TOPLEFT", 0, -(i - 1) * AROW_H); r:SetPoint("RIGHT", aContent, "RIGHT", 0, 0)
   local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetSize(24, 24); r.icon:SetPoint("LEFT", 2, 0)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  r.name:SetPoint("TOPLEFT", 32, -2); r.name:SetPoint("RIGHT", -130, 0); r.name:SetJustifyH("LEFT")
+  r.name:SetPoint("TOPLEFT", 32, -2); r.name:SetPoint("RIGHT", -116, 0); r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
   r.tag = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  r.tag:SetPoint("BOTTOMLEFT", 32, 2); r.tag:SetPoint("RIGHT", -130, 0); r.tag:SetJustifyH("LEFT")
+  r.tag:SetPoint("BOTTOMLEFT", 32, 2); r.tag:SetPoint("RIGHT", -116, 0); r.tag:SetJustifyH("LEFT")
   r.tag:SetWordWrap(false)
   r.bar = Bar(r, 14)
-  r.bar:SetPoint("RIGHT", -4, 0); r.bar:SetWidth(120)
-  r:SetScript("OnEnter", function(self)
-    local row = self.row
-    if not row then return end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(row.name)
-    if row.info then
-      GameTooltip:AddLine(string.format("Niveaux %d-%d%s", row.info[2], row.info[3],
-        row.info[1] == "EK" and " · Royaumes de l'Est" or " · Kalimdor"), 0.8, 0.8, 0.8)
-      GameTooltip:AddLine("Compte pour les défis d'Héritage d'exploration.", 1, 0.82, 0)
-      if row.focus then GameTooltip:AddLine("Continent prioritaire : le plus proche de son point.", 0.5, 1, 0.5, true) end
-    else
-      GameTooltip:AddLine("Ne compte pas pour les défis d'Héritage.", 0.6, 0.6, 0.6)
-    end
-    if #row.missing == 0 then
-      GameTooltip:AddLine("Entièrement explorée !", 0.5, 1, 0.5)
-    else
-      GameTooltip:AddLine(#row.missing .. " sous-zone(s) manquante(s) :", 1, 1, 1)
-      for k, n in ipairs(row.missing) do
-        if k > 15 then GameTooltip:AddLine("…", 0.7, 0.7, 0.7) break end
-        GameTooltip:AddLine("• " .. n, 0.8, 0.8, 0.8)
-      end
-      if row.unknown > 0 then GameTooltip:AddLine(row.unknown .. " sans position connue.", 1, 0.5, 0.5) end
-    end
-    GameTooltip:Show()
-  end)
+  r.bar:SetPoint("RIGHT", -4, 0); r.bar:SetWidth(106)
+  r:SetScript("OnEnter", ZoneTooltip)
   r:SetScript("OnLeave", GameTooltip_Hide)
-  aRows[i] = r
   return r
 end
 
-local TAGS = {
-  level = GREEN .. "À ton niveau|r",
-  easy = GREY .. "Facile, sous ton niveau|r",
-  high = RED .. "Trop haut pour l'instant|r",
-}
-
-local function RefreshAzeroth()
-  local rows, ex = ns.AllProgress()
-  local zonesDone, sumDone, sumTotal = 0, 0, 0
-  for _, r in ipairs(aRows) do r:Hide(); r.row = nil end
-  for i, row in ipairs(rows) do
-    sumDone, sumTotal = sumDone + row.done, sumTotal + row.total
-    if row.done == row.total then zonesDone = zonesDone + 1 end
-    local r = AzerothRow(i); r.row = row; r:Show()
-    r.icon:SetTexture(row.icon or MAP_ICON)
-    r.name:SetText(row.done == row.total and (GREY .. row.name .. "|r") or row.name)
-    r.bar:Set(row.done, row.total)
-    r.bar.text:SetText(row.done == row.total and "Terminé" or (row.done .. " / " .. row.total))
-    local tag = ""
-    if row.done == row.total then
-      tag = (ns.FlightsSynced() and #ns.MissingFlights(row.ach.data, row.ach.mapID) > 0) and (BLUE .. "Vol à prendre|r") or ""
-    elseif row.info then
-      tag = string.format("%s  %s(%d-%d)|r", TAGS[row.tag] or "", GREY, row.info[2], row.info[3])
-      if row.hostile then tag = tag .. RED .. " · territoire ennemi|r" end
-      if row.focus then tag = tag .. GOLD .. " · prioritaire|r" end
-      local fl = ns.MissingFlights(row.ach.data, row.ach.mapID)
-      if #fl > 0 and ns.FlightsSynced() then tag = tag .. BLUE .. " · vol à prendre|r" end
-    else
-      tag = GREY .. "hors défis d'Héritage|r"
-    end
-    r.tag:SetText(tag)
-  end
-  aContent:SetHeight(math.max(1, #rows * AROW_H))
-  aSummary:SetText(string.format("%sDéfis d'Héritage d'exploration : %d / 3 points|r", GOLD, ex.points))
-  aBar:Set(ex.done, ex.total)
-  aBar.text:SetText(ex.points >= 3 and "Les 3 points d'Héritage sont gagnés !"
-    or string.format("%d / %d zones  —  %d %%", ex.done, ex.total, math.floor(ex.done / ex.total * 100 + 0.5)))
-  local function cont(label, n, total, done, focus)
-    local c = done and GREEN or (focus and GOLD or "")
-    return string.format("%s%s %d/%d%s|r", c, label, n, total, done and " |TInterface\\RaidFrame\\ReadyCheck-Ready:12|t" or "")
-  end
-  aSub:SetText(cont("Royaumes de l'Est", ex.EK, 23, ex.EKdone, ex.focus == "EK") .. "   " ..
-    cont("Kalimdor", ex.K, 20, ex.Kdone, ex.focus == "K") .. "   " ..
-    GREY .. "(prioritaire en or)|r")
+local function NewStepRow()
+  local r = CreateFrame("Frame", nil, aContent)
+  r:SetHeight(STEP_H); r:EnableMouse(true)
+  local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+  r.num = r:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  r.num:SetPoint("LEFT", 2, 0); r.num:SetWidth(26); r.num:SetJustifyH("CENTER")
+  r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  r.name:SetPoint("TOPLEFT", 32, -3); r.name:SetPoint("RIGHT", -96, 0); r.name:SetJustifyH("LEFT")
+  r.name:SetWordWrap(false)
+  r.right = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.right:SetPoint("TOPRIGHT", -4, -4); r.right:SetWidth(92); r.right:SetJustifyH("RIGHT")
+  r.hopsText = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.hopsText:SetPoint("BOTTOMLEFT", 32, 3); r.hopsText:SetPoint("RIGHT", -4, 0); r.hopsText:SetJustifyH("LEFT")
+  r.hopsText:SetWordWrap(false)
+  r:SetScript("OnEnter", ZoneTooltip)
+  r:SetScript("OnLeave", GameTooltip_Hide)
+  return r
 end
 
----------------------------------------------------------------- page 3 : Nouveautés
-local np = pages[3]
+local function NewHeadRow()
+  local r = CreateFrame("Frame", nil, aContent)
+  r:SetHeight(HEAD_H)
+  r.text = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  r.text:SetPoint("BOTTOMLEFT", 2, 3); r.text:SetPoint("RIGHT", -4, 0); r.text:SetJustifyH("LEFT")
+  r.text:SetWordWrap(false)
+  local line = r:CreateTexture(nil, "ARTWORK")
+  line:SetHeight(1); line:SetPoint("BOTTOMLEFT", 0, 0); line:SetPoint("BOTTOMRIGHT", 0, 0)
+  line:SetColorTexture(1, 0.82, 0, 0.3)
+  return r
+end
+
+-- Distributeur de lignes : chaque rafraîchissement repart du haut
+local cursor, used
+local function Take(pool, maker, height)
+  used[pool] = (used[pool] or 0) + 1
+  local r = pool[used[pool]]
+  if not r then r = maker(); pool[used[pool]] = r end
+  r:ClearAllPoints()
+  r:SetPoint("TOPLEFT", aContent, "TOPLEFT", 0, -cursor)
+  r:SetPoint("RIGHT", aContent, "RIGHT", 0, 0)
+  r:Show()
+  cursor = cursor + height
+  return r
+end
+
+local function Head(text) local h = Take(headPool, NewHeadRow, HEAD_H); h.text:SetText(text); return h end
+
+local TAGS = {
+  level = GREEN .. "À ton niveau|r",
+  easy = GREY .. "Facile|r",
+  high = RED .. "Trop haut|r",
+}
+
+local function ZoneTag(row)
+  if row.done == row.total then
+    return (ns.FlightsSynced() and #ns.MissingFlights(row.ach.data, row.ach.mapID) > 0) and (BLUE .. "Vol à prendre|r") or ""
+  elseif row.info then
+    local tag = string.format("%s  %s(%d-%d)|r", TAGS[row.tag] or "", GREY, row.info[2], row.info[3])
+    if row.hostile then tag = tag .. RED .. " · ennemi|r" end
+    if #ns.MissingFlights(row.ach.data, row.ach.mapID) > 0 then tag = tag .. BLUE .. " · vol|r" end
+    return tag
+  end
+  return GREY .. "hors défis d'Héritage|r"
+end
+
+local function FillZone(r, row, hops)
+  r.row, r.hops = row, hops
+  r.icon:SetTexture(row.icon or MAP_ICON)
+  r.name:SetText(row.done == row.total and (GREY .. row.name .. "|r") or row.name)
+  r.bar:Set(row.done, row.total)
+  r.bar.text:SetText(row.done == row.total and "Terminé" or (row.done .. " / " .. row.total))
+  r.tag:SetText(ZoneTag(row))
+end
+
+local function NameOfZone(rowsByZone)
+  return function(zone)
+    local r = rowsByZone[zone]
+    if r then return r.name end
+    for _, a in ipairs(ns.achs) do
+      if a.data and a.data.name == zone and a.mapName then return a.mapName end
+    end
+    return zone
+  end
+end
+
+---------------------------------------------------------------- vue « Zones »
+local function ShowZones(rows, filter)
+  local shown = 0
+  for _, row in ipairs(rows) do
+    local inFilter = not filter or (row.info and row.info[1] == filter)
+    local hidden = ExploreForeverDB.hideDone and row.done == row.total
+    if inFilter and not hidden then
+      shown = shown + 1
+      FillZone(Take(zonePool, NewZoneRow, AROW_H), row)
+    end
+  end
+  if shown == 0 then Head(GREEN .. "Rien à faire ici, tout est exploré !|r") end
+end
+
+---------------------------------------------------------------- vue « Itinéraire »
+local function ShowRoute(rows, filter)
+  local plan = ns.PlanRoute(filter)
+  local byZone = {}
+  for _, row in ipairs(rows) do if row.ach.data then byZone[row.ach.data.name] = row end end
+  local nameOf = NameOfZone(byZone)
+
+  local title = filter and CONT_NAME[filter] or "Azeroth"
+  if #plan.steps == 0 and #plan.later == 0 and #plan.unreachable == 0 then
+    Head(GREEN .. title .. " : tout est exploré !|r")
+    return
+  end
+  Head(string.format("%s : %d zone(s), ~%d min de trajet", title, #plan.steps, plan.total))
+  if not plan.flightsKnown then
+    local h = Head(GREY .. "Points de vol inconnus : ouvre un maître de vol pour un meilleur calcul.|r")
+    h.text:SetFontObject("GameFontHighlightSmall")
+  end
+  for i, s in ipairs(plan.steps) do
+    local r = Take(stepPool, NewStepRow, STEP_H)
+    local hops = ns.HopsText(s.hops, nameOf)
+    r.row, r.hops = s.row, hops
+    r.num:SetText(GOLD .. i .. "|r")
+    r.name:SetText(s.row.name .. GREY .. "  " .. (s.row.total - s.row.done) .. " restante(s)|r")
+    r.right:SetText((TAGS[s.row.tag] or "") .. (s.row.hostile and (RED .. " · ennemi|r") or ""))
+    r.hopsText:SetText(BLUE .. hops .. "|r")
+  end
+  if #plan.later > 0 then
+    Head(RED .. "Plus tard (trop haut pour ton niveau)|r")
+    for _, row in ipairs(plan.later) do FillZone(Take(zonePool, NewZoneRow, AROW_H), row) end
+  end
+  if #plan.unreachable > 0 then
+    Head(GREY .. "Pas de trajet connu|r")
+    for _, row in ipairs(plan.unreachable) do FillZone(Take(zonePool, NewZoneRow, AROW_H), row) end
+  end
+end
+
+---------------------------------------------------------------- rafraîchissement de l'onglet
+RefreshAzeroth = function()
+  local db = ExploreForeverDB
+  if db.hideDone == nil then db.hideDone = true end
+  local rows, ex = ns.AllProgress()
+  local filter = db.azFilter
+
+  aSummary.text:SetText(string.format("%sDéfis d'Héritage d'exploration : %d / 3 points|r  %s(%d/43 zones)|r",
+    GOLD, ex.points, GREY, ex.done))
+  for key, c in pairs(cards) do
+    local n, total, done = ex[key], ns.CONTINENT_TOTAL[key], ex[key .. "done"]
+    c.label:SetText((done and GREEN or "") .. CONT_NAME[key] .. "|r" ..
+      (ex.focus == key and not done and (GOLD .. "  prioritaire|r") or "") ..
+      (done and "  |TInterface\\RaidFrame\\ReadyCheck-Ready:12|t" or ""))
+    c.bar:Set(n, total)
+    c.bar.text:SetText(n .. " / " .. total)
+    if filter == key then c.bg:SetColorTexture(1, 0.82, 0, 0.18)
+    elseif filter then c.bg:SetColorTexture(0, 0, 0, 0.5)
+    else c.bg:SetColorTexture(1, 1, 1, 0.05) end
+  end
+
+  local view = db.azView or "zones"
+  if view == "route" then bRoute:LockHighlight(); bZones:UnlockHighlight()
+  else bZones:LockHighlight(); bRoute:UnlockHighlight() end
+  cbDone:SetChecked(db.hideDone)
+  if view == "route" then cbDone:Hide(); cbDoneText:Hide() else cbDone:Show(); cbDoneText:Show() end
+
+  for _, pool in ipairs({ zonePool, stepPool, headPool }) do
+    for _, r in ipairs(pool) do r:Hide(); r.row = nil; r.hops = nil end
+  end
+  cursor, used = 0, {}
+  if view == "route" then ShowRoute(rows, filter) else ShowZones(rows, filter) end
+  aContent:SetHeight(math.max(1, cursor))
+end
+
+---------------------------------------------------------------- page 3 : Vols
+local vp = pages[3]
+
+local vSummary = vp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+vSummary:SetPoint("TOPLEFT", 0, -2); vSummary:SetPoint("RIGHT", 0, 0); vSummary:SetJustifyH("LEFT")
+
+local vBar = Bar(vp, 16)
+vBar:SetPoint("TOPLEFT", 0, -22); vBar:SetPoint("RIGHT", 0, 0)
+
+local cbKnown = CreateFrame("CheckButton", nil, vp, "UICheckButtonTemplate")
+cbKnown:SetSize(22, 22); cbKnown:SetPoint("TOPLEFT", -2, -42)
+local cbKnownText = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+cbKnownText:SetPoint("LEFT", cbKnown, "RIGHT", 0, 1); cbKnownText:SetText("Masquer les vols connus")
+cbKnown:SetScript("OnClick", function(self) ExploreForeverDB.hideKnownFP = self:GetChecked() and true or false; ns.RefreshFlights() end)
+
+local cbRoute = CreateFrame("CheckButton", nil, vp, "UICheckButtonTemplate")
+cbRoute:SetSize(22, 22); cbRoute:SetPoint("TOPLEFT", 180, -42)
+local cbRouteText = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+cbRouteText:SetPoint("LEFT", cbRoute, "RIGHT", 0, 1); cbRouteText:SetText("Ajouter au trajet")
+cbRoute:SetScript("OnClick", function(self)
+  ExploreForeverDB.flights = self:GetChecked() and true or false
+  ns.Update(ns.placed)
+end)
+cbRoute:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine("Ajouter au trajet")
+  GameTooltip:AddLine("Les vols de ta zone que tu ne connais pas s'ajoutent aux marqueurs et au trajet d'exploration.", 1, 1, 1, true)
+  GameTooltip:Show()
+end)
+cbRoute:SetScript("OnLeave", GameTooltip_Hide)
+
+local vNote = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+vNote:SetPoint("TOPLEFT", 0, -68); vNote:SetPoint("RIGHT", 0, 0); vNote:SetJustifyH("LEFT")
+
+local vScroll = Scroll(vp)
+vScroll:SetPoint("TOPLEFT", 0, -84)
+vScroll:SetPoint("BOTTOMRIGHT", vScroll.hasBar and -24 or 0, 0)
+local vContent = vScroll.content
+local vRows, vHeads = {}, {}
+local VROW_H = 24
+
+local function FlightRow(i)
+  if vRows[i] then return vRows[i] end
+  local r = CreateFrame("Button", nil, vContent)
+  r:SetHeight(VROW_H)
+  local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+  r.icon = r:CreateTexture(nil, "ARTWORK")
+  r.icon:SetSize(16, 16); r.icon:SetPoint("LEFT", 4, 0)
+  r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  r.name:SetPoint("LEFT", 26, 0); r.name:SetPoint("RIGHT", -150, 0); r.name:SetJustifyH("LEFT")
+  r.name:SetWordWrap(false)
+  r.zone = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.zone:SetPoint("RIGHT", -4, 0); r.zone:SetWidth(146); r.zone:SetJustifyH("RIGHT")
+  r.zone:SetWordWrap(false)
+  r:SetScript("OnClick", function(self)
+    local it = self.item
+    if not it or it.known then return end
+    if it.map and ns.Goto(it) then ns.Print("cap sur le point de vol " .. it.name .. " !"); Sound("MAP_PING")
+    else ns.Print(it.name .. " : impossible de poser un marqueur (carte de la zone inconnue).") end
+  end)
+  r:SetScript("OnEnter", function(self)
+    local it = self.item
+    if not it then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(it.name)
+    GameTooltip:AddLine(it.zoneName .. string.format("  (%d, %d)", it.x, it.y), 0.8, 0.8, 0.8)
+    if it.known then GameTooltip:AddLine("Déjà connu.", 0.5, 1, 0.5)
+    elseif it.unsure then GameTooltip:AddLine("Pas encore vérifié : ouvre la carte d'un maître de vol.", 1, 0.82, 0, true)
+    else GameTooltip:AddLine("À récupérer. Clic : poser un marqueur.", 0.55, 0.83, 1) end
+    GameTooltip:Show()
+  end)
+  r:SetScript("OnLeave", GameTooltip_Hide)
+  vRows[i] = r
+  return r
+end
+
+local function FlightHead(i)
+  if vHeads[i] then return vHeads[i] end
+  local h = CreateFrame("Frame", nil, vContent)
+  h:SetHeight(22)
+  h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  h.text:SetPoint("BOTTOMLEFT", 2, 3)
+  local line = h:CreateTexture(nil, "ARTWORK")
+  line:SetHeight(1); line:SetPoint("BOTTOMLEFT", 0, 0); line:SetPoint("BOTTOMRIGHT", 0, 0)
+  line:SetColorTexture(1, 0.82, 0, 0.3)
+  vHeads[i] = h
+  return h
+end
+
+function ns.RefreshFlights()
+  local db = ExploreForeverDB
+  if db.hideKnownFP == nil then db.hideKnownFP = true end
+  cbKnown:SetChecked(db.hideKnownFP)
+  cbRoute:SetChecked(db.flights ~= false)
+  for _, r in ipairs(vRows) do r:Hide(); r.item = nil end
+  for _, h in ipairs(vHeads) do h:Hide() end
+
+  local my = ns.MyFaction and ns.MyFaction()
+  local list = ns.AllFlights()
+  local known, total = 0, #list
+  for _, f in ipairs(list) do if f.known then known = known + 1 end end
+  vSummary:SetText(string.format("%sPoints de vol %s|r", GOLD, my == "H" and "de la Horde" or (my == "A" and "de l'Alliance" or "")))
+  vBar:Set(known, total)
+  vBar.text:SetText(known .. " / " .. total .. " connus")
+  if ns.FlightsSynced() then
+    vNote:SetText(GREY .. "Synchronisé. Clic sur un vol à récupérer : marqueur.|r")
+  else
+    vNote:SetText(RED .. "Pas encore vérifié : ouvre la carte d'un maître de vol pour savoir lesquels tu connais.|r")
+  end
+
+  local y, nr, nh, lastCont, lastZone = 0, 0, 0, nil, nil
+  local CONT = { EK = "Royaumes de l'Est", K = "Kalimdor" }
+  for _, f in ipairs(list) do
+    if not (db.hideKnownFP and f.known) then
+      if f.cont ~= lastCont then
+        nh = nh + 1
+        local h = FlightHead(nh)
+        h:ClearAllPoints(); h:SetPoint("TOPLEFT", vContent, "TOPLEFT", 0, -y); h:SetPoint("RIGHT", vContent, "RIGHT", 0, 0)
+        h.text:SetText(CONT[f.cont] or "Autres")
+        h:Show()
+        y = y + 22
+        lastCont = f.cont
+      end
+      nr = nr + 1
+      local r = FlightRow(nr)
+      r.item = f
+      r:ClearAllPoints(); r:SetPoint("TOPLEFT", vContent, "TOPLEFT", 0, -y); r:SetPoint("RIGHT", vContent, "RIGHT", 0, 0)
+      if f.known then
+        r.icon:SetTexture(CHECK_TEX); r.name:SetText(GREY .. f.name .. "|r")
+      else
+        r.icon:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Green")
+        r.name:SetText((f.unsure and "" or BLUE) .. f.name .. (f.unsure and (GREY .. "  ?|r") or "|r"))
+      end
+      r.zone:SetText(GREY .. f.zoneName .. "|r")
+      r:Show()
+      y = y + VROW_H
+    end
+  end
+  if nr == 0 then
+    nh = nh + 1
+    local h = FlightHead(nh)
+    h:ClearAllPoints(); h:SetPoint("TOPLEFT", vContent, "TOPLEFT", 0, 0); h:SetPoint("RIGHT", vContent, "RIGHT", 0, 0)
+    h.text:SetText(GREEN .. "Tous les points de vol de ta faction sont connus !|r")
+    h:Show(); y = 22
+  end
+  vContent:SetHeight(math.max(1, y))
+end
+
+---------------------------------------------------------------- page 4 : Notes
+local np = pages[4]
 local nScroll = Scroll(np)
 nScroll:SetPoint("TOPLEFT", 0, 0)
 nScroll:SetPoint("BOTTOMRIGHT", nScroll.hasBar and -24 or 0, 0)
@@ -516,6 +925,7 @@ Refresh = function()
   headSub:SetText(GREY .. "v" .. ns.VERSION .. (ns.HasTomTom() and "  ·  TomTom" or "  ·  repère natif") .. "|r")
   if currentTab == 1 then RefreshZone()
   elseif currentTab == 2 then RefreshAzeroth()
+  elseif currentTab == 3 then ns.RefreshFlights()
   else RefreshNotes() end
 end
 ns.RefreshUI = Refresh
@@ -583,12 +993,28 @@ local function RefreshMini()
   local st = ns.state or ns.ZoneState()
   for _, l in ipairs(mLines) do l:Hide(); l.item = nil end
   local n = 0
+  local function MiniNext()
+    local opts = ns.NextItems()
+    if #opts == 0 then return end
+    n = n + 1; MiniMessage(n, GOLD .. "Et ensuite ?|r")
+    for _, it in ipairs(opts) do
+      n = n + 1
+      local l = MiniLine(n); l.item = it; l:Show()
+      l.left:SetText((it.best and (GOLD .. "» " .. it.name .. "|r") or ("  " .. it.name)))
+      l.right:SetText(GREY .. "~" .. it.cost .. " min|r")
+      n = n + 1
+      local l2 = MiniLine(n); l2.item = it; l2:Show()
+      l2.left:SetText(GREY .. "   " .. it.step .. "|r"); l2.right:SetText("")
+    end
+  end
   if not st.ach then
     mTitle:SetText(st.zoneName or "Zone inconnue")
     n = 1; MiniMessage(1, GREY .. "Pas d'exploration ici.|r")
+    MiniNext()
   elseif #st.route == 0 then
     mTitle:SetText(st.ach.mapName or st.zoneName or "")
     n = 1; MiniMessage(1, GREEN .. "Tout est exploré !|r")
+    MiniNext()
   else
     mTitle:SetText(string.format("%s  %s%d/%d|r", st.ach.mapName or st.zoneName or "", GREY, #st.done, st.total))
     for i, it in ipairs(st.route) do
@@ -634,7 +1060,7 @@ function ns.ToggleUI()
 end
 
 function ns.ShowNotes()
-  mini:Hide(); main:Show(); ns.SelectTab(3)
+  mini:Hide(); main:Show(); ns.SelectTab(4)
 end
 
 ---------------------------------------------------------------- bouton de la minicarte
@@ -726,7 +1152,7 @@ ns.On("LOGIN", function(previous)
     ns.Print("bienvenue ! Clique sur l'icône de carte près de la minicarte, ou tape " .. GOLD .. "/explo|r.")
   elseif VersionLess(previous, ns.VERSION) then
     ns.prevVersion = previous
-    ns.Print(string.format("mis à jour : v%s → %sv%s|r. Les nouveautés : %s/explo notes|r.", previous, GREEN, ns.VERSION, GOLD))
+    ns.Print(string.format("mis à jour : v%s > %sv%s|r. Les nouveautés : %s/explo notes|r.", previous, GREEN, ns.VERSION, GOLD))
   end
   if ExploreForeverDB.shown then ShowMode(ExploreForeverDB.compact ~= false) end
 end)

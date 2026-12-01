@@ -16,8 +16,10 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
   - Clic gauche sur une ligne : un seul marqueur, vers cette sous-zone.
   - Clic droit : enregistre ta position actuelle comme coordonnées de cette sous-zone.
   - Maj + clic droit : oublie ta correction.
-- **Onglet Azeroth** : progression de chaque zone ; survole une ligne pour voir ce qu'il manque.
-- **Onglet Nouveautés** : notes de version. Après une mise à jour, un message dans le chat les signale.
+- **Et ensuite ?** : quand ta zone est finie, la prochaine zone la plus rentable depuis ta position (bateau, vol ou à pied), avec deux alternatives. Clic : marqueur vers le point de départ.
+- **Onglet Azeroth** : une carte par continent (clic pour filtrer), la liste des zones, et la vue **Itinéraire** : l'ordre le plus court pour finir un continent, selon ta faction, ton niveau et tes vols.
+- **Onglet Vols** : tous les points de vol de ta faction, connus ou à récupérer.
+- **Onglet Notes** : notes de version. Après une mise à jour, un message dans le chat les signale.
 
 ### Commandes
 
@@ -27,6 +29,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 | `/explo go` / `/explo stop` | poser / effacer les marqueurs |
 | `/explo auto` | marqueurs automatiques en changeant de zone |
 | `/explo tout` | résumé de toutes les zones dans le chat |
+| `/explo suite` | la prochaine zone la plus rentable depuis ta position |
 | `/explo vols` | points de vol de ta faction à récupérer (`off`/`on` pour les retirer du trajet) |
 | `/explo ici N` / `/explo oubli N` | corriger / rétablir la position de la sous-zone N |
 | `/explo notes` / `/explo version` | notes de version / version installée |

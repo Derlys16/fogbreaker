@@ -248,6 +248,26 @@ local function CharFP()
   return ExploreForeverDB.fp[key]
 end
 
+-- Nom affiché d'un point de vol : celui vu en jeu, sinon le nom français de la base
+local function FPName(f)
+  local learned = ExploreForeverDB.fpNames and ExploreForeverDB.fpNames[f[1]]
+  return learned or f[6] or f[1]
+end
+ns.FPName = FPName
+
+-- « Colline des Sentinelles, Marche de l'Ouest » -> retient « Colline des Sentinelles »
+local function LearnName(gameName)
+  if not gameName or gameName == "" then return end
+  local short = gameName:match("^([^,]+)") or gameName
+  local n = norm(short)
+  ExploreForeverDB.fpNames = ExploreForeverDB.fpNames or {}
+  for _, list in pairs(ns.FP or {}) do
+    for _, f in ipairs(list) do
+      if score(n, f.alts) > 0 then ExploreForeverDB.fpNames[f[1]] = short; return end
+    end
+  end
+end
+
 local function ScanTaxi()
   if not (NumTaxiNodes and TaxiNodeName) then return end
   local fp = CharFP()
@@ -255,7 +275,7 @@ local function ScanTaxi()
   if n == 0 then return end
   for i = 1, n do
     local name = TaxiNodeName(i)
-    if name and name ~= "" then fp.known[norm(name)] = true end
+    if name and name ~= "" then fp.known[norm(name)] = true; LearnName(name) end
   end
   if not fp.synced then Print("points de vol synchronisés pour ce personnage.") end
   fp.synced = true
@@ -270,8 +290,9 @@ local function SyncFromMap(mapID)
   if not (ok and type(nodes) == "table") then return end
   local fp = CharFP()
   for _, node in ipairs(nodes) do
-    if node.name and node.name ~= "" and not node.isUndiscovered then
-      fp.known[norm(node.name)] = true
+    if node.name and node.name ~= "" then
+      LearnName(node.name)
+      if not node.isUndiscovered then fp.known[norm(node.name)] = true end
     end
   end
   fp.mapSync[mapID] = true
@@ -296,10 +317,42 @@ function ns.MissingFlights(data, mapID, includeUnsure)
   if unsure and not includeUnsure then return out end
   for _, f in ipairs(ns.FP[data.name]) do
     if (f[4] == my or f[4] == "N") and not FPKnown(f) then
-      out[#out + 1] = { name = f[1], key = "fp:" .. f[1], fp = true, unsure = unsure,
+      out[#out + 1] = { name = FPName(f), key = "fp:" .. f[1], fp = true, unsure = unsure,
         x = f[2], y = f[3], map = mapID }
     end
   end
+  return out
+end
+
+-- Tous les points de vol de ta faction, connus ou non (onglet Vols)
+function ns.AllFlights()
+  local my = MyFaction()
+  local out = {}
+  if not my then return out end
+  local fp = CharFP()
+  local mapOf, nameOf = {}, {}
+  for _, a in ipairs(achs) do
+    if a.data then mapOf[a.data.name] = a.mapID; nameOf[a.data.name] = a.mapName end
+  end
+  for zone, list in pairs(ns.FP or {}) do
+    local info = ns.ZONE_INFO and ns.ZONE_INFO[zone]
+    local mapID = mapOf[zone]
+    SyncFromMap(mapID)
+    local unsure = not (fp.synced or (mapID and fp.mapSync[mapID]))
+    for _, f in ipairs(list) do
+      if f[4] == my or f[4] == "N" then
+        local known = FPKnown(f)
+        out[#out + 1] = { name = FPName(f), key = "fp:" .. f[1], fp = true, known = known,
+          unsure = unsure and not known, zone = zone, zoneName = nameOf[zone] or zone,
+          cont = info and info[1], lmin = info and info[2] or 0, x = f[2], y = f[3], map = mapID }
+      end
+    end
+  end
+  table.sort(out, function(x, y)
+    if x.cont ~= y.cont then return (x.cont or "") < (y.cont or "") end
+    if x.lmin ~= y.lmin then return x.lmin < y.lmin end
+    return x.name < y.name
+  end)
   return out
 end
 
@@ -319,6 +372,8 @@ function ns.UnmatchedFlights()
 end
 
 function ns.FlightsSynced() return CharFP().synced end
+ns.FPKnown = FPKnown
+ns.FindDataZone = FindDataZone
 
 ---------------------------------------------------------------- état de la zone courante
 local function AchForZone(mapID, zoneName)
@@ -571,6 +626,7 @@ local function Help()
     "/explo oubli N — revenir à la position par défaut de la sous-zone n° N",
     "/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)",
     "/explo carte — trajet numéroté sur la carte du monde (on/off)",
+    "/explo suite — la prochaine zone la plus rentable depuis ta position",
     "/explo notes — notes de version",
     "/explo version — version installée",
     "/explo minimap — afficher/masquer le bouton de la minicarte",
@@ -647,6 +703,14 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     Print("trajet sur la carte du monde : " .. (ExploreForeverDB.mapPins and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r"))
     if ns.DrawMapPins then ns.DrawMapPins() end
     if ns.placed then ns.Update(true) end
+  elseif cmd == "suite" or cmd == "next" then
+    ns.Update(false)
+    local opts = ns.NextItems and ns.NextItems() or {}
+    if #opts == 0 then Print("rien à proposer depuis ici (tout est fait, ou zones trop hautes pour ton niveau).") return end
+    Print("et ensuite ? Depuis ta position :")
+    for i, it in ipairs(opts) do
+      DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s%d. %s|r (~%d min) : %s", i == 1 and "|cffffd100" or "", i, it.name, it.cost, it.step))
+    end
   elseif cmd == "notes" or cmd == "changelog" then
     if ns.ShowNotes then ns.ShowNotes() end
   elseif cmd == "version" or cmd == "v" then

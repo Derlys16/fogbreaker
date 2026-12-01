@@ -82,7 +82,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Data.lua", "Changelog.lua", "Core.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Data.lua", "Changelog.lua", "Core.lua", "Travel.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -117,8 +117,8 @@ ns.Update(false)
 check(discovered == "Collines hirsutes", "découverte détectée")
 
 -- commandes
-for _, i in ipairs({ 1, 2, 3 }) do ns.SelectTab(i) end
-check(true, "les trois onglets s'affichent sans erreur")
+for _, i in ipairs({ 1, 2, 3, 4 }) do ns.SelectTab(i) end
+check(true, "les quatre onglets s'affichent sans erreur")
 for _, c in ipairs({ "", "go", "stop", "auto", "tout", "notes", "version", "aide", "ici 1", "oubli 1", "minimap" }) do
   SlashCmdList.EXPLOREFOREVER(c)
 end
@@ -145,7 +145,7 @@ check(#unsureList == 1 and unsureList[1].unsure, "/explo vols le liste quand mê
 local mapNodes = { { name = "Colline des Sentinelles", isUndiscovered = true } }
 C_TaxiMap = { GetTaxiNodesForMap = function(m) if m == 2 then return mapNodes end return nil end }
 fl, st2 = flights()
-check(fl == "Sentinel Hill", "carte du monde : vol non découvert proposé")
+check(fl == "Colline des Sentinelles", "carte du monde : vol non découvert proposé")
 local inRoute = false
 for _, it in ipairs(st2.route) do if it.fp then inRoute = true end end
 check(inRoute and #st2.route == #st2.missing + 1, "le vol est ajouté au trajet")
@@ -162,16 +162,16 @@ fl = flights()
 check(fl == "", "Horde : aucun vol proposé en Marche de l'Ouest (pas de maître de vol Horde)")
 local horde = {}
 for _, f in ipairs(ns.MissingFlights({ name = "Hillsbrad Foothills" }, 1)) do horde[#horde + 1] = f.name end
-check(table.concat(horde, ",") == "Tarren Mill", "Horde, Hautebrande : Moulin-de-Tarren seulement, pas Austrivage")
+check(table.concat(horde, ",") == "Moulin-de-Tarren", "Horde, Hautebrande : Moulin-de-Tarren seulement, pas Austrivage")
 faction = "Alliance"
 local ally = {}
 for _, f in ipairs(ns.MissingFlights({ name = "Hillsbrad Foothills" }, 1)) do ally[#ally + 1] = f.name end
-check(table.concat(ally, ",") == "Southshore", "Alliance, Hautebrande : Austrivage seulement")
+check(table.concat(ally, ",") == "Austrivage", "Alliance, Hautebrande : Austrivage seulement")
 local both = {}
 for _, f in ipairs(ns.MissingFlights({ name = "Tanaris" }, 1)) do both[#both + 1] = f.name end
 check(table.concat(both, ",") == "Gadgetzan", "vol neutre (Gadgetzan) proposé aux deux factions")
 SlashCmdList.EXPLOREFOREVER("vols")
-for _, i in ipairs({ 1, 2, 3 }) do ns.SelectTab(i) end
+for _, i in ipairs({ 1, 2, 3, 4 }) do ns.SelectTab(i) end
 check(true, "commande /explo vols et onglets avec vols sans erreur")
 
 -- trajet sur la carte du monde
@@ -180,11 +180,54 @@ check(route and #route > 0, "trajet de la zone courante disponible pour la carte
 ns.DrawMapPins()
 local other = ns.RouteForMap(1)
 local hasLakeshire = false
-for _, it in ipairs(other or {}) do if it.fp and it.name == "Lakeshire" then hasLakeshire = true end end
+for _, it in ipairs(other or {}) do if it.fp and it.name == "Comté-du-Lac" then hasLakeshire = true end end
 check(other and #other == 3 and hasLakeshire, "Carmines : 2 sous-zones + vol de Comté-du-Lac (Alliance), depuis le centre")
 shownMap = 1; ns.DrawMapPins()
 SlashCmdList.EXPLOREFOREVER("carte"); SlashCmdList.EXPLOREFOREVER("carte")
 check(true, "repères dessinés sans erreur, commande /explo carte ok")
+
+-- noms des vols : français, puis nom exact du jeu
+local sh
+for _, f in ipairs(ns.AllFlights()) do if f.zone == "Westfall" then sh = f end end
+check(sh and sh.known and sh.name == "Colline des Sentinelles", "vol connu, affiché en français")
+taxi = { "Hurlevent, Forêt d'Elwynn", "Colline des Sentinelles, Marche de l'Ouest", "Comté-du-Lac (version Forever), Les Carmines" }
+scripts.OnEvent(nil, "TAXIMAP_OPENED")
+local lk
+for _, f in ipairs(ns.AllFlights()) do if f.zone == "Redridge Mountains" then lk = f end end
+check(lk and lk.known and lk.name == "Comté-du-Lac (version Forever)", "nom exact appris depuis le jeu")
+local allFl = ns.AllFlights()
+check(#allFl > 20 and allFl[1].cont == "EK", "onglet Vols : liste complète, Royaumes de l'Est d'abord")
+for _, f in ipairs(allFl) do
+  if f.zone == "Hillsbrad Foothills" then check(f.name == "Austrivage", "Alliance : Austrivage, pas Moulin-de-Tarren") end
+end
+
+-- itinéraire optimisé
+local plan = ns.PlanRoute("EK")
+check(#plan.steps == 3, "itinéraire Royaumes de l'Est : 3 zones à faire")
+check(plan.steps[1].zone == "Riverglades" or plan.steps[1].zone == "Westfall", "départ depuis la zone actuelle ou la plus proche")
+local seen = {}
+for _, s in ipairs(plan.steps) do seen[s.zone] = true; ns.HopsText(s.hops, function(z) return z end) end
+check(seen["Westfall"] and seen["Redridge Mountains"] and seen["Riverglades"], "les trois zones sont dans l'itinéraire")
+local kplan = ns.PlanRoute("K")
+check(#kplan.steps == 0, "itinéraire Kalimdor : rien à faire dans ce test")
+ExploreForeverDB.azView = "route"; ExploreForeverDB.azFilter = "EK"; ns.SelectTab(2)
+ExploreForeverDB.azView = "zones"; ExploreForeverDB.azFilter = nil; ns.SelectTab(2)
+ns.SelectTab(3)
+check(true, "onglets Azeroth (zones, itinéraire, filtre) et Vols affichés sans erreur")
+
+-- « Et ensuite ? » : Rives-Claires terminée, que faire ?
+ACH[3].crit[2][2] = true          -- les deux critères de Rives-Claires sont faits
+playerMap = 3
+ns.Update(false)
+local opts = ns.NextItems()
+check(#opts >= 1 and opts[1].best and opts[1].step ~= "", "Rives-Claires finie : une option recommandée avec sa première étape")
+local zonesOk = true
+for _, o in ipairs(opts) do if o.zone == "Riverglades" then zonesOk = false end end
+check(zonesOk, "la zone actuelle (terminée) n'est pas proposée")
+print("    > " .. opts[1].name .. " : " .. opts[1].step .. " (~" .. opts[1].cost .. " min)")
+ns.SelectTab(1); SlashCmdList.EXPLOREFOREVER("suite")
+ns.ItemClick(opts[1], "LeftButton"); ns.ItemTooltip(nil, opts[1])
+check(true, "panneau « Et ensuite ? » : affichage, clic et infobulle sans erreur")
 
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
