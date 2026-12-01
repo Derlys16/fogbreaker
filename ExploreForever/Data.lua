@@ -701,10 +701,20 @@ Z("Moonglade", "moonglade|reflet de lune", {
 -- Rives-Claires (Riverglades) : côte est, entre les Carmines, le Marais des Chagrins et les Terres ingrates.
 -- Positions : "vérifié" = relevé en jeu ; sinon tiré des cartes communautaires (points de vol, entrées de grottes).
 Z("Riverglades", "riverglades|rives clair", {
-  { "Bristle Hills", 18, 67, "bristle|hirsute" },          -- vérifié en jeu (Collines hirsutes)
-  { "Rog'mar", 60, 45, "rog mar|rogmar" },                  -- point de vol Horde
-  { "Farholde Keep", 61, 82, "farholde" },                  -- point de vol Alliance
-  { "Powderfuse Port", 79, 54, "powderfuse" },              -- port gobelin
-  { "Bolder'ok", 68, 13, "bolder ok|bolderok" },            -- entrée de la grotte
-  { "Southern Watch", 36, 73, "southern watch|garde du sud" }, -- vérifié en jeu (Garde du sud)
+  -- vérifié = relevé en jeu ; les autres : centres de sous-zones du wiki communautaire,
+  -- recoupés avec les positions des PNJ.
+  { "Bristle Hills", 18, 67, "bristle|hirsute" },                        -- vérifié (Collines Hirsutes)
+  { "Southern Watch", 36, 73, "southern watch|garde du sud" },           -- vérifié (pas un critère)
+  { "Rog'mar", 60, 45, "rog mar|rogmar" },                                -- exploré
+  { "Powderfuse Port", 79, 54, "powderfuse|poudremeche" },                -- exploré (Port de Poudremèche)
+  { "Twilight's Shroud", 29, 44, "twilight s shroud|suaire" },            -- exploré (Suaire du Crépuscule)
+  { "Farholde Keep", 63, 81, "farholde|fort lointain" },                  -- Donjon de Fort-Lointain
+  { "Bolder'ok", 65, 18, "bolder ok|bolderok" },
+  { "Elbrim's Farm", 53, 44, "elbrim" },
+  { "Meadowsbrook", 44, 81, "meadowsbrook|ruissepre" },                   -- Ruissepré
+  { "Sunnyglade", 47, 49, "sunnyglade|clairsoleil" },                     -- Clairsoleil
+  { "Terral's Watch", 60, 64, "terral" },                                 -- Guet de Terral
+  { "Turner's Logging Camp", 39, 61, "turner" },                          -- Camp de bûcherons de Turner
+  { "Wheeler's Grange", 54, 76, "wheeler|charron" },                      -- Grange des Charron
+  { "Windstead", 76, 37, "windstead|venteuse" },                          -- Venteuse
 })

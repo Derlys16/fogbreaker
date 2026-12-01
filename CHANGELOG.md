@@ -1,8 +1,9 @@
 # Notes de version — Explore Forever
 
-## v1.3.1 — Rives-Claires (2026-12-01)
+## v1.4.0 — Rives-Claires complète (2026-12-01)
 
 - Garde du sud : position ajoutée en 36, 73 (vérifiée en jeu).
+- Rives-Claires complète : les 12 sous-zones du haut fait ont une position et leur nom français.
 
 ## v1.3.0 — La grande refonte (2026-12-01)
 

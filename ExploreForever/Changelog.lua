@@ -4,9 +4,10 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
-    v = "1.3.1", date = "2026-12-01", title = "Rives-Claires",
+    v = "1.4.0", date = "2026-12-01", title = "Rives-Claires complète",
     notes = {
       "Garde du sud : position ajoutée en 36, 73 (vérifiée en jeu).",
+      "Rives-Claires complète : les 12 sous-zones du haut fait ont une position et leur nom français.",
     },
   },
   {
