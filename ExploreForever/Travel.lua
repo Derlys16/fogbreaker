@@ -97,7 +97,8 @@ local function WalkCost(zone)
   local tag = ns.Advice(ns.ZONE_INFO and ns.ZONE_INFO[zone])
   local measured = ns.MeasuredCross and ns.MeasuredCross(zone)
   local speed = ns.SpeedFactor and ns.SpeedFactor() or 1
-  local base = measured and Clamp(measured, 1, 15) or (COST.walk / speed)
+  local rugged = ns.Ratio and select(1, ns.Ratio(zone)) or 1
+  local base = measured and Clamp(measured, 1, 15) or (COST.walk * rugged / speed)
   return base + (tag == "high" and DANGER_PENALTY or 0)
 end
 

@@ -237,31 +237,59 @@ local function Distance(mapID, x1, y1, x2, y2)
   return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) * 0.9144
 end
 
--- 2-opt sur un chemin ouvert qui part de (sx, sy) : supprime les croisements
-local function TwoOpt(route, sx, sy)
+---------------------------------------------------------------- relief appris
+-- Coefficient de détour = distance réellement parcourue / ligne droite, appris en jeu :
+-- d'abord pour la paire de sous-zones, sinon la moyenne de la zone, sinon 1 (ligne droite).
+local function LegKey(a, b)
+  a, b = tostring(a), tostring(b)
+  if a < b then return a .. "|" .. b end
+  return b .. "|" .. a
+end
+ns.LegKey = LegKey
+
+function ns.Ratio(zone, ka, kb)
+  local db = ExploreForeverDB
+  if db.legs and ka and kb then
+    local s = db.legs[LegKey(ka, kb)]
+    if s and s.n > 0 then return s.sum / s.n, "pair" end
+  end
+  local r = zone and db.rugged and db.rugged[zone]
+  if r and r.n > 0 then return r.sum / r.n, "zone" end
+  return 1, nil
+end
+
+local function CostFn(zone)
+  return function(a, b)
+    local d = math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
+    return d * ns.Ratio(zone, a.key, b.key)
+  end
+end
+local Euclid = function(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) end
+
+-- 2-opt sur un chemin ouvert qui part de (sx, sy) : supprime les détours inutiles
+local function TwoOpt(route, sx, sy, cost)
+  cost = cost or Euclid
   local n = #route
   if n < 3 then return route end
-  local function P(i) if i == 0 then return sx, sy end return route[i].x, route[i].y end
-  local function D(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
+  local start = { x = sx, y = sy }
+  local function P(i) if i == 0 then return start end return route[i] end
   local improved, guard = true, 0
   while improved and guard < 50 do
     improved, guard = false, guard + 1
     for i = 1, n - 1 do
       for j = i + 1, n do
-        local ax, ay = P(i - 1)
-        local bx, by = P(i)
-        local cx, cy = P(j)
+        local a, b, c = P(i - 1), P(i), P(j)
         local before, after
         if j == n then                -- bout libre : on retourne la fin du chemin
-          before, after = D(ax, ay, bx, by), D(ax, ay, cx, cy)
+          before, after = cost(a, b), cost(a, c)
         else
-          local dx, dy = P(j + 1)
-          before = D(ax, ay, bx, by) + D(cx, cy, dx, dy)
-          after = D(ax, ay, cx, cy) + D(bx, by, dx, dy)
+          local d = P(j + 1)
+          before = cost(a, b) + cost(c, d)
+          after = cost(a, c) + cost(b, d)
         end
         if after < before - 0.01 then
-          local a, b = i, j
-          while a < b do route[a], route[b] = route[b], route[a]; a, b = a + 1, b - 1 end
+          local x, y = i, j
+          while x < y do route[x], route[y] = route[y], route[x]; x, y = x + 1, y - 1 end
           improved = true
         end
       end
@@ -271,26 +299,27 @@ local function TwoOpt(route, sx, sy)
 end
 ns.TwoOpt = TwoOpt
 
--- Plus proche voisin depuis le joueur, puis 2-opt
-local function Order(items, px, py)
+-- Plus proche voisin depuis le joueur, puis 2-opt ; coûts corrigés par le relief appris de la zone
+local function Order(items, px, py, zone)
+  local cost = CostFn(zone)
   local known, unknown = {}, {}
   -- une position signalée erronée ne guide plus le trajet : elle passe à la fin
   for _, it in ipairs(items) do
     if it.x and not it.flagged then known[#known + 1] = it else unknown[#unknown + 1] = it end
   end
   local out = {}
-  local cx, cy = px or 50, py or 50
+  local cur = { x = px or 50, y = py or 50 }
   while #known > 0 do
     local bi, bd = 1, math.huge
     for i, it in ipairs(known) do
-      local d = (it.x - cx) ^ 2 + (it.y - cy) ^ 2
+      local d = cost(cur, it)
       if d < bd then bi, bd = i, d end
     end
     local it = table.remove(known, bi)
     out[#out + 1] = it
-    cx, cy = it.x, it.y
+    cur = it
   end
-  TwoOpt(out, px or 50, py or 50)
+  TwoOpt(out, px or 50, py or 50, cost)
   for _, it in ipairs(unknown) do out[#out + 1] = it end
   return out
 end
@@ -473,7 +502,7 @@ function ns.RouteForMap(mapID)
   if ExploreForeverDB.flights ~= false then
     for _, f in ipairs(ns.MissingFlights(a.data, mapID)) do all[#all + 1] = f end
   end
-  local route = Order(all, nil, nil)
+  local route = Order(all, nil, nil, a.data and a.data.name)
   for i, it in ipairs(route) do it.index = i end
   return route
 end
@@ -490,13 +519,14 @@ function ns.ZoneState()
   end
   st.total = #st.done + #missing
   local px, py = PlayerXY(mapID)
-  st.missing = Order(missing, px, py)
+  local zoneName = a.data and a.data.name
+  st.missing = Order(missing, px, py, zoneName)
   st.flights = ExploreForeverDB.flights ~= false and ns.MissingFlights(a.data, a.mapID or mapID) or {}
   -- trajet : sous-zones manquantes + points de vol à prendre, au plus court
   local all = {}
   for _, it in ipairs(st.missing) do all[#all + 1] = it end
   for _, it in ipairs(st.flights) do all[#all + 1] = it end
-  st.route = Order(all, px, py)
+  st.route = Order(all, px, py, zoneName)
   for i, it in ipairs(st.route) do
     it.index = i
     if it.x and px and not it.flagged then it.dist = Distance(it.map or mapID, px, py, it.x, it.y) end
@@ -655,6 +685,73 @@ function ns.CurrentDataZone()
   return z and z.name
 end
 
+---------------------------------------------------------------- trajets réels entre deux découvertes
+-- On additionne la distance réellement parcourue (positions monde, chaque seconde).
+-- Immobile, AFK, en train de manger : rien ne s'ajoute. Vol, mort, téléportation : trajet invalide.
+-- Écarté aussi : plus de la moitié du déplacement en combat, plus de 20 min, plus de 4 fois la ligne droite.
+local NowT = function() return GetTime and GetTime() or 0 end
+local trail = { zone = nil }
+local lastW = nil
+local TELEPORT_YARDS = 60      -- au-delà, en 1 s : téléportation (pierre de foyer, portail…)
+
+local function PlayerWorld()
+  local mapID = PlayerZone()
+  local x, y = PlayerXY(mapID)
+  if not x then return nil end
+  local cont, wx, wy = WorldPos(mapID, x, y)
+  if not wx then return nil end
+  return cont, wx, wy
+end
+
+local function ResetTrail(zone, key, cont, wx, wy)
+  trail = { zone = zone, key = key, cont = cont, wx = wx, wy = wy, t = NowT(),
+    dist = 0, combat = 0, invalid = (key == nil) }
+end
+ns.ResetTrail = ResetTrail
+
+function ns.TrailTick()
+  local cont, wx, wy = PlayerWorld()
+  if not wx then lastW = nil; return end
+  if (UnitOnTaxi and UnitOnTaxi("player")) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then
+    trail.invalid = true
+  end
+  if lastW and lastW.cont == cont then
+    local d = math.sqrt((wx - lastW.x) ^ 2 + (wy - lastW.y) ^ 2)
+    if d > TELEPORT_YARDS then
+      trail.invalid = true
+    elseif d > 0.5 then
+      trail.dist = (trail.dist or 0) + d
+      if (UnitAffectingCombat and UnitAffectingCombat("player")) then trail.combat = (trail.combat or 0) + d end
+    end
+  elseif lastW then
+    trail.invalid = true          -- changement de continent
+  end
+  lastW = { cont = cont, x = wx, y = wy }
+end
+
+-- À une découverte : clôt le trajet depuis la découverte précédente, s'il est propre
+function ns.CloseTrail(key, zone)
+  local cont, wx, wy = PlayerWorld()
+  local ok = trail.key and not trail.invalid and trail.zone == zone and wx and trail.cont == cont
+  if ok then
+    local straight = math.sqrt((wx - trail.wx) ^ 2 + (wy - trail.wy) ^ 2)
+    local elapsed = NowT() - trail.t
+    local ratio = straight > 0 and trail.dist / straight or 0
+    if straight >= 40 and elapsed <= 1200 and trail.combat <= trail.dist * 0.5 and ratio >= 0.9 and ratio <= 4 then
+      local db = ExploreForeverDB
+      db.legs = db.legs or {}; db.rugged = db.rugged or {}
+      local lk = LegKey(trail.key, key)
+      db.legs[lk] = db.legs[lk] or { sum = 0, n = 0, zone = zone }
+      db.legs[lk].sum = db.legs[lk].sum + ratio; db.legs[lk].n = db.legs[lk].n + 1
+      db.rugged[zone] = db.rugged[zone] or { sum = 0, n = 0 }
+      db.rugged[zone].sum = db.rugged[zone].sum + ratio; db.rugged[zone].n = db.rugged[zone].n + 1
+      db.legs[lk].imported, db.rugged[zone].imported = nil, nil     -- devient ta mesure : elle sera exportée
+      ns.lastLeg = { ratio = ratio, zone = zone }
+    end
+  end
+  ResetTrail(zone, key, cont, wx, wy)
+end
+
 ---------------------------------------------------------------- 1. relevé automatique des positions
 -- À chaque découverte, la position du joueur devient celle de la sous-zone (pour ce critère,
 -- donc pour tous tes personnages). Une correction manuelle n'est jamais écrasée.
@@ -668,6 +765,7 @@ function ns.RecordDiscovery(it, st)
   end
   local flag = db.flags and db.flags[it.key]
   if flag and x then flag.realX, flag.realY = math.floor(x + 0.5), math.floor(y + 0.5) end
+  ns.CloseTrail(it.key, st.ach and st.ach.data and st.ach.data.name)
   ns.SampleDiscovery()
 end
 
@@ -729,6 +827,7 @@ end
 function ns.OnZoneEnter()
   local zone, now = ns.CurrentDataZone(), Now()
   if zone == visit.zone then return end
+  ResetTrail(zone, nil)            -- un trajet ne compte qu'à l'intérieur d'une zone
   -- passage à pied entre deux zones voisines : on retient où il se trouve
   if visit.zone and zone and not visit.taxi and lastPos and lastPos.zone == visit.zone and IsNeighbor(visit.zone, zone) then
     ExploreForeverDB.passes = ExploreForeverDB.passes or {}
@@ -1098,7 +1197,10 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     db.lastVersion = ns.VERSION
     Fire("LOGIN", previous)
     C_Timer.After(3, function() ns.Update(db.auto); ns.OnZoneEnter(); ns.SaveChar() end)
-    if C_Timer.NewTicker then C_Timer.NewTicker(3, function() pcall(ns.Tick) end) end
+    if C_Timer.NewTicker then
+      C_Timer.NewTicker(3, function() pcall(ns.Tick) end)
+      C_Timer.NewTicker(1, function() pcall(ns.TrailTick) end)
+    end
   elseif event == "ZONE_CHANGED_NEW_AREA" then
     C_Timer.After(1, function() ns.Update(ExploreForeverDB.auto); ns.OnZoneEnter() end)
   elseif event == "PLAYER_CONTROL_LOST" then

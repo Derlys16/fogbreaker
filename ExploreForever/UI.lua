@@ -437,7 +437,10 @@ local function RefreshZone()
   else
     local pct, mood = done / math.max(total, 1), MOODS[1][2]
     for _, m in ipairs(MOODS) do if pct >= m[1] then mood = m[2] end end
-    zMood:SetText(mood .. (ns.placed and (GREEN .. "  Marqueurs posés.|r") or ""))
+    local relief = ""
+    local r, kind = ns.Ratio(st.ach.data and st.ach.data.name)
+    if kind then relief = GREY .. string.format("  · relief ×%.1f (appris)", r) .. "|r" end
+    zMood:SetText(mood .. (ns.placed and (GREEN .. "  Marqueurs posés.|r") or "") .. relief)
     bPlace:Enable()
   end
   zEmpty:Hide(); zScroll:Show()

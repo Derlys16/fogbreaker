@@ -54,6 +54,10 @@ GetItemCooldown = function() return 0, 0 end
 UnitClass = function() return "Guerrier", "WARRIOR" end
 time = os.time
 hooksecurefunc = function() end
+CreateVector2D = function(x, y) return { x = x, y = y } end
+local inCombat, dead = false, false
+UnitAffectingCombat = function() return inCombat end
+UnitIsDeadOrGhost = function() return dead end
 local shownMap = 2
 WorldMapFrame = Dummy()
 rawset(WorldMapFrame, "GetMapID", function() return shownMap end)
@@ -67,7 +71,9 @@ local playerMap = 2
 C_Map = {
   GetMapInfo = function(id) if maps[id] then return { name = maps[id], mapType = 3 } end end,
   GetBestMapForUnit = function() return playerMap end,
-  GetPlayerMapPosition = function() return { GetXY = function() return 0.40, 0.65 end } end,
+  GetPlayerMapPosition = function() return { GetXY = function() return ppx or 0.40, ppy or 0.65 end } end,
+  -- monde : 1 unité de carte = 10 mètres
+  GetWorldPosFromMapPos = function(_, v) return 0, { GetXY = function() return v.x * 1000, v.y * 1000 end } end,
 }
 
 -- Hauts faits : la Marche de l'Ouest (capture du joueur), les Carmines, Rives-Claires
@@ -366,6 +372,45 @@ local warned = false
 for _, m in ipairs(said) do if m:find("Camp Boff : position corrigée par la mise à jour (51, 76 > 61.8, 70)", 1, true) then warned = true end end
 check(warned, "le joueur est prévenu : « position corrigée par la mise à jour »")
 check(ns.XY(61.8, 70) == "61.8, 70", "affichage lisible des coordonnées")
+
+-- relief appris : trajets réels entre deux découvertes, avec filtres
+ACH[4].crit[1][2] = false; ACH[4].crit[2][2] = false; ACH[4].crit[3][2] = false
+playerMap = 1418
+ExploreForeverDB.legs, ExploreForeverDB.rugged = nil, nil
+local function at(x, y) ppx, ppy = x / 100, y / 100 end
+local function walk(x1, y1, x2, y2)       -- pas de 4 unités (40 m) par seconde
+  local d = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
+  local n = math.max(1, math.ceil(d / 4))
+  for k = 1, n do at(x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n); ns.TrailTick() end
+end
+local function discover(idx) ACH[4].crit[idx][2] = true; ns.Update(false) end
+at(61.8, 70); ns.Update(false); ns.TrailTick()
+discover(1)                                  -- Camp Boff : point de départ
+for _ = 1, 30 do ns.TrailTick() end          -- 30 s immobile (AFK, repas) : rien ne s'ajoute
+walk(61.8, 70, 80, 50); walk(80, 50, 65.8, 35.8)
+discover(2)                                  -- Goulet de la Bourrasque
+local straight = math.sqrt((65.8 - 61.8) ^ 2 + (35.8 - 70) ^ 2)
+local real = math.sqrt((80 - 61.8) ^ 2 + (50 - 70) ^ 2) + math.sqrt((65.8 - 80) ^ 2 + (35.8 - 50) ^ 2)
+local r, kind = ns.Ratio("Badlands", 1015, 1024)
+check(kind == "pair" and math.abs(r - real / straight) < 0.02, string.format("trajet propre : détour appris ×%.2f (attendu ×%.2f), arrêts ignorés", r, real / straight))
+check(select(2, ns.Ratio("Badlands")) == "zone", "relief moyen de la zone appris")
+-- en combat : écarté
+inCombat = true; walk(65.8, 35.8, 53.8, 31.8); inCombat = false
+discover(3)
+check(ExploreForeverDB.rugged["Badlands"].n == 1, "trajet fait en combat : écarté")
+-- téléportation : écartée
+ACH[4].crit[4][2] = false
+at(53.8, 31.8); ns.TrailTick(); at(5, 90); ns.TrailTick(); walk(5, 90, 47.1, 13.7)
+discover(4)
+check(ExploreForeverDB.rugged["Badlands"].n == 1, "trajet avec téléportation : écarté")
+-- l'ordre utilise le coût appris
+ExploreForeverDB.legs[ns.LegKey("a", "b")] = { sum = 10, n = 1 }
+local A, B, C = { key = "a", x = 10, y = 10 }, { key = "b", x = 20, y = 10 }, { key = "c", x = 30, y = 10 }
+local cost = function(p, q) return math.sqrt((p.x - q.x) ^ 2 + (p.y - q.y) ^ 2) * ns.Ratio("Z", p.key, q.key) end
+check(cost(A, B) == 100, "coût entre deux sous-zones séparées par un obstacle : ×10")
+local exp2 = ns.ExportText()
+check(exp2:find("\nL;", 1, true) and exp2:find("\nR;Badlands;", 1, true), "export : relief appris inclus")
+ns.SelectTab(1)
 
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")

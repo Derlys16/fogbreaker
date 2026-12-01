@@ -20,7 +20,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 - **Onglet Azeroth** : une carte par continent (clic pour filtrer), la liste des zones, et la vue **Itinéraire** : l'ordre le plus court pour finir un continent, selon ta faction, ton niveau et tes vols.
 - **Onglet Vols** : tous les points de vol de ta faction, connus ou à récupérer.
 - **Vue Persos** (onglet Azeroth) : la progression de chacun de tes personnages ; **sessions** de 30 min, 1 h ou 2 h pour l'itinéraire.
-- **L'addon apprend en jouant** : positions des sous-zones à chaque découverte, passages réels entre zones, durée des vols et des traversées, ta vitesse de déplacement. Chaque position affiche sa fiabilité (pastille verte, jaune ou grise).
+- **L'addon apprend en jouant** : positions des sous-zones à chaque découverte, passages réels entre zones, durée des vols et des traversées, ta vitesse de déplacement, et le relief (détour réel entre deux sous-zones, mesuré hors arrêts, combats, vols et téléportations). Chaque position affiche sa fiabilité (pastille verte, jaune ou grise).
 - **Onglet Notes** : notes de version. Après une mise à jour, un message dans le chat les signale.
 
 ### Commandes

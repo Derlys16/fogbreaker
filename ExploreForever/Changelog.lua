@@ -4,6 +4,16 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.1.0", date = "2026-12-02", title = "Le relief appris",
+    notes = {
+      "L'addon apprend le relief : entre deux découvertes, il mesure la distance réellement parcourue et la compare à la ligne droite (coefficient de détour).",
+      "Il retient ce coefficient pour chaque paire de sous-zones, et en moyenne pour chaque zone. Quand il le connaît, l'ordre du trajet en tient compte : une montagne entre deux points les éloigne.",
+      "Mesures propres : immobile, AFK ou en train de manger, rien ne compte. Vol, mort, téléportation ou trajet surtout en combat : écarté. Trajet de plus de 20 min ou plus de 4 fois la ligne droite (détour de quête) : écarté.",
+      "Le relief appris corrige aussi le temps de traversée des zones dans l'itinéraire, et s'affiche dans l'onglet Zone (« relief ×1.4 »).",
+      "Le relief appris part dans l'export, pour en faire profiter tout le monde.",
+    },
+  },
+  {
     v = "2.0.0", date = "2026-12-02", title = "Positions exactes partout",
     notes = {
       "549 positions exactes pour les 43 zones des défis d'Héritage (dont Rives-Claires, Mont Hyjal et Shen'dralas), d'après le guide Forever de Wowhead.",

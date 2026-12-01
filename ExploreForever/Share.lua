@@ -26,6 +26,13 @@ function ns.ExportText()
     lines[#lines + 1] = table.concat({ "W", Clean(k), Clean(w.m), w.x, w.y }, ";")
   end
   for k, v in pairs(db.fpNames or {}) do lines[#lines + 1] = table.concat({ "F", Clean(k), Clean(v) }, ";") end
+  -- relief appris : détours mesurés entre sous-zones, et moyenne par zone
+  for k, s in pairs(db.legs or {}) do
+    if not s.imported and s.n > 0 then lines[#lines + 1] = table.concat({ "L", Clean(k), Clean(s.zone), string.format("%.3f", s.sum / s.n), s.n }, ";") end
+  end
+  for z, s in pairs(db.rugged or {}) do
+    if not s.imported and s.n > 0 then lines[#lines + 1] = table.concat({ "R", Clean(z), string.format("%.3f", s.sum / s.n), s.n }, ";") end
+  end
   -- positions signalées erronées (avec la vraie position si tu l'as découverte depuis)
   local nflags = 0
   for k, e in pairs(db.flags or {}) do
@@ -68,6 +75,14 @@ function ns.ImportText(text)
         db.flags[key] = { zone = f[3], x = tonumber(f[4]), y = tonumber(f[5]), src = "import", name = f[7],
           realX = tonumber(f[8]), realY = tonumber(f[9]) }
       end
+    elseif f[1] == "L" and #f >= 5 then
+      db.legs = db.legs or {}
+      local r, n = tonumber(f[4]), tonumber(f[5])
+      if r and n and not db.legs[f[2]] then db.legs[f[2]] = { sum = r * n, n = n, zone = f[3], imported = true } end
+    elseif f[1] == "R" and #f >= 4 then
+      db.rugged = db.rugged or {}
+      local r, n = tonumber(f[3]), tonumber(f[4])
+      if r and n and not db.rugged[f[2]] then db.rugged[f[2]] = { sum = r * n, n = n, imported = true } end
     elseif f[1] == "F" and #f >= 3 then
       if not db.fpNames[f[2]] then db.fpNames[f[2]] = f[3]; nf = nf + 1 end
     end
