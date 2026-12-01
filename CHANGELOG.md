@@ -1,0 +1,32 @@
+# Notes de version — Explore Forever
+
+## v1.3.0 — La grande refonte (2026-12-01)
+
+- Nouvelle fenêtre avec trois onglets : Zone, Azeroth et Nouveautés.
+- Onglet Zone : barre de progression, distance jusqu'à chaque sous-zone, bouton pour y aller directement.
+- Onglet Azeroth : progression de chaque zone, avec le détail des sous-zones manquantes au survol.
+- Bouton sur la minicarte : clic gauche pour la fenêtre, clic droit pour poser les marqueurs. Il se déplace en le faisant glisser.
+- Petites célébrations à chaque découverte et à chaque zone terminée.
+- Les notes de version s'affichent en jeu après chaque mise à jour (commande /explo notes).
+- Nouvelle commande /explo version.
+- Nouvelle zone de Forever : Rives-Claires (Collines hirsutes vérifiée en jeu, 4 autres positions d'après les cartes communautaires).
+
+## v1.2.1 — Correctif (2026-12-01)
+
+- Canyons des Carmines : position corrigée en 34, 31 (vérifiée en jeu).
+
+## v1.2.0 — Les zones avec article (2026-12-01)
+
+- Les zones dont le nom commence par un article (Les Carmines, Les Tarides, Les Paluns…) sont maintenant reconnues.
+- Noms français des Carmines ajoutés : Étripeurs, Lac Placide, Grand-route de la crête du Lac, Chutes de Guet-de-Pierre.
+
+## v1.1.0 — Compatibilité Forever (2026-12-01)
+
+- Numéro d'interface 16001 : l'addon n'est plus marqué « Incompatible ».
+
+## v1.0.0 — Première version (2026-12-01)
+
+- Liste des sous-zones manquantes, lue en jeu et en français.
+- Marqueurs TomTom posés dans l'ordre de parcours le plus court.
+- Base de coordonnées pour 40 zones des Royaumes de l'Est et de Kalimdor.
+- Corrections enregistrables en jeu avec /explo ici N.

@@ -1,0 +1,509 @@
+-- Explore Forever - moteur (données, calculs, marqueurs, événements, commandes)
+-- L'interface est dans UI.lua ; elle s'abonne aux événements internes via ns.On().
+local ADDON, ns = ...
+local CRITERIA_EXPLORE = 43
+
+local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+ns.VERSION = (GetMeta and GetMeta(ADDON, "Version")) or "?"
+ns.COLOR = "|cff4fc3f7"
+
+function ns.Print(msg) DEFAULT_CHAT_FRAME:AddMessage(ns.COLOR .. "Explore Forever|r : " .. msg) end
+local Print = ns.Print
+
+---------------------------------------------------------------- bus d'événements internes
+local listeners = {}
+function ns.On(event, fn) listeners[event] = listeners[event] or {}; table.insert(listeners[event], fn) end
+local function Fire(event, ...)
+  for _, fn in ipairs(listeners[event] or {}) do
+    local ok, err = pcall(fn, ...)
+    if not ok then geterrorhandler()(err) end
+  end
+end
+
+---------------------------------------------------------------- normalisation
+local REPL = {
+  { "à", "a" }, { "â", "a" }, { "ä", "a" }, { "á", "a" }, { "À", "a" }, { "Â", "a" },
+  { "é", "e" }, { "è", "e" }, { "ê", "e" }, { "ë", "e" }, { "É", "e" }, { "È", "e" }, { "Ê", "e" },
+  { "î", "i" }, { "ï", "i" }, { "í", "i" }, { "Î", "i" },
+  { "ô", "o" }, { "ö", "o" }, { "ó", "o" }, { "Ô", "o" },
+  { "ù", "u" }, { "û", "u" }, { "ü", "u" }, { "ú", "u" }, { "Û", "u" },
+  { "ç", "c" }, { "Ç", "c" }, { "œ", "oe" }, { "’", " " },
+}
+
+local function norm(s)
+  if not s then return "" end
+  for _, r in ipairs(REPL) do s = s:gsub(r[1], r[2]) end
+  s = s:lower():gsub("[^%w]", " "):gsub("%s+", " ")
+  s = s:gsub("^ ", ""):gsub(" $", "")
+  return s
+end
+ns.norm = norm
+
+-- "a|b+c" -> { {"a"}, {"b","c"} }
+local function parseKW(kw)
+  local alts = {}
+  for alt in (kw .. "|"):gmatch("([^|]*)|") do
+    local parts = {}
+    for p in (alt .. "+"):gmatch("([^+]*)%+") do
+      p = norm(p)
+      if p ~= "" then parts[#parts + 1] = p end
+    end
+    if #parts > 0 then alts[#alts + 1] = parts end
+  end
+  return alts
+end
+
+local function score(text, alts)
+  local best = 0
+  for _, parts in ipairs(alts) do
+    local total = 0
+    for _, p in ipairs(parts) do
+      if text:find(p, 1, true) then total = total + #p else total = 0; break end
+    end
+    if total > best then best = total end
+  end
+  return best
+end
+ns.score = score
+
+for _, z in ipairs(ns.Z) do
+  z.alts = parseKW(z.kw)
+  for _, p in ipairs(z.pts) do p.alts = parseKW(p[4]) end
+end
+
+---------------------------------------------------------------- index des cartes et hauts faits
+local ZONE = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+local zoneMaps = {}   -- { id, name, n, core }
+local achs = {}       -- { id, name, icon, mapID, mapName, data }
+local mapToAch = {}
+ns.achs = achs
+
+local function BuildMapIndex()
+  wipe(zoneMaps)
+  for id = 1, 5000 do
+    local info = C_Map.GetMapInfo(id)
+    if info and info.mapType == ZONE and info.name and info.name ~= "" then
+      local n = norm(info.name)
+      -- version sans article ("les carmines" -> "carmines") : le titre du haut fait
+      -- dit "Exploration DES Carmines"
+      local core = n:gsub("^les ", ""):gsub("^le ", ""):gsub("^la ", ""):gsub("^l ", ""):gsub("^the ", "")
+      zoneMaps[#zoneMaps + 1] = { id = id, name = info.name, n = n, core = core }
+    end
+  end
+end
+
+local function FindDataZone(text)
+  local best, bestScore = nil, 0
+  for _, z in ipairs(ns.Z) do
+    local s = score(text, z.alts)
+    if s > bestScore then best, bestScore = z, s end
+  end
+  return best
+end
+
+local function FindMapForAchievement(nAch)
+  local best, bestLen = nil, 0
+  for _, m in ipairs(zoneMaps) do
+    if #m.n > bestLen and nAch:find(m.n, 1, true) then
+      best, bestLen = m, #m.n
+    elseif #m.core >= 4 and #m.core > bestLen and nAch:find(m.core, 1, true) then
+      best, bestLen = m, #m.core
+    end
+  end
+  return best
+end
+
+local function FindMapByData(data)
+  if not data then return nil end
+  for _, m in ipairs(zoneMaps) do
+    if FindDataZone(m.n) == data then return m end
+  end
+end
+
+local function BuildAchievementIndex()
+  wipe(achs); wipe(mapToAch)
+  local cats = GetCategoryList and GetCategoryList() or {}
+  for _, cat in ipairs(cats) do
+    local num = GetCategoryNumAchievements(cat, true) or 0
+    for i = 1, num do
+      local id, name, _, _, _, _, _, _, _, icon = GetAchievementInfo(cat, i)
+      if id and (GetAchievementNumCriteria(id) or 0) > 0 then
+        local _, ctype = GetAchievementCriteriaInfo(id, 1)
+        if ctype == CRITERIA_EXPLORE then
+          local nAch = norm(name)
+          local m = FindMapForAchievement(nAch)
+          local data = FindDataZone(nAch) or (m and FindDataZone(m.n))
+          m = m or FindMapByData(data)
+          local a = { id = id, name = name, icon = icon, mapID = m and m.id, mapName = m and m.name, data = data }
+          achs[#achs + 1] = a
+          if a.mapID and not mapToAch[a.mapID] then mapToAch[a.mapID] = a end
+        end
+      end
+    end
+  end
+end
+
+---------------------------------------------------------------- critères
+local function KeyFor(achID, critID, index) return (critID and critID > 0) and critID or (achID .. ":" .. index) end
+
+-- Tous les critères d'un haut fait, avec état et coordonnées
+local function Criteria(a)
+  local out = {}
+  local n = GetAchievementNumCriteria(a.id) or 0
+  for i = 1, n do
+    local str, _, done, _, _, _, _, _, _, critID = GetAchievementCriteriaInfo(a.id, i)
+    local item = { name = str, key = KeyFor(a.id, critID, i), map = a.mapID, done = done and true or false }
+    local o = ExploreForeverDB.pos[item.key]
+    if o then
+      item.x, item.y, item.map, item.custom = o.x, o.y, o.m, true
+    elseif a.data then
+      local nstr = norm(str)
+      local best, bestScore = nil, 0
+      for _, p in ipairs(a.data.pts) do
+        local s = score(nstr, p.alts)
+        if s > bestScore then best, bestScore = p, s end
+      end
+      if best then item.x, item.y = best[2], best[3] end
+    end
+    out[#out + 1] = item
+  end
+  return out
+end
+
+---------------------------------------------------------------- position du joueur
+local function PlayerZone()
+  local m = C_Map.GetBestMapForUnit("player")
+  local guard = 0
+  while m and guard < 10 do
+    local info = C_Map.GetMapInfo(m)
+    if not info then return nil end
+    if info.mapType == ZONE then return m, info.name end
+    m = info.parentMapID; guard = guard + 1
+  end
+  return nil
+end
+
+local function PlayerXY(mapID)
+  local pos = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
+  if not pos then return nil end
+  local x, y = pos:GetXY()
+  if not x or (x == 0 and y == 0) then return nil end
+  return x * 100, y * 100
+end
+ns.PlayerXY = PlayerXY
+
+-- Distance en mètres (via les coordonnées monde), nil si indisponible
+local function WorldPos(mapID, x, y)
+  if not (C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
+  local ok, cont, wp = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(x / 100, y / 100))
+  if ok and wp then return cont, wp:GetXY() end
+end
+
+local function Distance(mapID, x1, y1, x2, y2)
+  local c1, ax, ay = WorldPos(mapID, x1, y1)
+  local c2, bx, by = WorldPos(mapID, x2, y2)
+  if not (ax and bx) or c1 ~= c2 then return nil end
+  return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) * 0.9144
+end
+
+-- Plus proche voisin depuis le joueur
+local function Order(items, px, py)
+  local known, unknown = {}, {}
+  for _, it in ipairs(items) do
+    if it.x then known[#known + 1] = it else unknown[#unknown + 1] = it end
+  end
+  local out = {}
+  local cx, cy = px or 50, py or 50
+  while #known > 0 do
+    local bi, bd = 1, math.huge
+    for i, it in ipairs(known) do
+      local d = (it.x - cx) ^ 2 + (it.y - cy) ^ 2
+      if d < bd then bi, bd = i, d end
+    end
+    local it = table.remove(known, bi)
+    out[#out + 1] = it
+    cx, cy = it.x, it.y
+  end
+  for _, it in ipairs(unknown) do out[#out + 1] = it end
+  return out
+end
+
+---------------------------------------------------------------- état de la zone courante
+local function AchForZone(mapID, zoneName)
+  local a = mapToAch[mapID]
+  if a then return a end
+  local data = zoneName and FindDataZone(norm(zoneName))
+  if not data then return nil end
+  for _, x in ipairs(achs) do
+    if x.data == data then
+      x.mapID = x.mapID or mapID
+      x.mapName = x.mapName or zoneName
+      mapToAch[mapID] = x
+      return x
+    end
+  end
+end
+
+function ns.ZoneState()
+  local mapID, zoneName = PlayerZone()
+  local st = { mapID = mapID, zoneName = zoneName, missing = {}, done = {}, total = 0 }
+  local a = mapID and AchForZone(mapID, zoneName)
+  st.ach = a
+  if not a then return st end
+  local missing = {}
+  for _, it in ipairs(Criteria(a)) do
+    if it.done then st.done[#st.done + 1] = it else missing[#missing + 1] = it end
+  end
+  st.total = #st.done + #missing
+  local px, py = PlayerXY(mapID)
+  st.missing = Order(missing, px, py)
+  for i, it in ipairs(st.missing) do
+    it.index = i
+    if it.x and px then it.dist = Distance(it.map or mapID, px, py, it.x, it.y) end
+  end
+  return st
+end
+
+-- Progression de toutes les zones (onglet Azeroth et /explo tout)
+function ns.AllProgress()
+  local rows = {}
+  for _, a in ipairs(achs) do
+    local all = Criteria(a)
+    local done, unknown, miss = 0, 0, {}
+    for _, it in ipairs(all) do
+      if it.done then done = done + 1
+      else
+        miss[#miss + 1] = it.name
+        if not it.x then unknown = unknown + 1 end
+      end
+    end
+    rows[#rows + 1] = { ach = a, name = a.mapName or a.name, icon = a.icon, total = #all, done = done, unknown = unknown, missing = miss }
+  end
+  table.sort(rows, function(x, y)
+    local cx, cy = x.done == x.total, y.done == y.total
+    if cx ~= cy then return cy end                      -- les zones finies en bas
+    local rx, ry = x.total - x.done, y.total - y.done
+    if rx ~= ry then return rx < ry end                  -- les plus proches de la fin en haut
+    return x.name < y.name
+  end)
+  return rows
+end
+
+---------------------------------------------------------------- marqueurs
+local uids = {}
+ns.placed = false
+
+function ns.HasTomTom() return TomTom and TomTom.AddWaypoint and true or false end
+
+function ns.ClearMarkers()
+  if ns.HasTomTom() then
+    for _, uid in ipairs(uids) do pcall(TomTom.RemoveWaypoint, TomTom, uid) end
+  end
+  wipe(uids)
+  if C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
+  ns.placed = false
+end
+
+local function AddOne(it, label)
+  if not (it and it.x and it.map) then return false end
+  if ns.HasTomTom() then
+    local uid = TomTom:AddWaypoint(it.map, it.x / 100, it.y / 100, {
+      title = label, persistent = false, minimap = true, world = true, crazy = true,
+    })
+    if uid then uids[#uids + 1] = uid; return true end
+  elseif C_Map.SetUserWaypoint and UiMapPoint then
+    C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(it.map, it.x / 100, it.y / 100))
+    if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+      C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+    end
+    return true
+  end
+  return false
+end
+
+-- Tous les marqueurs (TomTom), ou le plus proche (repère natif)
+function ns.PlaceMarkers(list)
+  ns.ClearMarkers()
+  local count = 0
+  for i, it in ipairs(list or {}) do
+    if AddOne(it, i .. ". " .. it.name) then count = count + 1 end
+    if count > 0 and not ns.HasTomTom() then break end
+  end
+  ns.placed = count > 0
+  return count
+end
+
+-- Un seul marqueur, sur une sous-zone précise
+function ns.Goto(it)
+  ns.ClearMarkers()
+  local ok = AddOne(it, it.name)
+  ns.placed = ok
+  return ok
+end
+
+---------------------------------------------------------------- corrections de position
+function ns.SaveHere(it, mapID)
+  local x, y = PlayerXY(mapID)
+  if not x then return false end
+  ExploreForeverDB.pos[it.key] = { m = mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
+  return true, math.floor(x + 0.5), math.floor(y + 0.5)
+end
+
+function ns.Forget(it) ExploreForeverDB.pos[it.key] = nil end
+
+---------------------------------------------------------------- mise à jour + détection des découvertes
+local lastMissing = {}   -- clés manquantes de la zone courante, au dernier passage
+local lastAchID
+
+function ns.Update(autoPlace)
+  local st = ns.ZoneState()
+  ns.state = st
+
+  -- découvertes : une clé qui manquait et qui ne manque plus, dans le même haut fait
+  if st.ach and st.ach.id == lastAchID then
+    local now = {}
+    for _, it in ipairs(st.missing) do now[it.key] = true end
+    for _, it in ipairs(st.done) do
+      if lastMissing[it.key] then Fire("DISCOVERY", it, st) end
+    end
+  end
+  wipe(lastMissing)
+  for _, it in ipairs(st.missing) do lastMissing[it.key] = true end
+  lastAchID = st.ach and st.ach.id
+
+  if st.ach and #st.missing == 0 then
+    if ns.placed then ns.ClearMarkers() end
+  elseif autoPlace and st.ach then
+    ns.PlaceMarkers(st.missing)
+  end
+  Fire("UPDATE", st)
+  return st
+end
+
+---------------------------------------------------------------- commandes
+local function ShowAll()
+  local rows = ns.AllProgress()
+  local todo = 0
+  for _, r in ipairs(rows) do if r.done < r.total then todo = todo + 1 end end
+  if todo == 0 then Print("toutes les explorations sont terminées !") return end
+  Print(todo .. " zone(s) à finir :")
+  for _, r in ipairs(rows) do
+    if r.done < r.total then
+      DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s : %d/%d%s", r.name, r.done, r.total,
+        r.unknown > 0 and (" |cffff7f7f(" .. r.unknown .. " sans position)|r") or ""))
+    end
+  end
+end
+
+local function Help()
+  Print("version " .. ns.VERSION .. " — commandes :")
+  local lines = {
+    "/explo — ouvrir/fermer la fenêtre",
+    "/explo go — poser les marqueurs dans l'ordre de parcours",
+    "/explo stop — effacer les marqueurs",
+    "/explo auto — marqueurs automatiques en changeant de zone (on/off)",
+    "/explo tout — résumé de toutes les zones dans le chat",
+    "/explo ici N — enregistrer ta position pour la sous-zone n° N",
+    "/explo oubli N — revenir à la position par défaut de la sous-zone n° N",
+    "/explo notes — notes de version",
+    "/explo version — version installée",
+    "/explo minimap — afficher/masquer le bouton de la minicarte",
+  }
+  for _, l in ipairs(lines) do DEFAULT_CHAT_FRAME:AddMessage("  " .. l) end
+end
+
+SLASH_EXPLOREFOREVER1 = "/explo"
+SLASH_EXPLOREFOREVER2 = "/exploreforever"
+SlashCmdList.EXPLOREFOREVER = function(msg)
+  local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  if cmd == "" then
+    if ns.ToggleUI then ns.ToggleUI() end
+  elseif cmd == "go" then
+    local st = ns.Update(false)
+    if not st.ach then Print("aucun haut fait d'exploration pour cette zone.") return end
+    local n = ns.PlaceMarkers(st.missing)
+    if n == 0 then Print("aucun marqueur posé (positions inconnues ?).")
+    elseif ns.HasTomTom() then Print(n .. " marqueur(s) posé(s).")
+    else Print("TomTom absent : repère natif posé sur la sous-zone la plus proche.") end
+  elseif cmd == "stop" or cmd == "clear" then
+    ns.ClearMarkers(); Print("marqueurs effacés.")
+  elseif cmd == "auto" then
+    ExploreForeverDB.auto = not ExploreForeverDB.auto
+    Print("marqueurs automatiques : " .. (ExploreForeverDB.auto and "|cff7fff7factivés|r" or "|cffff7f7fdésactivés|r"))
+    Fire("UPDATE", ns.state or ns.ZoneState())
+  elseif cmd == "tout" or cmd == "all" then
+    ShowAll()
+  elseif cmd == "ici" or cmd == "oubli" then
+    local n = tonumber(arg)
+    local st = ns.Update(false)
+    local it = n and st.missing[n]
+    if not it then Print("numéro invalide. Ouvre la fenêtre avec /explo pour voir les numéros.") return end
+    if cmd == "ici" then
+      local ok, x, y = ns.SaveHere(it, st.mapID)
+      if not ok then Print("position du joueur indisponible ici.") return end
+      Print(string.format("%s enregistré en %d, %d.", it.name, x, y))
+    else
+      ns.Forget(it)
+      Print(it.name .. " : position par défaut rétablie.")
+    end
+    ns.Update(ns.placed)
+  elseif cmd == "notes" or cmd == "changelog" then
+    if ns.ShowNotes then ns.ShowNotes() end
+  elseif cmd == "version" or cmd == "v" then
+    Print("version " .. ns.VERSION .. (ns.HasTomTom() and " — TomTom détecté." or " — TomTom non détecté (repère natif)."))
+  elseif cmd == "minimap" then
+    ExploreForeverDB.minimap.hide = not ExploreForeverDB.minimap.hide
+    if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end
+  else
+    Help()
+  end
+end
+
+---------------------------------------------------------------- événements du jeu
+local ev = CreateFrame("Frame")
+local pending = false
+local function Soon()
+  if pending then return end
+  pending = true
+  C_Timer.After(0.5, function()
+    pending = false
+    ns.Update(ns.placed)
+  end)
+end
+
+ev:RegisterEvent("ADDON_LOADED")
+ev:RegisterEvent("PLAYER_LOGIN")
+ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+ev:RegisterEvent("CRITERIA_UPDATE")
+ev:RegisterEvent("ACHIEVEMENT_EARNED")
+ev:SetScript("OnEvent", function(_, event, arg1)
+  if event == "ADDON_LOADED" and arg1 == ADDON then
+    ExploreForeverDB = ExploreForeverDB or {}
+    local db = ExploreForeverDB
+    db.pos = db.pos or {}
+    db.minimap = db.minimap or { angle = 200, hide = false }
+    if db.auto == nil then db.auto = true end
+    Fire("LOADED", db)
+  elseif event == "PLAYER_LOGIN" then
+    BuildMapIndex()
+    BuildAchievementIndex()
+    local db = ExploreForeverDB
+    if #achs == 0 then
+      Print("aucun haut fait d'exploration trouvé sur ce client.")
+    end
+    -- versioning : nouvelle installation ou mise à jour ?
+    local previous = db.lastVersion
+    db.lastVersion = ns.VERSION
+    Fire("LOGIN", previous)
+    C_Timer.After(3, function() ns.Update(db.auto) end)
+  elseif event == "ZONE_CHANGED_NEW_AREA" then
+    C_Timer.After(1, function() ns.Update(ExploreForeverDB.auto) end)
+  elseif event == "ACHIEVEMENT_EARNED" then
+    for _, a in ipairs(achs) do
+      if a.id == arg1 then Fire("COMPLETE", a) break end
+    end
+    Soon()
+  else
+    Soon()
+  end
+end)

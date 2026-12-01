@@ -1,0 +1,114 @@
+-- Test de fumée : charge l'addon avec une fausse API WoW et vérifie le comportement de base.
+-- Lancé par build.py (répertoire courant = racine du dépôt).
+local ADDON_DIR = "ExploreForever/"
+
+---------------------------------------------------------------- fausse API WoW
+local function Dummy()
+  local obj = {}
+  return setmetatable(obj, { __index = function(t, k)
+    if k == "GetChecked" then return function() return false end end
+    if k == "IsShown" then return function() return true end end
+    if k == "GetWidth" or k == "GetHeight" or k == "GetStringHeight" or k == "GetEffectiveScale" then return function() return 100 end end
+    if k == "GetVerticalScrollRange" or k == "GetVerticalScroll" then return function() return 0 end end
+    if k == "GetCenter" then return function() return 50, 50 end end
+    if k == "GetPoint" then return function() return "CENTER", nil, "CENTER", 0, 0 end end
+    if k == "CreateTexture" or k == "CreateFontString" then return function() return Dummy() end end
+    return function() return t end
+  end })
+end
+local scripts = {}
+function CreateFrame(kind, name, parent, template)
+  local f = Dummy()
+  rawset(f, "SetScript", function(self, ev, fn) scripts[ev] = fn end)
+  if name then _G[name] = f end
+  return f
+end
+UIParent, Minimap, GameTooltip, RaidWarningFrame = Dummy(), Dummy(), Dummy(), Dummy()
+UISpecialFrames, SlashCmdList, SOUNDKIT = {}, {}, {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) print("  [chat] " .. m) end }
+wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+tinsert = table.insert
+GameTooltip_Hide = function() end
+geterrorhandler = function() return function(e) error(e) end end
+IsShiftKeyDown = function() return false end
+GetCursorPosition = function() return 0, 0 end
+C_Timer = { After = function(_, fn) fn() end }
+C_AddOns = { GetAddOnMetadata = function() return "TEST" end }
+Enum = { UIMapType = { Zone = 3 } }
+
+local maps = { [1] = "Les Carmines", [2] = "Marche de l'Ouest", [3] = "Rives-Claires", [4] = "Forêt d'Elwynn" }
+local playerMap = 2
+C_Map = {
+  GetMapInfo = function(id) if maps[id] then return { name = maps[id], mapType = 3 } end end,
+  GetBestMapForUnit = function() return playerMap end,
+  GetPlayerMapPosition = function() return { GetXY = function() return 0.40, 0.65 end } end,
+}
+
+-- Hauts faits : la Marche de l'Ouest (capture du joueur), les Carmines, Rives-Claires
+local ACH = {
+  { id = 101, name = "Exploration de la marche de l'Ouest", crit = {
+    { "Colline des Sentinelles", true }, { "L'acre Mort", true }, { "La ferme des Molsen", false },
+    { "Mine Veine-de-Jango", false }, { "Ruisselune", true }, { "Maison de Demont", false } } },
+  { id = 102, name = "Exploration des Carmines", crit = { { "Canyons des Carmines", false }, { "Lac Placide", false } } },
+  { id = 103, name = "Exploration des Rives-Claires", crit = { { "Collines hirsutes", false }, { "Zone inconnue", false } } },
+}
+GetCategoryList = function() return { 1 } end
+GetCategoryNumAchievements = function() return #ACH end
+GetAchievementInfo = function(cat, i)
+  if i then local a = ACH[i]; return a.id, a.name, 10, false, nil, nil, nil, nil, nil, 1234 end
+  for _, a in ipairs(ACH) do if a.id == cat then return a.id, a.name, 10, false end end
+end
+local function byId(id) for _, a in ipairs(ACH) do if a.id == id then return a end end end
+GetAchievementNumCriteria = function(id) return #byId(id).crit end
+GetAchievementCriteriaInfo = function(id, i)
+  local c = byId(id).crit[i]
+  return c[1], 43, c[2], 0, 1, nil, nil, 0, "", id * 100 + i
+end
+
+---------------------------------------------------------------- chargement
+local ns = {}
+for _, f in ipairs({ "Data.lua", "Changelog.lua", "Core.lua", "UI.lua" }) do
+  local chunk = assert(loadfile(ADDON_DIR .. f))
+  chunk("ExploreForever", ns)
+end
+ExploreForeverDB = nil
+scripts.OnEvent(nil, "ADDON_LOADED", "ExploreForever")
+scripts.OnEvent(nil, "PLAYER_LOGIN")
+
+local function check(cond, msg) if not cond then error("ÉCHEC : " .. msg, 2) end print("  ok  " .. msg) end
+
+check(#ns.achs == 3, "3 hauts faits d'exploration détectés")
+for _, a in ipairs(ns.achs) do check(a.mapID ~= nil, a.name .. " relié à sa carte") end
+
+local st = ns.ZoneState()
+check(st.ach and st.ach.id == 101, "zone courante = Marche de l'Ouest")
+check(#st.missing == 3 and #st.done == 3, "3 manquantes / 3 explorées")
+for _, it in ipairs(st.missing) do check(it.x ~= nil, it.name .. " a des coordonnées") end
+check(st.missing[1].name == "Maison de Demont", "ordre : la plus proche (Demont) en premier")
+
+playerMap = 3
+st = ns.ZoneState()
+check(st.ach and st.ach.id == 103, "Rives-Claires reconnue")
+local hills
+for _, it in ipairs(st.missing) do if it.name == "Collines hirsutes" then hills = it end end
+check(hills and hills.x == 18 and hills.y == 67, "Collines hirsutes en 18, 67")
+
+-- découverte : on coche une sous-zone et on vérifie l'événement
+local discovered
+ns.On("DISCOVERY", function(it) discovered = it.name end)
+ns.Update(false)
+ACH[3].crit[1][2] = true
+ns.Update(false)
+check(discovered == "Collines hirsutes", "découverte détectée")
+
+-- commandes
+for _, i in ipairs({ 1, 2, 3 }) do ns.SelectTab(i) end
+check(true, "les trois onglets s'affichent sans erreur")
+for _, c in ipairs({ "", "go", "stop", "auto", "tout", "notes", "version", "aide", "ici 1", "oubli 1", "minimap" }) do
+  SlashCmdList.EXPLOREFOREVER(c)
+end
+check(true, "toutes les commandes s'exécutent sans erreur")
+
+-- notes de version
+check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
+print("SMOKE OK")

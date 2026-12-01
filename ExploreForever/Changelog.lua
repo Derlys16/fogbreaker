@@ -1,0 +1,47 @@
+-- Explore Forever - notes de version
+-- La version la plus récente en premier. Le "v" doit correspondre au "## Version" des .toc
+-- (le script de build le vérifie).
+local _, ns = ...
+ns.CHANGELOG = {
+  {
+    v = "1.3.0", date = "2026-12-01", title = "La grande refonte",
+    notes = {
+      "Nouvelle fenêtre avec trois onglets : Zone, Azeroth et Nouveautés.",
+      "Onglet Zone : barre de progression, distance jusqu'à chaque sous-zone, bouton pour y aller directement.",
+      "Onglet Azeroth : progression de chaque zone, avec le détail des sous-zones manquantes au survol.",
+      "Bouton sur la minicarte : clic gauche pour la fenêtre, clic droit pour poser les marqueurs. Il se déplace en le faisant glisser.",
+      "Petites célébrations à chaque découverte et à chaque zone terminée.",
+      "Les notes de version s'affichent en jeu après chaque mise à jour (commande /explo notes).",
+      "Nouvelle commande /explo version.",
+      "Nouvelle zone de Forever : Rives-Claires (Collines hirsutes vérifiée en jeu, 4 autres positions d'après les cartes communautaires).",
+    },
+  },
+  {
+    v = "1.2.1", date = "2026-12-01", title = "Correctif",
+    notes = {
+      "Canyons des Carmines : position corrigée en 34, 31 (vérifiée en jeu).",
+    },
+  },
+  {
+    v = "1.2.0", date = "2026-12-01", title = "Les zones avec article",
+    notes = {
+      "Les zones dont le nom commence par un article (Les Carmines, Les Tarides, Les Paluns…) sont maintenant reconnues.",
+      "Noms français des Carmines ajoutés : Étripeurs, Lac Placide, Grand-route de la crête du Lac, Chutes de Guet-de-Pierre.",
+    },
+  },
+  {
+    v = "1.1.0", date = "2026-12-01", title = "Compatibilité Forever",
+    notes = {
+      "Numéro d'interface 16001 : l'addon n'est plus marqué « Incompatible ».",
+    },
+  },
+  {
+    v = "1.0.0", date = "2026-12-01", title = "Première version",
+    notes = {
+      "Liste des sous-zones manquantes, lue en jeu et en français.",
+      "Marqueurs TomTom posés dans l'ordre de parcours le plus court.",
+      "Base de coordonnées pour 40 zones des Royaumes de l'Est et de Kalimdor.",
+      "Corrections enregistrables en jeu avec /explo ici N.",
+    },
+  },
+}
