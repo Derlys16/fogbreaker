@@ -18,9 +18,17 @@ local function Dummy()
   end })
 end
 local scripts = {}
+local eventHandlers = {}
 function CreateFrame(kind, name, parent, template)
   local f = Dummy()
-  rawset(f, "SetScript", function(self, ev, fn) scripts[ev] = fn end)
+  rawset(f, "SetScript", function(self, ev, fn)
+    if ev == "OnEvent" then
+      eventHandlers[#eventHandlers + 1] = fn
+      scripts.OnEvent = function(...) for _, h in ipairs(eventHandlers) do h(...) end end
+    else
+      scripts[ev] = fn
+    end
+  end)
   if name then _G[name] = f end
   return f
 end
@@ -54,6 +62,11 @@ GetItemCooldown = function() return 0, 0 end
 UnitClass = function() return "Guerrier", "WARRIOR" end
 time = os.time
 hooksecurefunc = function() end
+local sentMsgs = {}
+C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end,
+  SendAddonMessage = function(prefix, msg, kind, target) sentMsgs[#sentMsgs + 1] = { prefix = prefix, msg = msg, kind = kind, target = target } end }
+JoinTemporaryChannel = function() end
+GetChannelName = function(name) return 5, name end
 CreateVector2D = function(x, y) return { x = x, y = y } end
 local inCombat, dead = false, false
 UnitAffectingCombat = function() return inCombat end
@@ -102,7 +115,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Data.lua", "CritData.lua", "Changelog.lua", "Core.lua", "Travel.lua", "Share.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Data.lua", "CritData.lua", "Changelog.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -370,7 +383,7 @@ check(byName["Goulet de la Bourrasque"].x == 65.8, "nom français inconnu de la 
 check(byName["La Terrasse du Faiseur"].x == 47.1 and byName["Site de fouilles de Martèlorteil"].x == 53.8, "Terrasse du Faiseur et Martèlorteil placés")
 check(not ExploreForeverDB.flags[1015] and not byName["Camp Boff"].flagged, "signalement de Camp Boff levé par la correction")
 local warned = false
-for _, m in ipairs(said) do if m:find("Camp Boff : position corrigée par la mise à jour (51, 76 > 61.8, 70)", 1, true) then warned = true end end
+for _, m in ipairs(said) do if m:find("Camp Boff : position corrigée depuis ton signalement (51, 76 > 61.8, 70)", 1, true) then warned = true end end
 check(warned, "le joueur est prévenu : « position corrigée par la mise à jour »")
 check(ns.XY(61.8, 70) == "61.8, 70", "affichage lisible des coordonnées")
 
@@ -438,6 +451,61 @@ do
   check(not ns.state.route[1].hop, "destination proche : pas de vol proposé")
   C_Map.GetWorldPosFromMapPos = oldW
   faction = "Alliance"
+end
+
+-- partage automatique entre joueurs
+do
+  playerMap = 3; ppx, ppy = 0.40, 0.65
+  ACH[3].crit[2][2] = false                       -- « Zone inconnue » de Rives-Claires : sans position
+  ExploreForeverDB.pos[10302] = nil
+  local function zoneInconnue()
+    ns.Update(false)
+    for _, it in ipairs(ns.state.missing) do if it.name == "Zone inconnue" then return it end end
+  end
+  check(not zoneInconnue().x, "sans partage : position inconnue")
+  ns.Receive("P,10302,50.0,40.0", "Aria-Royaume")
+  ns.Receive("P,10302,51.0,41.0", "Bram-Royaume")
+  check(not zoneInconnue().x, "2 joueurs seulement : pas encore retenu")
+  ns.Receive("P,10302,10.0,90.0", "Troll-Royaume")   -- donnée fantaisiste
+  check(not zoneInconnue().x, "2 joueurs d'accord + 1 fantaisiste : toujours pas retenu")
+  ns.Receive("P,10302,50.5,40.5", "Cyra-Royaume")
+  local z = zoneInconnue()
+  check(z.x == 50.5 and z.y == 40.5 and z.src == "network" and z.netCount == 3, "3 joueurs d'accord : position retenue (médiane 50.5, 40.5), le fantaisiste est ignoré")
+  ns.Receive("P,10302,99,99", "Testeur-Royaume"); ns.Receive("P,10302,99,99", "Testeur")
+  check(zoneInconnue().x == 50.5, "ses propres messages sont ignorés")
+  ns.Receive("P,10302,500,40;P,,1,1;X,coucou;L,a~b,99", "Dana-Royaume")
+  check(zoneInconnue().x == 50.5, "données invalides rejetées (hors carte, champ vide, type inconnu, ratio absurde)")
+  local stored = ExploreForeverDB.net.P[10302]
+  local anyName = false
+  for k in pairs(stored) do if k:find("Aria") then anyName = true end end
+  check(not anyName, "aucun nom de joueur conservé (empreintes seulement)")
+  -- signalement communautaire de la position du guide
+  playerMap = 1418
+  for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("E,1015,61.8,70.0", who) end
+  ACH[5].crit[1][2] = false
+  ExploreForeverDB.pos[1015] = nil              -- joueur qui n'y est jamais allé
+  ns.Update(false)
+  local boff
+  for _, it in ipairs(ns.state.route) do if it.name == "Camp Boff" then boff = it end end
+  check(boff.netFlagged and boff.flagged and ns.state.route[#ns.state.route].name == "Camp Boff", "position du guide signalée par 3 joueurs : sortie du trajet")
+  for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("P,1015,63.0,68.0", who) end
+  ns.Update(false)
+  for _, it in ipairs(ns.state.route) do if it.name == "Camp Boff" then boff = it end end
+  check(boff.src == "network" and boff.x == 63 and not boff.flagged, "puis remplacée par la position confirmée par les joueurs")
+  -- relief et passages partagés
+  for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("R,Searing Gorge,1.5", who) end
+  check(math.abs(select(1, ns.Ratio("Searing Gorge")) - 1.5) < 0.01, "relief d'une zone appris par le partage")
+  for _, who in ipairs({ "A-R", "B-R" }) do ns.Receive("W,Badlands>Loch Modan,1418,40.0,10.0", who) end
+  local wp = ns.WalkDepart("Badlands", "Loch Modan", 1418)
+  check(wp and wp.x == 40, "passage entre zones appris par le partage")
+  -- envoi
+  sentMsgs = {}
+  ns.SyncSend()
+  check(#sentMsgs == 1 and sentMsgs[1].kind == "CHANNEL" and #sentMsgs[1].msg <= 240 and sentMsgs[1].msg:find("P,", 1, true), "envoi : un paquet de moins de 240 octets sur le canal")
+  ns.SetShare(false); sentMsgs = {}; ns.SyncSend()
+  check(#sentMsgs == 0 and not ns.NetPosition(10302), "partage désactivé : rien n'est envoyé ni utilisé")
+  ns.SetShare(true)
+  SlashCmdList.EXPLOREFOREVER("partage"); ns.SelectTab(4)
 end
 
 -- notes de version

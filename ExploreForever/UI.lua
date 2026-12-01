@@ -326,7 +326,9 @@ function ns.ItemTooltip(owner, it)
       local label, color = ns.SourceLabel(it.src)
       local c = color == "Green" and { 0.5, 1, 0.5 } or (color == "Yellow" and { 1, 0.82, 0 } or { 0.6, 0.6, 0.6 })
       GameTooltip:AddLine("Fiabilité : " .. label, c[1], c[2], c[3])
-      if it.flagged then GameTooltip:AddLine("Signalée erronée par toi.", 1, 0.3, 0.3) end
+      if it.netFlagged then GameTooltip:AddLine("Signalée erronée par plusieurs joueurs.", 1, 0.3, 0.3)
+      elseif it.flagged then GameTooltip:AddLine("Signalée erronée par toi.", 1, 0.3, 0.3) end
+      if it.netCount then GameTooltip:AddLine("Confirmée par " .. it.netCount .. " joueurs.", 0.5, 1, 0.5) end
     else
       GameTooltip:AddLine("Position inconnue.", 1, 0.5, 0.5)
     end
@@ -342,6 +344,7 @@ end
 local SOURCES = {
   verified = { "Green", "Vérifiée en jeu" },
   guide = { "Green", "Position exacte du critère (guide Forever de Wowhead)" },
+  network = { "Green", "Confirmée par plusieurs joueurs (partage automatique)" },
   auto = { "Green", "Relevée automatiquement à ta découverte" },
   manual = { "Green", "Ta correction" },
   import = { "Yellow", "Importée" },
@@ -1071,14 +1074,33 @@ local bImport = CreateFrame("Button", nil, np, "UIPanelButtonTemplate")
 bImport:SetSize(90, 22); bImport:SetPoint("LEFT", bExport, "RIGHT", 6, 0); bImport:SetText("Importer")
 bImport:SetScript("OnClick", function() ns.ShowShare("import") end)
 
+local cbShare = CreateFrame("CheckButton", nil, np, "UICheckButtonTemplate")
+cbShare:SetSize(22, 22); cbShare:SetPoint("TOPLEFT", -2, -28)
+local shareText = np:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+shareText:SetPoint("LEFT", cbShare, "RIGHT", 0, 1); shareText:SetPoint("RIGHT", np, "RIGHT", 0, 0)
+shareText:SetJustifyH("LEFT")
+cbShare:SetScript("OnClick", function(self) ns.SetShare(self:GetChecked()); ns.RefreshUI() end)
+cbShare:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine("Partage automatique")
+  GameTooltip:AddLine("Tes relevés (positions, signalements, relief, passages) circulent en arrière-plan entre les joueurs qui ont l'addon, sur ton royaume et ta faction. Une donnée reçue ne sert que si au moins 3 joueurs différents la confirment. Aucun nom de joueur n'est conservé.", 1, 1, 1, true)
+  GameTooltip:Show()
+end)
+cbShare:SetScript("OnLeave", GameTooltip_Hide)
+
 local nScroll = Scroll(np)
-nScroll:SetPoint("TOPLEFT", 0, -30)
+nScroll:SetPoint("TOPLEFT", 0, -56)
 nScroll:SetPoint("BOTTOMRIGHT", nScroll.hasBar and -24 or 0, 0)
 local nText = nScroll.content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 nText:SetPoint("TOPLEFT", 0, 0); nText:SetWidth(W - 70)
 nText:SetJustifyH("LEFT"); nText:SetSpacing(3)
 
 local function RefreshNotes()
+  local s = ns.NetStatus and ns.NetStatus()
+  if s then
+    cbShare:SetChecked(s.enabled)
+    shareText:SetText("Partage automatique  " .. GREY .. (s.enabled and string.format("· %d joueur(s) entendu(s), %d donnée(s) reçue(s)", s.heard, s.received) or "· désactivé") .. "|r")
+  end
   local seen = ns.prevVersion   -- version avant la mise à jour (nil = rien à surligner)
   local out = {}
   for _, e in ipairs(ns.CHANGELOG or {}) do

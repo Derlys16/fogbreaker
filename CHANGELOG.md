@@ -1,5 +1,13 @@
 # Notes de version — Explore Forever
 
+## v2.2.0 — Partage automatique (2026-12-02)
+
+- Les relevés circulent tout seuls entre les joueurs qui ont l'addon (même royaume, même faction), sur un canal discret et masqué : positions relevées, signalements, relief, passages entre zones.
+- Anti-pollution : une donnée reçue ne sert que si au moins 3 joueurs différents sont d'accord, et la valeur retenue ne vient que de ce groupe d'accord. Un joueur seul, maladroit ou malveillant, ne peut rien fausser.
+- Une position du guide signalée erronée par au moins 3 joueurs sort du trajet, puis est remplacée par la position confirmée par les joueurs.
+- Discrétion : petits paquets espacés, aucun nom de joueur conservé (seulement une empreinte pour compter), données vérifiées à la réception.
+- Interrupteur et état dans l'onglet Notes, ou /explo partage [on|off].
+
 ## v2.1.1 — Prends le vol ! (2026-12-02)
 
 - Dans une zone, si un vol est nettement plus rapide pour rejoindre la prochaine sous-zone, l'étape « Vol vers … » apparaît en tête, avec le marqueur sur ton maître de vol (exemple : Grom'gol > Baie-du-Butin pour l'île aux Jagueros).

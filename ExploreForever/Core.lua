@@ -184,6 +184,18 @@ local function Criteria(a)
         item.src = (best[5] == "v" and "verified") or (best[5] == "c" and "community") or "estimate"
       end
     end
+    -- partage entre joueurs : une position confirmée par au moins 3 joueurs remplace les
+    -- estimations ; une position du guide signalée par au moins 3 joueurs ne guide plus le trajet
+    if ns.NetPosition and not item.custom then
+      local trusted = item.src == "guide" or item.src == "verified"
+      local nx, ny, count = ns.NetPosition(item.key)
+      local communityFlag = item.x and ns.NetFlagged(item.key, item.x, item.y)
+      if nx and (not trusted or communityFlag) then
+        item.x, item.y, item.map, item.src, item.netCount = nx, ny, item.map or a.mapID, "network", count
+      elseif communityFlag then
+        item.netFlagged = true
+      end
+    end
     -- un signalement dont la position a été corrigée depuis (mise à jour, import) est levé
     local flag = ExploreForeverDB.flags and ExploreForeverDB.flags[item.key]
     if flag and flag.src ~= "import" and item.x and flag.x and not item.custom
@@ -195,7 +207,7 @@ local function Criteria(a)
       table.insert(ns.pendingResolved, ExploreForeverDB.resolved[item.key])
       flag = nil
     end
-    item.flagged = flag and true or nil
+    item.flagged = (flag or item.netFlagged) and true or nil
     out[#out + 1] = item
   end
   return out
@@ -253,8 +265,16 @@ function ns.Ratio(zone, ka, kb)
     local s = db.legs[LegKey(ka, kb)]
     if s and s.n > 0 then return s.sum / s.n, "pair" end
   end
+  if ka and kb and ns.NetLeg then
+    local nr = ns.NetLeg(LegKey(ka, kb))
+    if nr then return nr, "pair" end
+  end
   local r = zone and db.rugged and db.rugged[zone]
   if r and r.n > 0 then return r.sum / r.n, "zone" end
+  if zone and ns.NetRugged then
+    local nr = ns.NetRugged(zone)
+    if nr then return nr, "zone" end
+  end
   return 1, nil
 end
 
@@ -731,6 +751,7 @@ function ns.ToggleFlag(it, zone)
   if db.flags[it.key] then db.flags[it.key] = nil; return false end
   db.flags[it.key] = { name = it.name, zone = zone, x = it.x, y = it.y, src = it.src or (it.fp and "fp") or "estimate",
     fp = it.fp or nil, t = time and time() or 0 }
+  if ns.ShareSoon and it.x then ns.ShareSoon(string.format("E,%s,%.1f,%.1f", tostring(it.key), it.x, it.y)) end
   return true
 end
 
@@ -1074,7 +1095,7 @@ function ns.Update(autoPlace)
   -- prévenir des signalements levés par une correction
   if ns.pendingResolved and #ns.pendingResolved > 0 then
     for _, r in ipairs(ns.pendingResolved) do
-      Print(string.format("%s : position corrigée par la mise à jour (%s > %s). Ton signalement est levé.",
+      Print(string.format("%s : position corrigée depuis ton signalement (%s > %s). Ton signalement est levé.",
         r.name, ns.XY(r.fromX, r.fromY), ns.XY(r.toX, r.toY)))
     end
     ns.pendingResolved = nil
@@ -1114,6 +1135,7 @@ local function Help()
     "/explo carte — trajet numéroté sur la carte du monde (on/off)",
     "/explo suite — la prochaine zone la plus rentable depuis ta position",
     "/explo export / import — partager tes relevés de positions",
+    "/explo partage [on|off] — partage automatique avec les autres joueurs (état sans argument)",
     "/explo notes — notes de version",
     "/explo version — version installée",
     "/explo minimap — afficher/masquer le bouton de la minicarte",
@@ -1191,6 +1213,16 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     Print("trajet sur la carte du monde : " .. (ExploreForeverDB.mapPins and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r"))
     if ns.DrawMapPins then ns.DrawMapPins() end
     if ns.placed then ns.Update(true) end
+  elseif cmd == "partage" or cmd == "share" then
+    if arg == "off" or arg == "on" then
+      ns.SetShare(arg == "on")
+      Print("partage automatique : " .. (arg == "on" and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r"))
+    else
+      local s = ns.NetStatus()
+      Print(string.format("partage %s · canal %s · %d joueur(s) entendu(s) · %d donnée(s) reçue(s) · %d paquet(s) envoyé(s).",
+        s.enabled and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r", s.joined and "rejoint" or "en attente",
+        s.heard, s.received, s.sent))
+    end
   elseif cmd == "export" then
     ns.ShowShare("export")
   elseif cmd == "import" then

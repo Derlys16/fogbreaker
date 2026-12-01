@@ -326,7 +326,8 @@ local function MapOfZone(zone)
 end
 
 function ns.WalkDepart(fromZone, toZone, fromMap)
-  local learned = ExploreForeverDB.passes and ExploreForeverDB.passes[fromZone .. ">" .. toZone]
+  local learned = (ExploreForeverDB.passes and ExploreForeverDB.passes[fromZone .. ">" .. toZone])
+    or (ns.NetPass and ns.NetPass(fromZone .. ">" .. toZone))
   if learned then return { x = learned.x, y = learned.y, map = learned.m, name = "au passage", learned = true } end
   local toMap = MapOfZone(toZone)
   if not (fromMap and toMap and C_Map.GetWorldPosFromMapPos and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return nil end

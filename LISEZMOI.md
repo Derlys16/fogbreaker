@@ -20,6 +20,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 - **Onglet Azeroth** : une carte par continent (clic pour filtrer), la liste des zones, et la vue **Itinéraire** : l'ordre le plus court pour finir un continent, selon ta faction, ton niveau et tes vols.
 - **Onglet Vols** : tous les points de vol de ta faction, connus ou à récupérer.
 - **Vue Persos** (onglet Azeroth) : la progression de chacun de tes personnages ; **sessions** de 30 min, 1 h ou 2 h pour l'itinéraire.
+- **Partage automatique** : les relevés circulent entre les joueurs qui ont l'addon (même royaume et faction). Une donnée reçue ne sert que si au moins 3 joueurs la confirment. Désactivable dans l'onglet Notes ou avec `/explo partage off`.
 - **L'addon apprend en jouant** : positions des sous-zones à chaque découverte, passages réels entre zones, durée des vols et des traversées, ta vitesse de déplacement, et le relief (détour réel entre deux sous-zones, mesuré hors arrêts, combats, vols et téléportations). Chaque position affiche sa fiabilité (pastille verte, jaune ou grise).
 - **Onglet Notes** : notes de version. Après une mise à jour, un message dans le chat les signale.
 
@@ -31,6 +32,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 | `/explo go` / `/explo stop` | poser / effacer les marqueurs |
 | `/explo auto` | marqueurs automatiques en changeant de zone |
 | `/explo tout` | résumé de toutes les zones dans le chat |
+| `/explo partage` [`on`/`off`] | état du partage automatique, ou l'activer / le couper |
 | `/explo export` / `/explo import` | partager tes relevés de positions |
 | `/explo suite` | la prochaine zone la plus rentable depuis ta position |
 | `/explo vols` | points de vol de ta faction à récupérer (`off`/`on` pour les retirer du trajet) |

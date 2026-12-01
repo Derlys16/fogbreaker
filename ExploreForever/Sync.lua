@@ -1,0 +1,282 @@
+-- Explore Forever - partage automatique entre joueurs
+-- Un canal discret, commun à tous les utilisateurs de l'addon (même royaume, même faction).
+-- On y diffuse ses propres relevés par petits paquets ; on écoute ceux des autres.
+-- Une donnée reçue ne sert que si au moins 3 joueurs différents la confirment (médiane).
+-- Les noms des joueurs ne sont jamais conservés : seulement une empreinte pour les compter.
+local ADDON, ns = ...
+
+local PREFIX = "ExplFvr1"
+local CHANNEL = "ExploreForeverData"
+local SEND_EVERY = 20           -- s entre deux paquets
+local MAX_LEN = 240             -- octets par message (limite du jeu : 255)
+local QUORUM = 3                -- joueurs différents pour qu'une donnée soit retenue
+local MAX_SENDERS = 12          -- empreintes gardées par donnée
+
+local channelId, queue, cursor = nil, {}, 1
+ns.net = { heard = {}, received = 0, sent = 0 }
+
+---------------------------------------------------------------- utilitaires
+local function Enabled() return ExploreForeverDB and ExploreForeverDB.share ~= false end
+
+-- Empreinte courte et non réversible du nom (djb2)
+local function Hash(s)
+  local h = 5381
+  for i = 1, #s do h = (h * 33 + s:byte(i)) % 4294967296 end
+  return string.format("%08x", h)
+end
+
+local function Me()
+  local n, r = UnitName and UnitName("player"), GetRealmName and GetRealmName()
+  return (n or "?") .. "-" .. ((r or "?"):gsub("%s", ""))
+end
+
+local function Num(v, lo, hi)
+  v = tonumber(v)
+  if not v or v ~= v or v < lo or v > hi then return nil end
+  return v
+end
+
+local function Median(t)
+  table.sort(t)
+  local n = #t
+  if n == 0 then return nil end
+  if n % 2 == 1 then return t[(n + 1) / 2] end
+  return (t[n / 2] + t[n / 2 + 1]) / 2
+end
+
+local function Store()
+  local db = ExploreForeverDB
+  db.net = db.net or {}
+  for _, k in ipairs({ "P", "E", "L", "R", "W" }) do db.net[k] = db.net[k] or {} end
+  return db.net
+end
+
+---------------------------------------------------------------- ce qu'on diffuse : ses propres relevés
+local function OwnRecords()
+  local db, out = ExploreForeverDB, {}
+  for k, p in pairs(db.pos or {}) do
+    if (p.src == "auto" or p.src == "manual") and p.x then
+      out[#out + 1] = string.format("P,%s,%.1f,%.1f", tostring(k), p.x, p.y)
+    end
+  end
+  for k, f in pairs(db.flags or {}) do
+    if f.src ~= "import" and f.x then out[#out + 1] = string.format("E,%s,%.1f,%.1f", tostring(k), f.x, f.y) end
+  end
+  for k, s in pairs(db.legs or {}) do
+    if not s.imported and s.n > 0 then out[#out + 1] = string.format("L,%s,%.2f", (k:gsub("|", "~")), s.sum / s.n) end
+  end
+  for z, s in pairs(db.rugged or {}) do
+    if not s.imported and s.n > 0 then out[#out + 1] = string.format("R,%s,%.2f", z, s.sum / s.n) end
+  end
+  for k, w in pairs(db.passes or {}) do
+    out[#out + 1] = string.format("W,%s,%s,%.1f,%.1f", k, tostring(w.m or 0), w.x, w.y)
+  end
+  return out
+end
+
+-- Une nouveauté (découverte, signalement) part au prochain envoi
+function ns.ShareSoon(record) if record then table.insert(queue, 1, record) end end
+
+local function Pack()
+  local parts, len = {}, 0
+  while #queue > 0 do
+    local r = queue[1]
+    if len + #r + 1 > MAX_LEN then break end
+    parts[#parts + 1] = table.remove(queue, 1); len = len + #r + 1
+  end
+  local own = OwnRecords()
+  local tries = 0
+  while #own > 0 and tries < #own do
+    if cursor > #own then cursor = 1 end
+    local r = own[cursor]
+    if len + #r + 1 > MAX_LEN then break end
+    parts[#parts + 1] = r; len = len + #r + 1
+    cursor, tries = cursor + 1, tries + 1
+  end
+  if #parts == 0 then return nil end
+  return table.concat(parts, ";")
+end
+
+local function Send()
+  if not (Enabled() and channelId and C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
+  local msg = Pack()
+  if not msg then return end
+  local ok = pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "CHANNEL", channelId)
+  if ok then ns.net.sent = ns.net.sent + 1 end
+end
+
+---------------------------------------------------------------- réception
+local function Remember(kind, key, sender, value)
+  local store = Store()[kind]
+  store[key] = store[key] or {}
+  local entry = store[key]
+  entry[sender] = value
+  value.t = time and time() or 0
+  -- garder au plus MAX_SENDERS empreintes, les plus récentes
+  local n, oldestK, oldestT = 0, nil, math.huge
+  for s, v in pairs(entry) do
+    n = n + 1
+    if v.t < oldestT then oldestK, oldestT = s, v.t end
+  end
+  if n > MAX_SENDERS and oldestK then entry[oldestK] = nil end
+end
+
+function ns.Receive(text, senderName)
+  if not Enabled() or not text or not senderName then return end
+  if senderName == Me() or senderName == (UnitName and UnitName("player")) then return end
+  local sender = Hash(senderName)
+  ns.net.heard[sender] = true
+  for rec in text:gmatch("[^;]+") do
+    local f = {}
+    for part in (rec .. ","):gmatch("([^,]*),") do f[#f + 1] = part end
+    local kind = f[1]
+    if kind == "P" or kind == "E" then
+      local x, y = Num(f[3], 0, 100), Num(f[4], 0, 100)
+      if f[2] and f[2] ~= "" and x and y then
+        Remember(kind, tonumber(f[2]) or f[2], sender, { x = x, y = y }); ns.net.received = ns.net.received + 1
+      end
+    elseif kind == "L" then
+      local r = Num(f[3], 0.9, 4)
+      if f[2] and r then Remember("L", (f[2]:gsub("~", "|")), sender, { r = r }); ns.net.received = ns.net.received + 1 end
+    elseif kind == "R" then
+      local r = Num(f[3], 0.9, 4)
+      if f[2] and r then Remember("R", f[2], sender, { r = r }); ns.net.received = ns.net.received + 1 end
+    elseif kind == "W" then
+      local x, y = Num(f[4], 0, 100), Num(f[5], 0, 100)
+      if f[2] and x and y then Remember("W", f[2], sender, { m = tonumber(f[3]), x = x, y = y }); ns.net.received = ns.net.received + 1 end
+    end
+  end
+end
+
+---------------------------------------------------------------- consensus
+-- Position : au moins QUORUM joueurs, dont QUORUM à moins de `tol` unités de la médiane.
+local function PointConsensus(entry, tol)
+  if not entry then return nil end
+  local xs, ys, pts = {}, {}, {}
+  for _, v in pairs(entry) do xs[#xs + 1] = v.x; ys[#ys + 1] = v.y; pts[#pts + 1] = v end
+  if #pts < QUORUM then return nil end
+  local mx, my = Median(xs), Median(ys)
+  -- le groupe d'accord : les points proches de la médiane ; la valeur finale ne vient que de lui
+  local cx, cy = {}, {}
+  for _, v in ipairs(pts) do
+    if math.abs(v.x - mx) <= tol and math.abs(v.y - my) <= tol then cx[#cx + 1] = v.x; cy[#cy + 1] = v.y end
+  end
+  if #cx < QUORUM then return nil end
+  return Median(cx), Median(cy), #cx
+end
+
+function ns.NetPosition(key)
+  if not Enabled() then return nil end
+  return PointConsensus(Store().P[key], 2)
+end
+
+-- Signalement communautaire : au moins QUORUM joueurs signalent la même position
+function ns.NetFlagged(key, x, y)
+  if not Enabled() then return false end
+  local entry = Store().E[key]
+  if not entry then return false end
+  local n = 0
+  for _, v in pairs(entry) do
+    if not x or (math.abs(v.x - x) <= 1 and math.abs(v.y - y) <= 1) then n = n + 1 end
+  end
+  return n >= QUORUM, n
+end
+
+local function RatioConsensus(entry)
+  if not entry then return nil end
+  local rs = {}
+  for _, v in pairs(entry) do rs[#rs + 1] = v.r end
+  if #rs < QUORUM then return nil end
+  return Median(rs), #rs
+end
+
+function ns.NetLeg(legKey) if Enabled() then return RatioConsensus(Store().L[legKey]) end end
+function ns.NetRugged(zone) if Enabled() then return RatioConsensus(Store().R[zone]) end end
+
+-- Passage : 2 joueurs suffisent (donnée peu risquée), à moins de 3 unités
+function ns.NetPass(key)
+  if not Enabled() then return nil end
+  local entry = Store().W[key]
+  if not entry then return nil end
+  local xs, ys, m, n = {}, {}, nil, 0
+  for _, v in pairs(entry) do xs[#xs + 1] = v.x; ys[#ys + 1] = v.y; m = m or v.m; n = n + 1 end
+  if n < 2 then return nil end
+  local mx, my = Median(xs), Median(ys)
+  local close = 0
+  for _, v in pairs(entry) do if math.abs(v.x - mx) <= 3 and math.abs(v.y - my) <= 3 then close = close + 1 end end
+  if close < 2 then return nil end
+  return { x = mx, y = my, m = m }
+end
+
+function ns.NetStatus()
+  local heard = 0
+  for _ in pairs(ns.net.heard) do heard = heard + 1 end
+  local keys = 0
+  for _, kind in pairs(Store()) do for _ in pairs(kind) do keys = keys + 1 end end
+  return { enabled = Enabled(), joined = channelId ~= nil, heard = heard, received = ns.net.received,
+    sent = ns.net.sent, keys = keys }
+end
+
+---------------------------------------------------------------- canal
+-- Le canal est masqué des fenêtres de discussion et ses annonces sont filtrées.
+local function HideChannel()
+  if ChatFrame_RemoveChannel then
+    for i = 1, (NUM_CHAT_WINDOWS or 10) do
+      local cf = _G["ChatFrame" .. i]
+      if cf then pcall(ChatFrame_RemoveChannel, cf, CHANNEL) end
+    end
+  end
+end
+
+local function Join()
+  if not Enabled() or not JoinTemporaryChannel then return end
+  pcall(JoinTemporaryChannel, CHANNEL)
+  C_Timer.After(2, function()
+    local id = GetChannelName and GetChannelName(CHANNEL)
+    if id and id > 0 then channelId = id; HideChannel() end
+  end)
+end
+
+function ns.SetShare(on)
+  ExploreForeverDB.share = on and true or false
+  if on then
+    Join()
+  else
+    if channelId and LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end
+    channelId = nil
+  end
+end
+
+if ChatFrame_AddMessageEventFilter then
+  local needle = CHANNEL:lower()
+  local function filter(_, _, _, _, _, chanString, _, _, _, _, baseName)
+    for _, s in ipairs({ chanString, baseName }) do
+      if s and tostring(s):lower():find(needle, 1, true) then return true end
+    end
+  end
+  ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL_NOTICE", filter)
+  ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL_NOTICE_USER", filter)
+  ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", filter)
+end
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("CHAT_MSG_ADDON")
+ev:SetScript("OnEvent", function(_, event, prefix, text, _, sender)
+  if event == "CHAT_MSG_ADDON" and prefix == PREFIX then pcall(ns.Receive, text, sender) end
+end)
+
+ns.On("LOGIN", function()
+  if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
+  -- après les canaux habituels (Général, Commerce…), pour ne pas décaler leurs numéros
+  C_Timer.After(15, Join)
+  if C_Timer.NewTicker then C_Timer.NewTicker(SEND_EVERY, function() pcall(Send) end) end
+end)
+
+-- une découverte part en priorité
+ns.On("DISCOVERY", function(it)
+  local p = ExploreForeverDB.pos and ExploreForeverDB.pos[it.key]
+  if p and p.x then ns.ShareSoon(string.format("P,%s,%.1f,%.1f", tostring(it.key), p.x, p.y)) end
+end)
+
+ns.Hash = Hash
+ns.SyncSend = Send
