@@ -1,5 +1,12 @@
 # Notes de version — Explore Forever
 
+## v2.1.1 — Prends le vol ! (2026-12-02)
+
+- Dans une zone, si un vol est nettement plus rapide pour rejoindre la prochaine sous-zone, l'étape « Vol vers … » apparaît en tête, avec le marqueur sur ton maître de vol (exemple : Grom'gol > Baie-du-Butin pour l'île aux Jagueros).
+- Comparaison : à pied (distance × relief, à ta vitesse) contre rejoindre le maître de vol + vol + trajet depuis l'arrivée. Proposé s'il fait gagner au moins 20 %.
+- Sur la carte du monde, le tronçon en vol est tracé en bleu.
+- Sans relief appris, un chemin à pied compte un détour de ×1.3 : les trajets réels ne sont jamais droits.
+
 ## v2.1.0 — Le relief appris (2026-12-02)
 
 - L'addon apprend le relief : entre deux découvertes, il mesure la distance réellement parcourue et la compare à la ligne droite (coefficient de détour).

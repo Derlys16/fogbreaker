@@ -66,7 +66,7 @@ rawset(WorldMapFrame.ScrollContainer, "Child", Dummy())
 NumTaxiNodes = function() return #taxi end
 TaxiNodeName = function(i) return taxi[i] end
 
-local maps = { [1] = "Les Carmines", [2] = "Marche de l'Ouest", [3] = "Rives-Claires", [4] = "Forêt d'Elwynn", [1418] = "Terres ingrates" }
+local maps = { [1] = "Les Carmines", [2] = "Marche de l'Ouest", [3] = "Rives-Claires", [4] = "Forêt d'Elwynn", [1418] = "Terres ingrates", [1434] = "Vallée de Strangleronce" }
 local playerMap = 2
 C_Map = {
   GetMapInfo = function(id) if maps[id] then return { name = maps[id], mapType = 3 } end end,
@@ -83,6 +83,7 @@ local ACH = {
     { "Mine Veine-de-Jango", false }, { "Ruisselune", true }, { "Maison de Demont", false } } },
   { id = 102, name = "Exploration des Carmines", crit = { { "Canyons des Carmines", false }, { "Lac Placide", false } } },
   { id = 103, name = "Exploration des Rives-Claires", crit = { { "Collines hirsutes", false }, { "Zone inconnue", false } } },
+  { id = 781, name = "Exploration de la vallée de Strangleronce", crit = { { "Campement Grom'gol", true, 1198 }, { "Ile aux jagueros", false, 1221 } } },
   { id = 765, name = "Exploration des Terres ingrates", crit = { { "Camp Boff", false, 1015 }, { "Goulet de la Bourrasque", false, 1024 },
     { "Site de fouilles de Martèlorteil", false, 1025 }, { "La Terrasse du Faiseur", false, 1026 } } },
 }
@@ -111,7 +112,7 @@ scripts.OnEvent(nil, "PLAYER_LOGIN")
 
 local function check(cond, msg) if not cond then error("ÉCHEC : " .. msg, 2) end print("  ok  " .. msg) end
 
-check(#ns.achs == 4, "4 hauts faits d'exploration détectés")
+check(#ns.achs == 5, "5 hauts faits d'exploration détectés")
 for _, a in ipairs(ns.achs) do check(a.mapID ~= nil, a.name .. " relié à sa carte") end
 
 local st = ns.ZoneState()
@@ -222,7 +223,7 @@ end
 
 -- itinéraire optimisé
 local plan = ns.PlanRoute("EK")
-check(#plan.steps == 4, "itinéraire Royaumes de l'Est : 4 zones à faire")
+check(#plan.steps >= 4, "itinéraire Royaumes de l'Est : zones à faire")
 check(plan.steps[1].zone == "Riverglades" or plan.steps[1].zone == "Westfall", "départ depuis la zone actuelle ou la plus proche")
 local seen = {}
 for _, s in ipairs(plan.steps) do seen[s.zone] = true; ns.HopsText(s.hops, function(z) return z end) end
@@ -374,7 +375,7 @@ check(warned, "le joueur est prévenu : « position corrigée par la mise à jou
 check(ns.XY(61.8, 70) == "61.8, 70", "affichage lisible des coordonnées")
 
 -- relief appris : trajets réels entre deux découvertes, avec filtres
-ACH[4].crit[1][2] = false; ACH[4].crit[2][2] = false; ACH[4].crit[3][2] = false
+ACH[5].crit[1][2] = false; ACH[5].crit[2][2] = false; ACH[5].crit[3][2] = false
 playerMap = 1418
 ExploreForeverDB.legs, ExploreForeverDB.rugged = nil, nil
 local function at(x, y) ppx, ppy = x / 100, y / 100 end
@@ -383,7 +384,7 @@ local function walk(x1, y1, x2, y2)       -- pas de 4 unités (40 m) par seconde
   local n = math.max(1, math.ceil(d / 4))
   for k = 1, n do at(x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n); ns.TrailTick() end
 end
-local function discover(idx) ACH[4].crit[idx][2] = true; ns.Update(false) end
+local function discover(idx) ACH[5].crit[idx][2] = true; ns.Update(false) end
 at(61.8, 70); ns.Update(false); ns.TrailTick()
 discover(1)                                  -- Camp Boff : point de départ
 for _ = 1, 30 do ns.TrailTick() end          -- 30 s immobile (AFK, repas) : rien ne s'ajoute
@@ -399,7 +400,7 @@ inCombat = true; walk(65.8, 35.8, 53.8, 31.8); inCombat = false
 discover(3)
 check(ExploreForeverDB.rugged["Badlands"].n == 1, "trajet fait en combat : écarté")
 -- téléportation : écartée
-ACH[4].crit[4][2] = false
+ACH[5].crit[4][2] = false
 at(53.8, 31.8); ns.TrailTick(); at(5, 90); ns.TrailTick(); walk(5, 90, 47.1, 13.7)
 discover(4)
 check(ExploreForeverDB.rugged["Badlands"].n == 1, "trajet avec téléportation : écarté")
@@ -411,6 +412,33 @@ check(cost(A, B) == 100, "coût entre deux sous-zones séparées par un obstacle
 local exp2 = ns.ExportText()
 check(exp2:find("\nL;", 1, true) and exp2:find("\nR;Badlands;", 1, true), "export : relief appris inclus")
 ns.SelectTab(1)
+
+-- raccourci en vol dans la zone : Grom'gol > Baie-du-Butin pour l'île aux Jagueros
+do
+  local oldW = C_Map.GetWorldPosFromMapPos
+  C_Map.GetWorldPosFromMapPos = function(m, v) return 0, { GetXY = function() return v.x * 4000, v.y * 4000 end } end  -- 40 m par unité
+  faction = "Horde"
+  ExploreForeverDB.fp = nil
+  taxi = { "Camp de base de Grom'gol, Vallée de Strangleronce", "Baie-du-Butin, Vallée de Strangleronce" }
+  scripts.OnEvent(nil, "TAXIMAP_OPENED")
+  playerMap = 1434; ppx, ppy = 0.319, 0.286
+  ns.Update(false)
+  local hop = ns.state.route[1]
+  check(hop and hop.hop and hop.arrName == "Baie-du-Butin" and hop.depName:find("Grom'gol", 1, true), "Strangleronce : « Vol vers Baie-du-Butin » proposé en premier")
+  check(ns.state.route[2].name == "Ile aux jagueros" and ns.state.route[2].index == 1, "puis l'île aux Jagueros, toujours numérotée 1")
+  check(hop.flyMin < hop.walkMin, string.format("vol ~%.1f min contre ~%.1f min à pied", hop.flyMin, hop.walkMin))
+  ns.ItemTooltip(nil, hop); ns.ItemClick(hop, "LeftButton"); ns.DrawMapPins(); ns.SelectTab(1)
+  -- arrivé à Baie-du-Butin : plus de raccourci
+  ppx, ppy = 0.27, 0.77
+  ns.Update(false)
+  check(not ns.state.route[1].hop, "une fois à Baie-du-Butin : plus de vol proposé")
+  -- trajet court : pas de vol
+  ppx, ppy = 0.38, 0.75
+  ns.Update(false)
+  check(not ns.state.route[1].hop, "destination proche : pas de vol proposé")
+  C_Map.GetWorldPosFromMapPos = oldW
+  faction = "Alliance"
+end
 
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")

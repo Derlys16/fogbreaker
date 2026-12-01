@@ -45,6 +45,12 @@ local function Pin(i)
     local it = self.item
     if not it then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    if it.hop then
+      GameTooltip:AddLine(BLUE .. it.name .. "|r")
+      GameTooltip:AddLine("Depuis le maître de vol de " .. it.depName .. ", puis " .. it.target .. ".", 1, 1, 1, true)
+      GameTooltip:Show()
+      return
+    end
     GameTooltip:AddLine((it.fp and (BLUE .. "Vol : ") or (GOLD .. it.index .. ". ")) .. it.name .. "|r")
     GameTooltip:AddLine(ns.XY(it.x, it.y), 1, 1, 1)
     if not it.fp and ns.SourceLabel then GameTooltip:AddLine("Fiabilité : " .. ns.SourceLabel(it.src), 0.8, 0.8, 0.8) end
@@ -93,6 +99,9 @@ function ns.DrawMapPins()
   local flagged = {}
   for _, it in ipairs(route) do
     if it.x and it.flagged then flagged[#flagged + 1] = { x = it.x, y = it.y, item = it }
+    elseif it.hop then
+      pts[#pts + 1] = { x = it.x, y = it.y, item = it }
+      pts[#pts + 1] = { x = it.toX, y = it.toY, arrival = true }     -- le vol : tracé en bleu
     elseif it.x then pts[#pts + 1] = { x = it.x, y = it.y, item = it } end
   end
 
@@ -105,7 +114,9 @@ function ns.DrawMapPins()
     l:SetStartPoint("TOPLEFT", overlay, a.x / 100 * w, -a.y / 100 * h)
     l:SetEndPoint("TOPLEFT", overlay, b.x / 100 * w, -b.y / 100 * h)
     -- premier tronçon (depuis le joueur) en vert, le reste en or
-    if a.player then l:SetColorTexture(0.4, 1, 0.4, 0.8) else l:SetColorTexture(1, 0.82, 0, 0.75) end
+    if b.arrival then l:SetColorTexture(0.55, 0.83, 1, 0.9)
+    elseif a.player then l:SetColorTexture(0.4, 1, 0.4, 0.8)
+    else l:SetColorTexture(1, 0.82, 0, 0.75) end
     l:Show()
   end
 
@@ -120,7 +131,9 @@ function ns.DrawMapPins()
       p:SetScale(inv)
       p:ClearAllPoints()
       p:SetPoint("CENTER", overlay, "TOPLEFT", pt.x / 100 * w / inv, -pt.y / 100 * h / inv)
-      if pt.item.flagged then
+      if pt.item.hop then
+        p.icon:SetTexture(FLY_TEX); p.num:SetText("")
+      elseif pt.item.flagged then
         p.icon:SetTexture("Interface\\COMMON\\Indicator-Red"); p.num:SetText("")
       elseif pt.item.fp then
         p.icon:SetTexture(FLY_TEX); p.num:SetText("")

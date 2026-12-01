@@ -391,6 +391,7 @@ local function SyncFromMap(mapID)
   fp.mapSync[mapID] = true
 end
 
+local BASE_SPEED_MS = 7
 local function FPKnown(f)
   for name in pairs(CharFP().known) do
     if score(name, f.alts) > 0 then return true end
@@ -531,7 +532,62 @@ function ns.ZoneState()
     it.index = i
     if it.x and px and not it.flagged then it.dist = Distance(it.map or mapID, px, py, it.x, it.y) end
   end
+  -- raccourci en vol vers la prochaine destination, si c'est nettement plus rapide
+  local hop = ns.FlyShortcut(st, zoneName, px, py)
+  if hop then table.insert(st.route, 1, hop) end
+  st.hop = hop
   return st
+end
+
+---------------------------------------------------------------- raccourci en vol dans la zone
+-- Pour la prochaine destination : à pied (distance × relief, à ta vitesse) contre
+-- « rejoindre ton maître de vol + vol + trajet depuis l'arrivée ». On propose le vol
+-- s'il fait gagner au moins 20 % et au moins 30 secondes.
+local FLIGHT_SPEED = 29          -- m/s, vitesse d'un vol
+local FLIGHT_OVERHEAD = 1        -- min : parler au maître de vol, décollage, atterrissage
+function ns.FlyShortcut(st, zone, px, py)
+  if not (px and zone and ns.FP and ns.FP[zone]) then return nil end
+  if UnitOnTaxi and UnitOnTaxi("player") then return nil end
+  local target
+  for _, it in ipairs(st.route) do
+    if it.x and not it.flagged then target = it; break end
+  end
+  if not target then return nil end
+  local my = MyFaction()
+  local known = {}
+  for _, f in ipairs(ns.FP[zone]) do
+    if (f[4] == my or f[4] == "N") and FPKnown(f) then known[#known + 1] = f end
+  end
+  if #known < 2 then return nil end
+  local mapID = st.mapID
+  local function M(x1, y1, x2, y2) return Distance(mapID, x1, y1, x2, y2) end
+  local speed = BASE_SPEED_MS * (ns.SpeedFactor and ns.SpeedFactor() or 1) * 60   -- m/min
+  -- un chemin réel n'est jamais droit : sans relief appris, on compte un détour de ×1.3
+  local ratio, kind = ns.Ratio(zone, nil, target.key)
+  if not kind then ratio = 1.3 end
+  local walk = M(px, py, target.x, target.y)
+  if not walk then return nil end
+  local walkMin = walk * ratio / speed
+  local best
+  for _, dep in ipairs(known) do
+    for _, arr in ipairs(known) do
+      if dep ~= arr then
+        local toDep, flight, fromArr = M(px, py, dep[2], dep[3]), M(dep[2], dep[3], arr[2], arr[3]), M(arr[2], arr[3], target.x, target.y)
+        if toDep and flight and fromArr then
+          local flyMin = (toDep * ratio + fromArr * ratio) / speed + (flight / FLIGHT_SPEED / 60) + FLIGHT_OVERHEAD
+          if not best or flyMin < best.min then best = { dep = dep, arr = arr, min = flyMin } end
+        end
+      end
+    end
+  end
+  if not best or best.min > walkMin * 0.8 or walkMin - best.min < 0.5 then return nil end
+  return {
+    hop = true, key = "hop:" .. best.dep[1] .. ">" .. best.arr[1],
+    name = "Vol vers " .. FPName(best.arr), depName = FPName(best.dep), arrName = FPName(best.arr),
+    target = target.name, x = best.dep[2], y = best.dep[3], map = mapID,
+    toX = best.arr[2], toY = best.arr[3], flyMin = best.min, walkMin = walkMin,
+    dist = M(px, py, best.dep[2], best.dep[3]),
+  }
 end
 
 -- Conseil pour une zone selon le niveau et la faction du personnage
@@ -639,7 +695,9 @@ function ns.PlaceMarkers(list)
   ns.ClearMarkers()
   local count = 0
   for i, it in ipairs(list or {}) do
-    if AddOne(it, i .. ". " .. (it.fp and ("Vol : " .. it.name) or it.name)) then count = count + 1 end
+    local label = it.hop and (it.name .. " (maître de vol de " .. it.depName .. ")")
+      or (i .. ". " .. (it.fp and ("Vol : " .. it.name) or it.name))
+    if AddOne(it, label) then count = count + 1 end
     if count > 0 and not ns.HasTomTom() then break end
   end
   ns.placed = count > 0
@@ -1087,7 +1145,8 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
   elseif cmd == "ici" or cmd == "oubli" then
     local n = tonumber(arg)
     local st = ns.Update(false)
-    local it = n and st.route[n]
+    local it
+    for _, x in ipairs(st.route) do if n and x.index == n and not x.hop then it = x end end
     if not it then Print("numéro invalide. Ouvre la fenêtre avec /explo pour voir les numéros.") return end
     if it.fp then Print("c'est un point de vol : sa position ne se corrige pas.") return end
     if cmd == "ici" then

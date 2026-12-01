@@ -243,6 +243,12 @@ end
 -- Clic sur une sous-zone (fenêtre complète ou cadre réduit)
 function ns.ItemClick(it, button)
   if not it or it.done then return end
+  if it.hop then
+    if button ~= "RightButton" and ns.Goto(it) then
+      Sound("MAP_PING"); ns.Print("cap sur le maître de vol de " .. it.depName .. ", puis vol vers " .. it.arrName .. ".")
+    end
+    return
+  end
   if it.nextOpt then
     if button == "RightButton" then return end
     if it.x and it.map and ns.Goto(it) then
@@ -278,6 +284,15 @@ end
 function ns.ItemTooltip(owner, it)
   if not it then return end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  if it.hop then
+    GameTooltip:AddLine("Plus rapide en vol")
+    GameTooltip:AddLine(string.format("Prends le vol de %s vers %s, puis rejoins %s.", it.depName, it.arrName, it.target), 1, 1, 1, true)
+    GameTooltip:AddLine(string.format("~%d min au lieu de ~%d min à pied.", math.max(1, math.floor(it.flyMin + 0.5)), math.floor(it.walkMin + 0.5)), 0.55, 0.83, 1)
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Clic : marqueur vers le maître de vol", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+    return
+  end
   if it.nextOpt then
     GameTooltip:AddLine((it.best and "Recommandé : " or "Option : ") .. it.name)
     GameTooltip:AddLine(it.left .. " sous-zone(s) à explorer · ~" .. it.cost .. " min de trajet", 1, 1, 1)
@@ -344,6 +359,9 @@ end
 
 -- Texte de droite d'une sous-zone : distance, coordonnées ou position inconnue
 local function InfoText(it)
+  if it.hop then
+    return BLUE .. string.format("-%d min", math.max(1, math.floor(it.walkMin - it.flyMin + 0.5))) .. "|r"
+  end
   if it.flagged then return RED .. "signalée|r |TInterface\\COMMON\\Indicator-Red:10|t" end
   local star = it.fp and "" or (" " .. SourceDot(it.src))
   if not it.x then return RED .. "position ?|r" end
@@ -469,8 +487,12 @@ local function RefreshZone()
   for _, it in ipairs(st.route) do
     i = i + 1
     local r = ZoneRow(i); r.item = it; r:Show()
-    r.num:SetText(it.fp and FLY_ICON or (GOLD .. it.index .. ".|r")); r.num:Show(); r.check:Hide()
-    r.name:SetText(it.fp and (BLUE .. "Vol : " .. it.name .. "|r") or it.name)
+    r.num:SetText((it.fp or it.hop) and FLY_ICON or (GOLD .. it.index .. ".|r")); r.num:Show(); r.check:Hide()
+    if it.hop then
+      r.name:SetText(BLUE .. it.name .. "|r" .. GREY .. "  depuis " .. it.depName .. "|r")
+    else
+      r.name:SetText(it.fp and (BLUE .. "Vol : " .. it.name .. "|r") or it.name)
+    end
     r.info:SetText(InfoText(it))
   end
   for _, it in ipairs(st.done) do
@@ -1172,7 +1194,9 @@ local function RefreshMini()
       if i > MAX_LINES then break end
       n = i
       local l = MiniLine(i); l.item = it; l:Show()
-      if it.fp then
+      if it.hop then
+        l.left:SetText(FLY_ICON .. " " .. BLUE .. it.name .. "|r" .. GREY .. " (" .. it.depName .. ")|r")
+      elseif it.fp then
         l.left:SetText(FLY_ICON .. " " .. BLUE .. "Vol : " .. it.name .. "|r")
       else
         l.left:SetText(GOLD .. it.index .. ".|r " .. it.name)
