@@ -9,13 +9,15 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 
 ## Utilisation
 
-- **Bouton de la minicarte** : clic gauche pour la fenêtre, clic droit pour poser les marqueurs, glisser pour le déplacer.
+- **Bouton de la minicarte** : clic gauche pour afficher/masquer, clic droit pour poser les marqueurs, glisser pour le déplacer.
+- **Petit cadre** (par défaut) : les sous-zones manquantes de ta zone, avec la distance. Le bouton **+** ouvre la fenêtre complète, le bouton **-** la réduit. Le mode choisi est mémorisé.
+- **Points de vol** : ceux de ta faction que ton personnage ne connaît pas s'ajoutent au trajet (icône de vol). L'addon apprend ceux que tu connais quand tu ouvres la carte d'un maître de vol.
 - **Onglet Zone** : progression, sous-zones manquantes dans l'ordre de parcours avec la distance.
   - Clic gauche sur une ligne : un seul marqueur, vers cette sous-zone.
   - Clic droit : enregistre ta position actuelle comme coordonnées de cette sous-zone.
   - Maj + clic droit : oublie ta correction.
 - **Onglet Azeroth** : progression de chaque zone ; survole une ligne pour voir ce qu'il manque.
-- **Onglet Nouveautés** : notes de version. Elles s'ouvrent toutes seules après une mise à jour.
+- **Onglet Nouveautés** : notes de version. Après une mise à jour, un message dans le chat les signale.
 
 ### Commandes
 
@@ -25,6 +27,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 | `/explo go` / `/explo stop` | poser / effacer les marqueurs |
 | `/explo auto` | marqueurs automatiques en changeant de zone |
 | `/explo tout` | résumé de toutes les zones dans le chat |
+| `/explo vols` | points de vol de ta faction à récupérer (`off`/`on` pour les retirer du trajet) |
 | `/explo ici N` / `/explo oubli N` | corriger / rétablir la position de la sous-zone N |
 | `/explo notes` / `/explo version` | notes de version / version installée |
 | `/explo minimap` | afficher/masquer le bouton de la minicarte |

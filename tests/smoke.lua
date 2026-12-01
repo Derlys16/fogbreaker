@@ -36,7 +36,13 @@ C_Timer = { After = function(_, fn) fn() end }
 C_AddOns = { GetAddOnMetadata = function() return "TEST" end }
 Enum = { UIMapType = { Zone = 3 } }
 UnitLevel = function() return 38 end
-UnitFactionGroup = function() return "Alliance" end
+local faction = "Alliance"
+UnitFactionGroup = function() return faction end
+UnitName = function() return "Testeur" end
+GetRealmName = function() return "Royaume" end
+local taxi = {}
+NumTaxiNodes = function() return #taxi end
+TaxiNodeName = function(i) return taxi[i] end
 
 local maps = { [1] = "Les Carmines", [2] = "Marche de l'Ouest", [3] = "Rives-Claires", [4] = "Forêt d'Elwynn" }
 local playerMap = 2
@@ -120,6 +126,36 @@ for _, r in ipairs(rows) do byName[r.name] = r end
 check(byName["Rives-Claires"].tag == "level", "niveau 38 : Rives-Claires (36-44) est à ton niveau")
 check(byName["Marche de l'Ouest"].tag == "easy", "niveau 38 : Marche de l'Ouest (10-20) est facile")
 check(rows[1].name == "Rives-Claires", "la zone à ton niveau passe en premier")
+
+-- points de vol (faction et synchronisation)
+playerMap = 2
+local function flights() local st = ns.ZoneState(); local o = {} for _, f in ipairs(st.flights) do o[#o + 1] = f.name end return table.concat(o, ","), st end
+local fl, st2 = flights()
+check(fl == "Sentinel Hill", "Alliance, Marche de l'Ouest : vol de la Colline des Sentinelles proposé")
+check(st2.flights[1].unsure == true, "pas encore synchronisé : marqué « à vérifier »")
+local inRoute = false
+for _, it in ipairs(st2.route) do if it.fp then inRoute = true end end
+check(inRoute and #st2.route == #st2.missing + 1, "le vol est ajouté au trajet")
+taxi = { "Hurlevent, Forêt d'Elwynn", "Colline des Sentinelles, Marche de l'Ouest" }
+scripts.OnEvent(nil, "TAXIMAP_OPENED")
+fl = flights()
+check(fl == "", "après la carte du maître de vol : vol connu, plus proposé")
+faction = "Horde"
+fl = flights()
+check(fl == "", "Horde : aucun vol proposé en Marche de l'Ouest (pas de maître de vol Horde)")
+local horde = {}
+for _, f in ipairs(ns.MissingFlights({ name = "Hillsbrad Foothills" }, 1)) do horde[#horde + 1] = f.name end
+check(table.concat(horde, ",") == "Tarren Mill", "Horde, Hautebrande : Moulin-de-Tarren seulement, pas Austrivage")
+faction = "Alliance"
+local ally = {}
+for _, f in ipairs(ns.MissingFlights({ name = "Hillsbrad Foothills" }, 1)) do ally[#ally + 1] = f.name end
+check(table.concat(ally, ",") == "Southshore", "Alliance, Hautebrande : Austrivage seulement")
+local both = {}
+for _, f in ipairs(ns.MissingFlights({ name = "Tanaris" }, 1)) do both[#both + 1] = f.name end
+check(table.concat(both, ",") == "Gadgetzan", "vol neutre (Gadgetzan) proposé aux deux factions")
+SlashCmdList.EXPLOREFOREVER("vols")
+for _, i in ipairs({ 1, 2, 3 }) do ns.SelectTab(i) end
+check(true, "commande /explo vols et onglets avec vols sans erreur")
 
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")

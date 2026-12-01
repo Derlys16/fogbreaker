@@ -5,6 +5,8 @@ local GOLD, GREY, GREEN, RED = "|cffffd100", "|cff9d9d9d", "|cff7fff7f", "|cffff
 local MAP_ICON = "Interface\\Icons\\INV_Misc_Map_01"
 local BAR_TEX = "Interface\\TargetingFrame\\UI-StatusBar"
 local CHECK_TEX = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local FLY_ICON = "|TInterface\\TaxiFrame\\UI-Taxi-Icon-Green:14|t"
+local BLUE = "|cff8fd3ff"
 
 local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 
@@ -110,6 +112,24 @@ headSub:SetPoint("TOPLEFT", headTitle, "BOTTOMLEFT", 0, -4)
 
 local close = CreateFrame("Button", nil, main, "UIPanelCloseButton")
 close:SetPoint("TOPRIGHT", -6, -6)
+close:HookScript("OnClick", function() ExploreForeverDB.shown = false end)
+
+-- Petit bouton texte (réduire, agrandir, fermer)
+local function TinyButton(parent, label, tip)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(16, 16)
+  b.t = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  b.t:SetPoint("CENTER", 0, 1); b.t:SetText(label)
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.15)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(tip); GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", GameTooltip_Hide)
+  return b
+end
+
+local collapse = TinyButton(main, "-", "Réduire")
+collapse:SetSize(20, 20); collapse:SetPoint("RIGHT", close, "LEFT", -2, 0)
 
 ---------------------------------------------------------------- onglets
 local tabs, pages = {}, {}
@@ -158,7 +178,7 @@ bPlace:SetSize(150, 22); bPlace:SetPoint("TOPLEFT", 0, -70)
 bPlace:SetText("Poser les marqueurs")
 bPlace:SetScript("OnClick", function()
   local st = ns.Update(false)
-  local n = ns.PlaceMarkers(st.missing)
+  local n = ns.PlaceMarkers(st.route)
   if n > 0 then Sound("MAP_PING", "IG_MAINMENU_OPTION_CHECKBOX_ON") end
   Refresh()
 end)
@@ -192,6 +212,74 @@ local zContent = zScroll.content
 local zRows = {}
 local ROW_H = 26
 
+-- Clic sur une sous-zone (fenêtre complète ou cadre réduit)
+function ns.ItemClick(it, button)
+  if not it or it.done then return end
+  local st = ns.state
+  if button == "RightButton" and it.fp then
+    ns.Print(it.name .. " est un point de vol : sa position ne se corrige pas.")
+    return
+  end
+  if button == "RightButton" then
+    if IsShiftKeyDown() then
+      ns.Forget(it); ns.Print(it.name .. " : position par défaut rétablie.")
+    else
+      local ok, x, y = ns.SaveHere(it, st and st.mapID)
+      if ok then ns.Print(string.format("%s enregistré en %d, %d.", it.name, x, y)); Sound("MAP_PING")
+      else ns.Print("position du joueur indisponible ici.") end
+    end
+    ns.Update(ns.placed)
+  else
+    if ns.Goto(it) then Sound("MAP_PING"); ns.Print("cap sur " .. it.name .. " !")
+    else ns.Print(it.name .. " : position inconnue. Clic droit sur place pour l'enregistrer.") end
+    if ns.RefreshAll then ns.RefreshAll() end
+  end
+end
+
+function ns.ItemTooltip(owner, it)
+  if not it then return end
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  if it.fp then
+    local my = ns.MyFaction and ns.MyFaction()
+    GameTooltip:AddLine("Point de vol : " .. it.name)
+    GameTooltip:AddLine("Pas encore découvert" .. (my == "A" and " (Alliance)." or (my == "H" and " (Horde)." or ".")), 1, 1, 1)
+    GameTooltip:AddLine("Parle au maître de vol sur place pour l'apprendre.", 0.8, 0.8, 0.8, true)
+    if it.unsure then
+      GameTooltip:AddLine("Pas encore synchronisé : ouvre la carte d'un maître de vol pour que je sache lesquels tu connais déjà.", 1, 0.5, 0.5, true)
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Clic gauche : y aller", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+    return
+  end
+  GameTooltip:AddLine(it.name)
+  if it.done then
+    GameTooltip:AddLine("Déjà explorée.", 0.5, 1, 0.5)
+  else
+    if it.x then
+      GameTooltip:AddLine(string.format("Coordonnées : %d, %d%s", it.x, it.y, it.custom and " (ta correction)" or ""), 1, 1, 1)
+    else
+      GameTooltip:AddLine("Position inconnue.", 1, 0.5, 0.5)
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Clic gauche : y aller (un seul marqueur)", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Clic droit : enregistrer ma position ici", 0.8, 0.8, 0.8)
+    if it.custom then GameTooltip:AddLine("Maj + clic droit : oublier ma correction", 0.8, 0.8, 0.8) end
+  end
+  GameTooltip:Show()
+end
+
+-- Texte de droite d'une sous-zone : distance, coordonnées ou position inconnue
+local function InfoText(it)
+  local star = it.custom and (GREEN .. " *|r") or ""
+  if not it.x then return RED .. "position ?|r" end
+  if it.dist then
+    local d = it.dist >= 1000 and string.format("%.1f km", it.dist / 1000) or (math.floor(it.dist / 10 + 0.5) * 10 .. " m")
+    return d .. star
+  end
+  return GREY .. it.x .. ", " .. it.y .. "|r" .. star
+end
+
 local function ZoneRow(i)
   if zRows[i] then return zRows[i] end
   local r = CreateFrame("Button", nil, zContent)
@@ -212,45 +300,8 @@ local function ZoneRow(i)
   r.info = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.info:SetPoint("RIGHT", -4, 0); r.info:SetWidth(106); r.info:SetJustifyH("RIGHT")
 
-  r:SetScript("OnClick", function(self, button)
-    local it = self.item
-    if not it or it.done then return end
-    local st = ns.state
-    if button == "RightButton" then
-      if IsShiftKeyDown() then
-        ns.Forget(it); ns.Print(it.name .. " : position par défaut rétablie.")
-      else
-        local ok, x, y = ns.SaveHere(it, st and st.mapID)
-        if ok then ns.Print(string.format("%s enregistré en %d, %d.", it.name, x, y)); Sound("MAP_PING")
-        else ns.Print("position du joueur indisponible ici.") end
-      end
-      ns.Update(ns.placed)
-    else
-      if ns.Goto(it) then Sound("MAP_PING"); ns.Print("cap sur " .. it.name .. " !")
-      else ns.Print(it.name .. " : position inconnue. Clic droit sur place pour l'enregistrer.") end
-      Refresh()
-    end
-  end)
-  r:SetScript("OnEnter", function(self)
-    local it = self.item
-    if not it then return end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(it.name)
-    if it.done then
-      GameTooltip:AddLine("Déjà explorée.", 0.5, 1, 0.5)
-    else
-      if it.x then
-        GameTooltip:AddLine(string.format("Coordonnées : %d, %d%s", it.x, it.y, it.custom and " (ta correction)" or ""), 1, 1, 1)
-      else
-        GameTooltip:AddLine("Position inconnue.", 1, 0.5, 0.5)
-      end
-      GameTooltip:AddLine(" ")
-      GameTooltip:AddLine("Clic gauche : y aller (un seul marqueur)", 0.8, 0.8, 0.8)
-      GameTooltip:AddLine("Clic droit : enregistrer ma position ici", 0.8, 0.8, 0.8)
-      if it.custom then GameTooltip:AddLine("Maj + clic droit : oublier ma correction", 0.8, 0.8, 0.8) end
-    end
-    GameTooltip:Show()
-  end)
+  r:SetScript("OnClick", function(self, button) ns.ItemClick(self.item, button) end)
+  r:SetScript("OnEnter", function(self) ns.ItemTooltip(self, self.item) end)
   r:SetScript("OnLeave", GameTooltip_Hide)
   zRows[i] = r
   return r
@@ -286,8 +337,9 @@ local function RefreshZone()
   bClear:Enable()
 
   if #st.missing == 0 then
-    zMood:SetText(GREEN .. "Zone entièrement explorée. Bravo !|r")
-    bPlace:Disable()
+    zMood:SetText(GREEN .. "Zone entièrement explorée. Bravo !|r" ..
+      (#st.flights > 0 and (BLUE .. "  Il reste un point de vol à prendre.|r") or ""))
+    if #st.route > 0 then bPlace:Enable() else bPlace:Disable() end
   else
     local pct, mood = done / math.max(total, 1), MOODS[1][2]
     for _, m in ipairs(MOODS) do if pct >= m[1] then mood = m[2] end end
@@ -298,19 +350,12 @@ local function RefreshZone()
 
   -- manquantes d'abord (dans l'ordre de parcours), puis les explorées
   local i = 0
-  for _, it in ipairs(st.missing) do
+  for _, it in ipairs(st.route) do
     i = i + 1
     local r = ZoneRow(i); r.item = it; r:Show()
-    r.num:SetText(GOLD .. it.index .. ".|r"); r.num:Show(); r.check:Hide()
-    r.name:SetText(it.name)
-    if not it.x then
-      r.info:SetText(RED .. "position ?|r")
-    elseif it.dist then
-      local d = it.dist >= 1000 and string.format("%.1f km", it.dist / 1000) or (math.floor(it.dist / 10 + 0.5) * 10 .. " m")
-      r.info:SetText(d .. (it.custom and (GREEN .. " *|r") or ""))
-    else
-      r.info:SetText(GREY .. it.x .. ", " .. it.y .. "|r" .. (it.custom and (GREEN .. " *|r") or ""))
-    end
+    r.num:SetText(it.fp and FLY_ICON or (GOLD .. it.index .. ".|r")); r.num:Show(); r.check:Hide()
+    r.name:SetText(it.fp and (BLUE .. "Vol : " .. it.name .. "|r") or it.name)
+    r.info:SetText(InfoText(it))
   end
   for _, it in ipairs(st.done) do
     i = i + 1
@@ -419,11 +464,13 @@ local function RefreshAzeroth()
     r.bar.text:SetText(row.done == row.total and "Terminé" or (row.done .. " / " .. row.total))
     local tag = ""
     if row.done == row.total then
-      tag = ""
+      tag = (ns.FlightsSynced() and #ns.MissingFlights(row.ach.data, row.ach.mapID) > 0) and (BLUE .. "Vol à prendre|r") or ""
     elseif row.info then
       tag = string.format("%s  %s(%d-%d)|r", TAGS[row.tag] or "", GREY, row.info[2], row.info[3])
       if row.hostile then tag = tag .. RED .. " · territoire ennemi|r" end
       if row.focus then tag = tag .. GOLD .. " · prioritaire|r" end
+      local fl = ns.MissingFlights(row.ach.data, row.ach.mapID)
+      if #fl > 0 and ns.FlightsSynced() then tag = tag .. BLUE .. " · vol à prendre|r" end
     else
       tag = GREY .. "hors défis d'Héritage|r"
     end
@@ -478,12 +525,119 @@ ns.RefreshUI = Refresh
 
 main:SetScript("OnShow", function() Refresh() end)
 
+---------------------------------------------------------------- mode réduit (petit cadre)
+local MINI_W, LINE_H, MAX_LINES = 250, 15, 12
+local mini = CreateFrame("Frame", "ExploreForeverMini", UIParent, BACKDROP_TEMPLATE)
+mini:SetSize(MINI_W, 40)
+mini:SetPoint("RIGHT", UIParent, "RIGHT", -40, 80)
+mini:SetMovable(true); mini:EnableMouse(true); mini:RegisterForDrag("LeftButton")
+mini:SetClampedToScreen(true)
+mini:Hide()
+if mini.SetBackdrop then
+  mini:SetBackdrop({
+    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 },
+  })
+  mini:SetBackdropColor(0, 0, 0, 0.75)
+end
+mini:SetScript("OnDragStart", mini.StartMoving)
+mini:SetScript("OnDragStop", function(self)
+  self:StopMovingOrSizing()
+  local p, _, rp, x, y = self:GetPoint()
+  ExploreForeverDB.mini = { p, rp, x, y }
+end)
+
+local mClose = TinyButton(mini, "x", "Fermer")
+mClose:SetPoint("TOPRIGHT", -5, -5)
+local mExpand = TinyButton(mini, "+", "Agrandir")
+mExpand:SetPoint("RIGHT", mClose, "LEFT", -2, 0)
+
+local mTitle = mini:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+mTitle:SetPoint("TOPLEFT", 10, -8); mTitle:SetPoint("RIGHT", mExpand, "LEFT", -4, 0)
+mTitle:SetJustifyH("LEFT"); mTitle:SetWordWrap(false)
+
+local mLines = {}
+local function MiniLine(i)
+  if mLines[i] then return mLines[i] end
+  local b = CreateFrame("Button", nil, mini)
+  b:SetHeight(LINE_H)
+  b:SetPoint("TOPLEFT", 10, -10 - i * LINE_H); b:SetPoint("RIGHT", -8, 0)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+  b.left = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.left:SetPoint("LEFT"); b.left:SetPoint("RIGHT", -58, 0); b.left:SetJustifyH("LEFT"); b.left:SetWordWrap(false)
+  b.right = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  b.right:SetPoint("RIGHT"); b.right:SetWidth(56); b.right:SetJustifyH("RIGHT")
+  b:SetScript("OnClick", function(self, button) ns.ItemClick(self.item, button) end)
+  b:SetScript("OnEnter", function(self) ns.ItemTooltip(self, self.item) end)
+  b:SetScript("OnLeave", GameTooltip_Hide)
+  mLines[i] = b
+  return b
+end
+
+local function MiniMessage(n, text)
+  local l = MiniLine(n); l.item = nil; l:Show()
+  l.left:SetText(text); l.right:SetText("")
+end
+
+local function RefreshMini()
+  if not mini:IsShown() then return end
+  local st = ns.state or ns.ZoneState()
+  for _, l in ipairs(mLines) do l:Hide(); l.item = nil end
+  local n = 0
+  if not st.ach then
+    mTitle:SetText(st.zoneName or "Zone inconnue")
+    n = 1; MiniMessage(1, GREY .. "Pas d'exploration ici.|r")
+  elseif #st.route == 0 then
+    mTitle:SetText(st.ach.mapName or st.zoneName or "")
+    n = 1; MiniMessage(1, GREEN .. "Tout est exploré !|r")
+  else
+    mTitle:SetText(string.format("%s  %s%d/%d|r", st.ach.mapName or st.zoneName or "", GREY, #st.done, st.total))
+    for i, it in ipairs(st.route) do
+      if i > MAX_LINES then break end
+      n = i
+      local l = MiniLine(i); l.item = it; l:Show()
+      if it.fp then
+        l.left:SetText(FLY_ICON .. " " .. BLUE .. "Vol : " .. it.name .. "|r")
+      else
+        l.left:SetText(GOLD .. it.index .. ".|r " .. it.name)
+      end
+      l.right:SetText(InfoText(it))
+    end
+    if #st.route > MAX_LINES then
+      n = n + 1; MiniMessage(n, GREY .. "+ " .. (#st.route - MAX_LINES) .. " autres…|r")
+    end
+  end
+  mini:SetHeight(18 + (n + 1) * LINE_H)
+end
+
+mini:SetScript("OnShow", RefreshMini)
+
+ns.RefreshAll = function() Refresh(); RefreshMini() end
+
+-- compact = true : petit cadre ; false : fenêtre complète
+local function ShowMode(compact)
+  ExploreForeverDB.compact = compact
+  ExploreForeverDB.shown = true
+  if compact then main:Hide(); mini:Show()
+  else mini:Hide(); main:Show(); ns.SelectTab(currentTab) end
+end
+
+mExpand:SetScript("OnClick", function() ShowMode(false) end)
+collapse:SetScript("OnClick", function() ShowMode(true) end)
+mClose:SetScript("OnClick", function() mini:Hide(); ExploreForeverDB.shown = false end)
+
 function ns.ToggleUI()
-  if main:IsShown() then main:Hide() else main:Show(); ns.SelectTab(currentTab) end
+  if main:IsShown() or mini:IsShown() then
+    main:Hide(); mini:Hide(); ExploreForeverDB.shown = false
+  else
+    ShowMode(ExploreForeverDB.compact ~= false)
+  end
 end
 
 function ns.ShowNotes()
-  main:Show(); ns.SelectTab(3)
+  mini:Hide(); main:Show(); ns.SelectTab(3)
 end
 
 ---------------------------------------------------------------- bouton de la minicarte
@@ -528,7 +682,7 @@ mb:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
 mb:SetScript("OnClick", function(_, button)
   if button == "RightButton" then
     local st = ns.Update(false)
-    local n = ns.PlaceMarkers(st.missing)
+    local n = ns.PlaceMarkers(st.route)
     ns.Print(n > 0 and (n .. " marqueur(s) posé(s).") or "rien à marquer ici.")
   else
     ns.ToggleUI()
@@ -564,6 +718,9 @@ ns.On("LOADED", function(db)
   if db.ui then
     main:ClearAllPoints(); main:SetPoint(db.ui[1], UIParent, db.ui[2], db.ui[3], db.ui[4])
   end
+  if db.mini then
+    mini:ClearAllPoints(); mini:SetPoint(db.mini[1], UIParent, db.mini[2], db.mini[3], db.mini[4])
+  end
   ns.UpdateMinimapButton()
 end)
 
@@ -572,12 +729,12 @@ ns.On("LOGIN", function(previous)
     ns.Print("bienvenue ! Clique sur l'icône de carte près de la minicarte, ou tape " .. GOLD .. "/explo|r.")
   elseif VersionLess(previous, ns.VERSION) then
     ns.prevVersion = previous
-    ns.Print(string.format("mis à jour : v%s → %sv%s|r. Voici les nouveautés !", previous, GREEN, ns.VERSION))
-    C_Timer.After(4, ns.ShowNotes)
+    ns.Print(string.format("mis à jour : v%s → %sv%s|r. Les nouveautés : %s/explo notes|r.", previous, GREEN, ns.VERSION, GOLD))
   end
+  if ExploreForeverDB.shown then ShowMode(ExploreForeverDB.compact ~= false) end
 end)
 
-ns.On("UPDATE", function() Refresh() end)
+ns.On("UPDATE", function() Refresh(); RefreshMini() end)
 
 ns.On("DISCOVERY", function(it, st)
   local left = #st.missing

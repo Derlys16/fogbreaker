@@ -70,6 +70,9 @@ for _, z in ipairs(ns.Z) do
   z.alts = parseKW(z.kw)
   for _, p in ipairs(z.pts) do p.alts = parseKW(p[4]) end
 end
+for _, list in pairs(ns.FP or {}) do
+  for _, f in ipairs(list) do f.alts = parseKW(f[5]) end
+end
 
 ---------------------------------------------------------------- index des cartes et hauts faits
 local ZONE = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
@@ -228,6 +231,59 @@ local function Order(items, px, py)
   return out
 end
 
+---------------------------------------------------------------- points de vol
+-- Les trajets connus sont propres à chaque personnage : on les lit quand la carte
+-- d'un maître de vol s'ouvre (elle ne liste que les points déjà découverts).
+local function MyFaction()
+  local f = UnitFactionGroup and UnitFactionGroup("player")
+  return f == "Alliance" and "A" or (f == "Horde" and "H" or nil)
+end
+ns.MyFaction = MyFaction
+
+local function CharFP()
+  local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+  ExploreForeverDB.fp = ExploreForeverDB.fp or {}
+  ExploreForeverDB.fp[key] = ExploreForeverDB.fp[key] or { known = {}, synced = false }
+  return ExploreForeverDB.fp[key]
+end
+
+local function ScanTaxi()
+  if not (NumTaxiNodes and TaxiNodeName) then return end
+  local fp = CharFP()
+  local n = NumTaxiNodes() or 0
+  if n == 0 then return end
+  for i = 1, n do
+    local name = TaxiNodeName(i)
+    if name and name ~= "" then fp.known[norm(name)] = true end
+  end
+  if not fp.synced then Print("points de vol synchronisés pour ce personnage.") end
+  fp.synced = true
+end
+
+local function FPKnown(f)
+  for name in pairs(CharFP().known) do
+    if score(name, f.alts) > 0 then return true end
+  end
+  return false
+end
+
+-- Points de vol de ta faction pas encore découverts, pour une zone de la base
+function ns.MissingFlights(data, mapID)
+  local out = {}
+  local my = MyFaction()
+  if not (data and my and ns.FP and ns.FP[data.name]) then return out end
+  local synced = CharFP().synced
+  for _, f in ipairs(ns.FP[data.name]) do
+    if (f[4] == my or f[4] == "N") and not FPKnown(f) then
+      out[#out + 1] = { name = f[1], key = "fp:" .. f[1], fp = true, unsure = not synced,
+        x = f[2], y = f[3], map = mapID }
+    end
+  end
+  return out
+end
+
+function ns.FlightsSynced() return CharFP().synced end
+
 ---------------------------------------------------------------- état de la zone courante
 local function AchForZone(mapID, zoneName)
   local a = mapToAch[mapID]
@@ -246,7 +302,7 @@ end
 
 function ns.ZoneState()
   local mapID, zoneName = PlayerZone()
-  local st = { mapID = mapID, zoneName = zoneName, missing = {}, done = {}, total = 0 }
+  local st = { mapID = mapID, zoneName = zoneName, missing = {}, done = {}, total = 0, flights = {}, route = {} }
   local a = mapID and AchForZone(mapID, zoneName)
   st.ach = a
   if not a then return st end
@@ -257,7 +313,13 @@ function ns.ZoneState()
   st.total = #st.done + #missing
   local px, py = PlayerXY(mapID)
   st.missing = Order(missing, px, py)
-  for i, it in ipairs(st.missing) do
+  st.flights = ExploreForeverDB.flights ~= false and ns.MissingFlights(a.data, a.mapID or mapID) or {}
+  -- trajet : sous-zones manquantes + points de vol à prendre, au plus court
+  local all = {}
+  for _, it in ipairs(st.missing) do all[#all + 1] = it end
+  for _, it in ipairs(st.flights) do all[#all + 1] = it end
+  st.route = Order(all, px, py)
+  for i, it in ipairs(st.route) do
     it.index = i
     if it.x and px then it.dist = Distance(it.map or mapID, px, py, it.x, it.y) end
   end
@@ -368,7 +430,7 @@ function ns.PlaceMarkers(list)
   ns.ClearMarkers()
   local count = 0
   for i, it in ipairs(list or {}) do
-    if AddOne(it, i .. ". " .. it.name) then count = count + 1 end
+    if AddOne(it, i .. ". " .. (it.fp and ("Vol : " .. it.name) or it.name)) then count = count + 1 end
     if count > 0 and not ns.HasTomTom() then break end
   end
   ns.placed = count > 0
@@ -413,10 +475,10 @@ function ns.Update(autoPlace)
   for _, it in ipairs(st.missing) do lastMissing[it.key] = true end
   lastAchID = st.ach and st.ach.id
 
-  if st.ach and #st.missing == 0 then
+  if st.ach and #st.route == 0 then
     if ns.placed then ns.ClearMarkers() end
   elseif autoPlace and st.ach then
-    ns.PlaceMarkers(st.missing)
+    ns.PlaceMarkers(st.route)
   end
   Fire("UPDATE", st)
   return st
@@ -449,6 +511,7 @@ local function Help()
     "/explo tout — résumé de toutes les zones dans le chat",
     "/explo ici N — enregistrer ta position pour la sous-zone n° N",
     "/explo oubli N — revenir à la position par défaut de la sous-zone n° N",
+    "/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)",
     "/explo notes — notes de version",
     "/explo version — version installée",
     "/explo minimap — afficher/masquer le bouton de la minicarte",
@@ -465,7 +528,7 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
   elseif cmd == "go" then
     local st = ns.Update(false)
     if not st.ach then Print("aucun haut fait d'exploration pour cette zone.") return end
-    local n = ns.PlaceMarkers(st.missing)
+    local n = ns.PlaceMarkers(st.route)
     if n == 0 then Print("aucun marqueur posé (positions inconnues ?).")
     elseif ns.HasTomTom() then Print(n .. " marqueur(s) posé(s).")
     else Print("TomTom absent : repère natif posé sur la sous-zone la plus proche.") end
@@ -480,8 +543,9 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
   elseif cmd == "ici" or cmd == "oubli" then
     local n = tonumber(arg)
     local st = ns.Update(false)
-    local it = n and st.missing[n]
+    local it = n and st.route[n]
     if not it then Print("numéro invalide. Ouvre la fenêtre avec /explo pour voir les numéros.") return end
+    if it.fp then Print("c'est un point de vol : sa position ne se corrige pas.") return end
     if cmd == "ici" then
       local ok, x, y = ns.SaveHere(it, st.mapID)
       if not ok then Print("position du joueur indisponible ici.") return end
@@ -491,6 +555,28 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
       Print(it.name .. " : position par défaut rétablie.")
     end
     ns.Update(ns.placed)
+  elseif cmd == "vols" or cmd == "fly" then
+    if arg == "off" or arg == "on" then
+      ExploreForeverDB.flights = (arg == "on")
+      Print("points de vol dans le trajet : " .. (ExploreForeverDB.flights and "|cff7fff7factivés|r" or "|cffff7f7fdésactivés|r"))
+      ns.Update(ns.placed)
+      return
+    end
+    local my = MyFaction()
+    if not my then Print("faction inconnue.") return end
+    local total = 0
+    for _, a in ipairs(achs) do
+      local miss = ns.MissingFlights(a.data, a.mapID)
+      if #miss > 0 then
+        local names = {}
+        for _, f in ipairs(miss) do names[#names + 1] = f.name end
+        DEFAULT_CHAT_FRAME:AddMessage("  " .. (a.mapName or a.name) .. " : " .. table.concat(names, ", "))
+        total = total + #miss
+      end
+    end
+    if total == 0 then Print("tous les points de vol de ta faction sont connus !")
+    else Print(total .. " point(s) de vol " .. (my == "A" and "de l'Alliance" or "de la Horde") .. " à récupérer (liste au-dessus).") end
+    if not ns.FlightsSynced() then Print("|cffff7f7fpas encore synchronisé : ouvre la carte d'un maître de vol pour que je sache lesquels tu connais.|r") end
   elseif cmd == "notes" or cmd == "changelog" then
     if ns.ShowNotes then ns.ShowNotes() end
   elseif cmd == "version" or cmd == "v" then
@@ -520,6 +606,7 @@ ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:RegisterEvent("CRITERIA_UPDATE")
 ev:RegisterEvent("ACHIEVEMENT_EARNED")
+ev:RegisterEvent("TAXIMAP_OPENED")
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" and arg1 == ADDON then
     ExploreForeverDB = ExploreForeverDB or {}
@@ -542,6 +629,9 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     C_Timer.After(3, function() ns.Update(db.auto) end)
   elseif event == "ZONE_CHANGED_NEW_AREA" then
     C_Timer.After(1, function() ns.Update(ExploreForeverDB.auto) end)
+  elseif event == "TAXIMAP_OPENED" then
+    ScanTaxi()
+    Soon()
   elseif event == "ACHIEVEMENT_EARNED" then
     for _, a in ipairs(achs) do
       if a.id == arg1 then Fire("COMPLETE", a) break end

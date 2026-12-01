@@ -4,6 +4,17 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.6.0", date = "2026-12-01", title = "Plus léger, et les points de vol",
+    notes = {
+      "Retour du petit cadre minimaliste, désormais affiché par défaut. Le bouton + l'agrandit en fenêtre complète, le bouton - la réduit.",
+      "Les notes de version ne s'ouvrent plus toutes seules : un message dans le chat les signale (/explo notes).",
+      "Points de vol : ceux de ta faction que ton personnage ne connaît pas encore s'ajoutent au trajet, avec une icône dédiée.",
+      "Les points de vol connus sont lus quand tu ouvres la carte d'un maître de vol. Jusque-là, ils sont marqués « à vérifier ».",
+      "Onglet Azeroth : les zones où un point de vol reste à prendre sont signalées.",
+      "Nouvelle commande /explo vols : liste des points de vol à récupérer (/explo vols off pour les retirer du trajet).",
+    },
+  },
+  {
     v = "1.5.0", date = "2026-12-01", title = "Défis d'Héritage",
     notes = {
       "Onglet Azeroth : progression des défis d'Héritage d'exploration, sur 3 points (Royaumes de l'Est, Kalimdor, Azeroth).",
