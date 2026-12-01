@@ -172,6 +172,7 @@ local function Criteria(a)
         item.src = (best[5] == "v" and "verified") or (best[5] == "c" and "community") or "estimate"
       end
     end
+    item.flagged = ExploreForeverDB.flags and ExploreForeverDB.flags[item.key] and true or nil
     out[#out + 1] = item
   end
   return out
@@ -356,8 +357,9 @@ function ns.MissingFlights(data, mapID, includeUnsure)
   if unsure and not includeUnsure then return out end
   for _, f in ipairs(ns.FP[data.name]) do
     if (f[4] == my or f[4] == "N") and not FPKnown(f) then
-      out[#out + 1] = { name = FPName(f), key = "fp:" .. f[1], fp = true, unsure = unsure,
-        x = f[2], y = f[3], map = mapID }
+      local key = "fp:" .. f[1]
+      out[#out + 1] = { name = FPName(f), key = key, fp = true, unsure = unsure,
+        x = f[2], y = f[3], map = mapID, flagged = ExploreForeverDB.flags and ExploreForeverDB.flags[key] and true or nil }
     end
   end
   return out
@@ -382,6 +384,7 @@ function ns.AllFlights()
       if f[4] == my or f[4] == "N" then
         local known = FPKnown(f)
         out[#out + 1] = { name = FPName(f), key = "fp:" .. f[1], fp = true, known = known,
+          flagged = ExploreForeverDB.flags and ExploreForeverDB.flags["fp:" .. f[1]] and true or nil,
           unsure = unsure and not known, zone = zone, zoneName = nameOf[zone] or zone,
           cont = info and info[1], lmin = info and info[2] or 0, x = f[2], y = f[3], map = mapID }
       end
@@ -607,6 +610,18 @@ end
 
 function ns.Forget(it) ExploreForeverDB.pos[it.key] = nil end
 
+-- Signalement d'une position erronée (pour remonter les corrections)
+function ns.IsFlagged(it) return ExploreForeverDB.flags and ExploreForeverDB.flags[it.key] end
+
+function ns.ToggleFlag(it, zone)
+  local db = ExploreForeverDB
+  db.flags = db.flags or {}
+  if db.flags[it.key] then db.flags[it.key] = nil; return false end
+  db.flags[it.key] = { name = it.name, zone = zone, x = it.x, y = it.y, src = it.src or (it.fp and "fp") or "estimate",
+    fp = it.fp or nil, t = time and time() or 0 }
+  return true
+end
+
 ---------------------------------------------------------------- zone de la base où se trouve le joueur
 function ns.CurrentDataZone()
   local mapID, zoneName = PlayerZone()
@@ -627,6 +642,8 @@ function ns.RecordDiscovery(it, st)
     db.pos[it.key] = { m = st.mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5), src = "auto",
       name = it.name, zone = st.ach and st.ach.data and st.ach.data.name }
   end
+  local flag = db.flags and db.flags[it.key]
+  if flag and x then flag.realX, flag.realY = math.floor(x + 0.5), math.floor(y + 0.5) end
   ns.SampleDiscovery()
 end
 

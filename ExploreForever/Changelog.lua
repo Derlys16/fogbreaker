@@ -4,6 +4,15 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.9.1", date = "2026-12-02", title = "Signaler une erreur",
+    notes = {
+      "Clic droit sur une sous-zone ou un point de vol : la position est signalée erronée (pastille rouge). Un second clic droit annule.",
+      "Quand tu découvres ensuite la sous-zone, la vraie position est jointe au signalement automatiquement.",
+      "Les signalements partent dans l'export, pour corriger la base.",
+      "Maj + clic droit : revenir à la position de la base (après une correction).",
+    },
+  },
+  {
     v = "1.9.0", date = "2026-12-02", title = "L'addon apprend en jouant",
     notes = {
       "Relevé automatique : à chaque découverte, ta position exacte devient celle de la sous-zone. Elle sert ensuite à tous tes personnages.",

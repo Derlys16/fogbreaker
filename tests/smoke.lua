@@ -307,6 +307,27 @@ for _, v in ipairs({ "zones", "route", "chars" }) do ExploreForeverDB.azView = v
 ns.SelectTab(1); ns.SelectTab(4)
 check(true, "vues Zones / Itinéraire (session) / Persos et partage affichés sans erreur")
 
+-- signalement d'une position erronée (clic droit)
+playerMap = 1
+ns.Update(false)
+local lac
+for _, it in ipairs(ns.state.missing) do if it.name == "Lac Placide" then lac = it end end
+ns.ItemClick(lac, "RightButton")
+ns.Update(false)
+local flagged
+for _, it in ipairs(ns.state.missing) do if it.name == "Lac Placide" then flagged = it end end
+check(flagged.flagged and ExploreForeverDB.flags[flagged.key].x == 40, "clic droit : position signalée erronée (40, 58)")
+ns.ItemTooltip(nil, flagged)
+ACH[2].crit[2][2] = true                     -- puis on découvre le Lac Placide, joueur en 40, 65
+ns.Update(false)
+local fl = ExploreForeverDB.flags[flagged.key]
+check(fl.realX == 40 and fl.realY == 65, "à la découverte : la vraie position est jointe au signalement")
+local exp = ns.ExportText()
+check(exp:find("\nE;" .. flagged.key .. ";Redridge Mountains;40;58;", 1, true) and exp:find(";40;65", 1, true), "export : signalement avec position fausse et vraie")
+local again = { key = "k-test", name = "Test", x = 1, y = 1 }
+ns.ToggleFlag(again); ns.ToggleFlag(again)
+check(not ExploreForeverDB.flags["k-test"], "second clic droit : signalement annulé")
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

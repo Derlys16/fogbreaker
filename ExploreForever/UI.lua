@@ -254,17 +254,17 @@ function ns.ItemClick(it, button)
     return
   end
   local st = ns.state
-  if button == "RightButton" and it.fp then
-    ns.Print(it.name .. " est un point de vol : sa position ne se corrige pas.")
-    return
-  end
   if button == "RightButton" then
-    if IsShiftKeyDown() then
-      ns.Forget(it); ns.Print(it.name .. " : position par défaut rétablie.")
-    else
-      local ok, x, y = ns.SaveHere(it, st and st.mapID)
-      if ok then ns.Print(string.format("%s enregistré en %d, %d.", it.name, x, y)); Sound("MAP_PING")
-      else ns.Print("position du joueur indisponible ici.") end
+    if IsShiftKeyDown() and it.custom then
+      ns.Forget(it); ns.Print(it.name .. " : position de la base rétablie.")
+    elseif it.x then
+      local zone = st and st.ach and st.ach.data and st.ach.data.name
+      if ns.ToggleFlag(it, zone) then
+        ns.Print(string.format("%s : position %d, %d signalée erronée. Elle partira dans ton export (/explo export).", it.name, it.x, it.y))
+        Sound("IG_MAINMENU_OPTION_CHECKBOX_OFF", "MAP_PING")
+      else
+        ns.Print(it.name .. " : signalement annulé.")
+      end
     end
     ns.Update(ns.placed)
   else
@@ -294,8 +294,10 @@ function ns.ItemTooltip(owner, it)
     GameTooltip:AddLine("Point de vol : " .. it.name)
     GameTooltip:AddLine("Pas encore découvert" .. (my == "A" and " (Alliance)." or (my == "H" and " (Horde)." or ".")), 1, 1, 1)
     GameTooltip:AddLine("Parle au maître de vol sur place pour l'apprendre.", 0.8, 0.8, 0.8, true)
+    if it.flagged then GameTooltip:AddLine("Position signalée erronée par toi.", 1, 0.3, 0.3) end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Clic gauche : y aller", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(it.flagged and "Clic droit : annuler le signalement" or "Clic droit : signaler la position comme erronée", 0.8, 0.8, 0.8)
     GameTooltip:Show()
     return
   end
@@ -308,12 +310,13 @@ function ns.ItemTooltip(owner, it)
       local label, color = ns.SourceLabel(it.src)
       local c = color == "Green" and { 0.5, 1, 0.5 } or (color == "Yellow" and { 1, 0.82, 0 } or { 0.6, 0.6, 0.6 })
       GameTooltip:AddLine("Fiabilité : " .. label, c[1], c[2], c[3])
+      if it.flagged then GameTooltip:AddLine("Signalée erronée par toi.", 1, 0.3, 0.3) end
     else
       GameTooltip:AddLine("Position inconnue.", 1, 0.5, 0.5)
     end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Clic gauche : y aller (un seul marqueur)", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("Clic droit : enregistrer ma position ici", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(it.flagged and "Clic droit : annuler le signalement" or "Clic droit : signaler la position comme erronée", 0.8, 0.8, 0.8)
     if it.custom then GameTooltip:AddLine("Maj + clic droit : revenir à la position de la base", 0.8, 0.8, 0.8) end
   end
   GameTooltip:Show()
@@ -339,7 +342,7 @@ end
 
 -- Texte de droite d'une sous-zone : distance, coordonnées ou position inconnue
 local function InfoText(it)
-  local star = it.fp and "" or (" " .. SourceDot(it.src))
+  local star = it.flagged and " |TInterface\\COMMON\\Indicator-Red:10|t" or (it.fp and "" or (" " .. SourceDot(it.src)))
   if not it.x then return RED .. "position ?|r" end
   if it.dist then
     local d = it.dist >= 1000 and string.format("%.1f km", it.dist / 1000) or (math.floor(it.dist / 10 + 0.5) * 10 .. " m")
@@ -919,6 +922,7 @@ local function FlightRow(i)
   if vRows[i] then return vRows[i] end
   local r = CreateFrame("Button", nil, vContent)
   r:SetHeight(VROW_H)
+  r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetSize(16, 16); r.icon:SetPoint("LEFT", 4, 0)
@@ -928,9 +932,15 @@ local function FlightRow(i)
   r.zone = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.zone:SetPoint("RIGHT", -4, 0); r.zone:SetWidth(146); r.zone:SetJustifyH("RIGHT")
   r.zone:SetWordWrap(false)
-  r:SetScript("OnClick", function(self)
+  r:SetScript("OnClick", function(self, button)
     local it = self.item
-    if not it or it.known then return end
+    if not it then return end
+    if button == "RightButton" then
+      if ns.ToggleFlag(it, it.zone) then ns.Print(it.name .. " : position signalée erronée.") else ns.Print(it.name .. " : signalement annulé.") end
+      ns.RefreshFlights()
+      return
+    end
+    if it.known then return end
     if it.map and ns.Goto(it) then ns.Print("cap sur le point de vol " .. it.name .. " !"); Sound("MAP_PING")
     else ns.Print(it.name .. " : impossible de poser un marqueur (carte de la zone inconnue).") end
   end)
@@ -940,9 +950,11 @@ local function FlightRow(i)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(it.name)
     GameTooltip:AddLine(it.zoneName .. string.format("  (%d, %d)", it.x, it.y), 0.8, 0.8, 0.8)
+    if it.flagged then GameTooltip:AddLine("Position signalée erronée par toi.", 1, 0.3, 0.3) end
     if it.known then GameTooltip:AddLine("Déjà connu.", 0.5, 1, 0.5)
     elseif it.unsure then GameTooltip:AddLine("Pas encore vérifié : ouvre la carte d'un maître de vol.", 1, 0.82, 0, true)
     else GameTooltip:AddLine("À récupérer. Clic : poser un marqueur.", 0.55, 0.83, 1) end
+    GameTooltip:AddLine(it.flagged and "Clic droit : annuler le signalement" or "Clic droit : signaler la position comme erronée", 0.8, 0.8, 0.8)
     GameTooltip:Show()
   end)
   r:SetScript("OnLeave", GameTooltip_Hide)
@@ -1007,7 +1019,7 @@ function ns.RefreshFlights()
         r.icon:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Green")
         r.name:SetText((f.unsure and "" or BLUE) .. f.name .. (f.unsure and (GREY .. "  ?|r") or "|r"))
       end
-      r.zone:SetText(GREY .. f.zoneName .. "|r")
+      r.zone:SetText(GREY .. f.zoneName .. "|r" .. (f.flagged and " |TInterface\\COMMON\\Indicator-Red:10|t" or ""))
       r:Show()
       y = y + VROW_H
     end
