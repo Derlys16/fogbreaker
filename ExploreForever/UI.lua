@@ -244,9 +244,6 @@ function ns.ItemTooltip(owner, it)
     GameTooltip:AddLine("Point de vol : " .. it.name)
     GameTooltip:AddLine("Pas encore découvert" .. (my == "A" and " (Alliance)." or (my == "H" and " (Horde)." or ".")), 1, 1, 1)
     GameTooltip:AddLine("Parle au maître de vol sur place pour l'apprendre.", 0.8, 0.8, 0.8, true)
-    if it.unsure then
-      GameTooltip:AddLine("Pas encore synchronisé : ouvre la carte d'un maître de vol pour que je sache lesquels tu connais déjà.", 1, 0.5, 0.5, true)
-    end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Clic gauche : y aller", 0.8, 0.8, 0.8)
     GameTooltip:Show()

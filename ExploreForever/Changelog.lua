@@ -4,6 +4,14 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.7.1", date = "2026-12-02", title = "Correctif points de vol",
+    notes = {
+      "Les points de vol ne sont plus proposés tant que l'addon ne sait pas lesquels tu connais : il ne suppose plus qu'ils te manquent.",
+      "Quand le jeu le permet, les vols découverts sont lus directement sur la carte du monde, sans passer par un maître de vol.",
+      "/explo vols liste aussi les vols pas encore vérifiés, marqués (?), et signale les noms de vols que la base ne reconnaît pas.",
+    },
+  },
+  {
     v = "1.7.0", date = "2026-12-02", title = "Le trajet sur la carte",
     notes = {
       "Carte du monde : les sous-zones manquantes et les points de vol à prendre s'affichent d'un coup, numérotés et reliés dans l'ordre du trajet proposé.",

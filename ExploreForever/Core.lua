@@ -244,6 +244,7 @@ local function CharFP()
   local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   ExploreForeverDB.fp = ExploreForeverDB.fp or {}
   ExploreForeverDB.fp[key] = ExploreForeverDB.fp[key] or { known = {}, synced = false }
+  ExploreForeverDB.fp[key].mapSync = ExploreForeverDB.fp[key].mapSync or {}
   return ExploreForeverDB.fp[key]
 end
 
@@ -260,6 +261,22 @@ local function ScanTaxi()
   fp.synced = true
 end
 
+-- Sans passer par un maître de vol : la carte du monde connaît les points de vol de la zone.
+-- Selon la version du jeu, elle ne renvoie que les points découverts, ou tous avec un
+-- indicateur « non découvert ». Dans les deux cas, on ne retient que les découverts.
+local function SyncFromMap(mapID)
+  if not (mapID and C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap) then return end
+  local ok, nodes = pcall(C_TaxiMap.GetTaxiNodesForMap, mapID)
+  if not (ok and type(nodes) == "table") then return end
+  local fp = CharFP()
+  for _, node in ipairs(nodes) do
+    if node.name and node.name ~= "" and not node.isUndiscovered then
+      fp.known[norm(node.name)] = true
+    end
+  end
+  fp.mapSync[mapID] = true
+end
+
 local function FPKnown(f)
   for name in pairs(CharFP().known) do
     if score(name, f.alts) > 0 then return true end
@@ -267,18 +284,37 @@ local function FPKnown(f)
   return false
 end
 
--- Points de vol de ta faction pas encore découverts, pour une zone de la base
-function ns.MissingFlights(data, mapID)
+-- Points de vol de ta faction pas encore découverts, pour une zone de la base.
+-- Tant qu'on ne sait pas lesquels tu connais, on ne propose rien (sauf includeUnsure).
+function ns.MissingFlights(data, mapID, includeUnsure)
   local out = {}
   local my = MyFaction()
   if not (data and my and ns.FP and ns.FP[data.name]) then return out end
-  local synced = CharFP().synced
+  SyncFromMap(mapID)
+  local fp = CharFP()
+  local unsure = not (fp.synced or (mapID and fp.mapSync[mapID]))
+  if unsure and not includeUnsure then return out end
   for _, f in ipairs(ns.FP[data.name]) do
     if (f[4] == my or f[4] == "N") and not FPKnown(f) then
-      out[#out + 1] = { name = f[1], key = "fp:" .. f[1], fp = true, unsure = not synced,
+      out[#out + 1] = { name = f[1], key = "fp:" .. f[1], fp = true, unsure = unsure,
         x = f[2], y = f[3], map = mapID }
     end
   end
+  return out
+end
+
+-- Noms de vols connus que la base ne reconnaît pas (pour corriger les mots-clés)
+function ns.UnmatchedFlights()
+  local out = {}
+  for name in pairs(CharFP().known) do
+    local found = false
+    for _, list in pairs(ns.FP or {}) do
+      for _, f in ipairs(list) do if score(name, f.alts) > 0 then found = true break end end
+      if found then break end
+    end
+    if not found then out[#out + 1] = name end
+  end
+  table.sort(out)
   return out
 end
 
@@ -589,17 +625,23 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     if not my then Print("faction inconnue.") return end
     local total = 0
     for _, a in ipairs(achs) do
-      local miss = ns.MissingFlights(a.data, a.mapID)
+      local miss = ns.MissingFlights(a.data, a.mapID, true)
       if #miss > 0 then
         local names = {}
-        for _, f in ipairs(miss) do names[#names + 1] = f.name end
+        for _, f in ipairs(miss) do names[#names + 1] = f.name .. (f.unsure and " (?)" or "") end
         DEFAULT_CHAT_FRAME:AddMessage("  " .. (a.mapName or a.name) .. " : " .. table.concat(names, ", "))
         total = total + #miss
       end
     end
     if total == 0 then Print("tous les points de vol de ta faction sont connus !")
     else Print(total .. " point(s) de vol " .. (my == "A" and "de l'Alliance" or "de la Horde") .. " à récupérer (liste au-dessus).") end
-    if not ns.FlightsSynced() then Print("|cffff7f7fpas encore synchronisé : ouvre la carte d'un maître de vol pour que je sache lesquels tu connais.|r") end
+    if not ns.FlightsSynced() then
+      Print("|cffff7f7f(?) = pas encore vérifié : ces vols ne sont pas ajoutés au trajet tant que tu n'as pas ouvert la carte d'un maître de vol.|r")
+    end
+    local unk = ns.UnmatchedFlights()
+    if #unk > 0 then
+      Print("vols connus que je ne reconnais pas (envoie-les au développeur) : " .. table.concat(unk, " ; "))
+    end
   elseif cmd == "carte" or cmd == "map" then
     ExploreForeverDB.mapPins = (ExploreForeverDB.mapPins == false)
     Print("trajet sur la carte du monde : " .. (ExploreForeverDB.mapPins and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r"))

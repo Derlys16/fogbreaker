@@ -138,15 +138,25 @@ check(rows[1].name == "Rives-Claires", "la zone à ton niveau passe en premier")
 playerMap = 2
 local function flights() local st = ns.ZoneState(); local o = {} for _, f in ipairs(st.flights) do o[#o + 1] = f.name end return table.concat(o, ","), st end
 local fl, st2 = flights()
-check(fl == "Sentinel Hill", "Alliance, Marche de l'Ouest : vol de la Colline des Sentinelles proposé")
-check(st2.flights[1].unsure == true, "pas encore synchronisé : marqué « à vérifier »")
+check(fl == "", "rien de vérifié : aucun vol proposé (on ne suppose pas qu'il manque)")
+local unsureList = ns.MissingFlights({ name = "Westfall" }, 2, true)
+check(#unsureList == 1 and unsureList[1].unsure, "/explo vols le liste quand même, marqué (?)")
+-- la carte du monde signale le vol comme non découvert
+local mapNodes = { { name = "Colline des Sentinelles", isUndiscovered = true } }
+C_TaxiMap = { GetTaxiNodesForMap = function(m) if m == 2 then return mapNodes end return nil end }
+fl, st2 = flights()
+check(fl == "Sentinel Hill", "carte du monde : vol non découvert proposé")
 local inRoute = false
 for _, it in ipairs(st2.route) do if it.fp then inRoute = true end end
 check(inRoute and #st2.route == #st2.missing + 1, "le vol est ajouté au trajet")
+mapNodes[1].isUndiscovered = false
+fl = flights()
+check(fl == "", "carte du monde : vol découvert, plus proposé")
+C_TaxiMap = nil
 taxi = { "Hurlevent, Forêt d'Elwynn", "Colline des Sentinelles, Marche de l'Ouest" }
 scripts.OnEvent(nil, "TAXIMAP_OPENED")
 fl = flights()
-check(fl == "", "après la carte du maître de vol : vol connu, plus proposé")
+check(fl == "", "après la carte du maître de vol : toujours connu")
 faction = "Horde"
 fl = flights()
 check(fl == "", "Horde : aucun vol proposé en Marche de l'Ouest (pas de maître de vol Horde)")
