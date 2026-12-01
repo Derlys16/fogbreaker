@@ -4,7 +4,7 @@
 ## Notes-frFR: Liste les zones d'exploration manquantes et pose les marqueurs (TomTom ou repère natif).
 ## Author: Claude
 ## IconTexture: Interface\Icons\INV_Misc_Map_01
-## Version: 1.8.0
+## Version: 1.9.0
 ## SavedVariables: ExploreForeverDB
 ## OptionalDeps: TomTom
 
@@ -12,5 +12,6 @@ Data.lua
 Changelog.lua
 Core.lua
 Travel.lua
+Share.lua
 UI.lua
 MapPins.lua

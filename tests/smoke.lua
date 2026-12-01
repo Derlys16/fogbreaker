@@ -42,6 +42,17 @@ UnitFactionGroup = function() return faction end
 UnitName = function() return "Testeur" end
 GetRealmName = function() return "Royaume" end
 local taxi = {}
+local clock = 1000
+GetTime = function() return clock end
+local onTaxi = false
+UnitOnTaxi = function() return onTaxi end
+local speed = 0
+GetUnitSpeed = function() return speed end
+IsSwimming = function() return false end
+GetBindLocation = function() return "Comté-de-l'Or" end
+GetItemCooldown = function() return 0, 0 end
+UnitClass = function() return "Guerrier", "WARRIOR" end
+time = os.time
 hooksecurefunc = function() end
 local shownMap = 2
 WorldMapFrame = Dummy()
@@ -82,7 +93,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Data.lua", "Changelog.lua", "Core.lua", "Travel.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Data.lua", "Changelog.lua", "Core.lua", "Travel.lua", "Share.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -228,6 +239,73 @@ print("    > " .. opts[1].name .. " : " .. opts[1].step .. " (~" .. opts[1].cost
 ns.SelectTab(1); SlashCmdList.EXPLOREFOREVER("suite")
 ns.ItemClick(opts[1], "LeftButton"); ns.ItemTooltip(nil, opts[1])
 check(true, "panneau « Et ensuite ? » : affichage, clic et infobulle sans erreur")
+
+-- 6. 2-opt : un trajet qui se croise est démêlé
+local pts = { { x = 10, y = 10 }, { x = 90, y = 90 }, { x = 90, y = 10 }, { x = 10, y = 90 } }
+local function len(r, sx, sy) local L, cx, cy = 0, sx, sy for _, p in ipairs(r) do L = L + math.sqrt((p.x - cx) ^ 2 + (p.y - cy) ^ 2); cx, cy = p.x, p.y end return L end
+local before = len(pts, 0, 0)
+ns.TwoOpt(pts, 0, 0)
+check(len(pts, 0, 0) < before, string.format("2-opt : trajet raccourci (%.0f -> %.0f)", before, len(pts, 0, 0)))
+
+-- 1. relevé automatique (la découverte des Collines hirsutes a eu lieu plus haut, joueur en 40, 65)
+local rec = ExploreForeverDB.pos[10301]
+check(rec and rec.src == "auto" and rec.x == 40 and rec.y == 65, "position relevée automatiquement à la découverte")
+
+-- 3. fiabilité
+playerMap = 1
+local stR = ns.ZoneState()
+local canyon
+for _, it in ipairs(stR.missing) do if it.name == "Canyons des Carmines" then canyon = it end end
+check(canyon and canyon.src == "verified", "Canyons des Carmines : position marquée vérifiée")
+playerMap = 2
+local stW = ns.ZoneState()
+check(stW.missing[1].src == "estimate", "Marche de l'Ouest : positions marquées estimées (Classic)")
+
+-- 2. export / import
+local text, nExp = ns.ExportText()
+check(text:find("^EXPLOREFOREVER 1") and text:find("P;10301;", 1, true), "export : texte avec la position relevée")
+ExploreForeverDB.pos = { [10302] = { m = 3, x = 1, y = 1, src = "manual" } }
+local np = ns.ImportText(text .. "\nP;10302;Riverglades;3;99;99;auto;Zone inconnue")
+check(ExploreForeverDB.pos[10301].src == "import", "import : position ajoutée, marquée importée")
+check(ExploreForeverDB.pos[10302].x == 1, "import : ta propre correction n'est pas écrasée")
+check(ns.ImportText("n'importe quoi") == nil, "import : texte invalide refusé")
+ns.ShowShare("export"); ns.ShowShare("import")
+
+-- 5. pierre de foyer
+local hs = ns.Hearth()
+check(hs and hs.zone == "Elwynn Forest" and hs.ready, "pierre de foyer : auberge à Comté-de-l'Or (Forêt d'Elwynn), prête")
+
+-- 4. temps mesurés (vol) et vitesse
+clock = 2000; onTaxi = true; ns.OnTaxiStart()
+playerMap = 1; clock = 2120; onTaxi = false; ns.OnTaxiEnd()
+check(ns.MeasuredFly("Westfall", "Redridge Mountains") and math.abs(ns.MeasuredFly("Westfall", "Redridge Mountains") - 2) < 0.01,
+  "vol chronométré : Marche de l'Ouest > Carmines en 2 min")
+check(ns.SpeedFactor() == 1, "vitesse : à pied (guerrier niveau 38, aucune mesure)")
+speed = 11.2
+for _ = 1, 5 do ns.SampleSpeed() end
+local f, lbl = ns.SpeedFactor()
+check(math.abs(f - 1.6) < 0.01, "vitesse mesurée : monture +60 % (" .. lbl .. ")")
+speed = 21; ns.SampleSpeed()
+check(math.abs(ns.SpeedFactor() - 1.6) < 0.01, "un Sprint ponctuel ne fausse pas la vitesse")
+
+-- passage à pied appris
+ExploreForeverDB.passes = { ["Riverglades>Badlands"] = { m = 3, x = 12, y = 34 } }
+local wd = ns.WalkDepart("Riverglades", "Badlands", 3)
+check(wd and wd.learned and wd.x == 12, "sortie à pied : passage appris utilisé pour le marqueur")
+
+-- 7. personnages
+ns.SaveChar()
+local chars = ns.Chars()
+check(#chars == 1 and chars[1].name == "Testeur" and chars[1].class == "WARRIOR", "tableau de bord : personnage enregistré")
+
+-- 8. session
+local p30 = ns.PlanRoute("EK", 1)
+check(p30.cut == 1, "session très courte : coupée dès la première zone")
+local pAll = ns.PlanRoute("EK")
+check(pAll.cut == nil and #pAll.steps >= 1, "sans limite : itinéraire complet")
+for _, v in ipairs({ "zones", "route", "chars" }) do ExploreForeverDB.azView = v; ExploreForeverDB.session = 30; ns.SelectTab(2) end
+ns.SelectTab(1); ns.SelectTab(4)
+check(true, "vues Zones / Itinéraire (session) / Persos et partage affichés sans erreur")
 
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")

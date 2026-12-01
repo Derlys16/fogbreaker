@@ -226,6 +226,10 @@ function ns.NextItems()
   local st = ns.state
   for i, o in ipairs(ns.NextOptions(3)) do
     local d = o.first and o.first.depart
+    if o.first and o.first.kind == "walk" and ns.WalkDepart then
+      d = ns.WalkDepart(o.first.from, o.first.to, st and st.mapID)
+      if d then d.name = (d.learned and "au passage vers " or "vers la sortie vers ") .. ZoneNameOf(o.first.to) end
+    end
     out[#out + 1] = {
       nextOpt = true, best = (i == 1), name = o.row.name, zone = o.zone,
       step = ns.FirstStepText(o.first, ZoneNameOf), hops = ns.HopsText(o.hops, ZoneNameOf),
@@ -242,9 +246,9 @@ function ns.ItemClick(it, button)
   if it.nextOpt then
     if button == "RightButton" then return end
     if it.x and it.map and ns.Goto(it) then
-      Sound("MAP_PING"); ns.Print("cap " .. it.departName .. " pour " .. it.name .. " !")
+      Sound("MAP_PING"); ns.Print("marqueur posé " .. it.departName .. ".")
     else
-      ns.Print(it.step .. " (pas de marqueur pour une sortie à pied : suis la route vers " .. it.name .. ").")
+      ns.Print(it.step .. " : pas de position connue pour ce départ.")
     end
     if ns.RefreshAll then ns.RefreshAll() end
     return
@@ -300,21 +304,42 @@ function ns.ItemTooltip(owner, it)
     GameTooltip:AddLine("Déjà explorée.", 0.5, 1, 0.5)
   else
     if it.x then
-      GameTooltip:AddLine(string.format("Coordonnées : %d, %d%s", it.x, it.y, it.custom and " (ta correction)" or ""), 1, 1, 1)
+      GameTooltip:AddLine(string.format("Coordonnées : %d, %d", it.x, it.y), 1, 1, 1)
+      local label, color = ns.SourceLabel(it.src)
+      local c = color == "Green" and { 0.5, 1, 0.5 } or (color == "Yellow" and { 1, 0.82, 0 } or { 0.6, 0.6, 0.6 })
+      GameTooltip:AddLine("Fiabilité : " .. label, c[1], c[2], c[3])
     else
       GameTooltip:AddLine("Position inconnue.", 1, 0.5, 0.5)
     end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine("Clic gauche : y aller (un seul marqueur)", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Clic droit : enregistrer ma position ici", 0.8, 0.8, 0.8)
-    if it.custom then GameTooltip:AddLine("Maj + clic droit : oublier ma correction", 0.8, 0.8, 0.8) end
+    if it.custom then GameTooltip:AddLine("Maj + clic droit : revenir à la position de la base", 0.8, 0.8, 0.8) end
   end
   GameTooltip:Show()
 end
 
+-- Fiabilité d'une position : pastille de couleur + libellé
+local SOURCES = {
+  verified = { "Green", "Vérifiée en jeu" },
+  auto = { "Green", "Relevée automatiquement à ta découverte" },
+  manual = { "Green", "Ta correction" },
+  import = { "Yellow", "Importée" },
+  community = { "Yellow", "D'après les cartes communautaires" },
+  estimate = { "Gray", "Estimée d'après la carte Classic" },
+}
+local function SourceDot(src)
+  local s = SOURCES[src or "estimate"] or SOURCES.estimate
+  return "|TInterface\\COMMON\\Indicator-" .. s[1] .. ":10|t"
+end
+function ns.SourceLabel(src)
+  local s = SOURCES[src or "estimate"] or SOURCES.estimate
+  return s[2], s[1]
+end
+
 -- Texte de droite d'une sous-zone : distance, coordonnées ou position inconnue
 local function InfoText(it)
-  local star = it.custom and (GREEN .. " *|r") or ""
+  local star = it.fp and "" or (" " .. SourceDot(it.src))
   if not it.x then return RED .. "position ?|r" end
   if it.dist then
     local d = it.dist >= 1000 and string.format("%.1f km", it.dist / 1000) or (math.floor(it.dist / 10 + 0.5) * 10 .. " m")
@@ -503,11 +528,38 @@ end
 
 -- vue et options
 local bZones = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
-bZones:SetSize(80, 20); bZones:SetPoint("TOPLEFT", 0, -68); bZones:SetText("Zones")
+bZones:SetSize(64, 20); bZones:SetPoint("TOPLEFT", 0, -68); bZones:SetText("Zones")
 local bRoute = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
-bRoute:SetSize(90, 20); bRoute:SetPoint("LEFT", bZones, "RIGHT", 4, 0); bRoute:SetText("Itinéraire")
+bRoute:SetSize(80, 20); bRoute:SetPoint("LEFT", bZones, "RIGHT", 3, 0); bRoute:SetText("Itinéraire")
+local bChars = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
+bChars:SetSize(64, 20); bChars:SetPoint("LEFT", bRoute, "RIGHT", 3, 0); bChars:SetText("Persos")
 bZones:SetScript("OnClick", function() ExploreForeverDB.azView = "zones"; RefreshAzeroth() end)
 bRoute:SetScript("OnClick", function() ExploreForeverDB.azView = "route"; RefreshAzeroth() end)
+bChars:SetScript("OnClick", function() ExploreForeverDB.azView = "chars"; RefreshAzeroth() end)
+bChars:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine("Tes personnages")
+  GameTooltip:AddLine("L'exploration compte par personnage : voici où en est chacun, et lequel est le plus proche d'un point d'Héritage. Un personnage apparaît ici après une connexion avec l'addon.", 1, 1, 1, true)
+  GameTooltip:Show()
+end)
+bChars:SetScript("OnLeave", GameTooltip_Hide)
+
+-- 8. durée de session pour l'itinéraire
+local SESSIONS = { { "30m", 30 }, { "1h", 60 }, { "2h", 120 }, { "Tout", false } }
+local sessionBar = CreateFrame("Frame", nil, ap)
+sessionBar:SetSize(120, 20); sessionBar:SetPoint("LEFT", bChars, "RIGHT", 6, 0)
+local sessionBtns = {}
+for i, s in ipairs(SESSIONS) do
+  local b = TinyButton(sessionBar, s[1], s[2] and ("Session de " .. s[1] .. " : l'itinéraire s'arrête là où le temps est écoulé") or "Itinéraire complet")
+  b:SetSize(i == 4 and 32 or 26, 18)
+  b:SetPoint("LEFT", sessionBar, "LEFT", (i - 1) * 29, 0)
+  b.value = s[2]
+  b:SetScript("OnClick", function(self)
+    ExploreForeverDB.session = self.value or nil
+    RefreshAzeroth()
+  end)
+  sessionBtns[i] = b
+end
 bRoute:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:AddLine("Itinéraire optimisé")
@@ -517,9 +569,9 @@ end)
 bRoute:SetScript("OnLeave", GameTooltip_Hide)
 
 local cbDone = CreateFrame("CheckButton", nil, ap, "UICheckButtonTemplate")
-cbDone:SetSize(22, 22); cbDone:SetPoint("LEFT", bRoute, "RIGHT", 8, 0)
+cbDone:SetSize(22, 22); cbDone:SetPoint("LEFT", bChars, "RIGHT", 4, 0)
 local cbDoneText = ap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-cbDoneText:SetPoint("LEFT", cbDone, "RIGHT", 0, 1); cbDoneText:SetText("Masquer finies")
+cbDoneText:SetPoint("LEFT", cbDone, "RIGHT", 0, 1); cbDoneText:SetText("Cacher finies")
 cbDone:SetScript("OnClick", function(self) ExploreForeverDB.hideDone = self:GetChecked() and true or false; RefreshAzeroth() end)
 
 local aScroll = Scroll(ap)
@@ -663,6 +715,54 @@ local function NameOfZone(rowsByZone)
   end
 end
 
+---------------------------------------------------------------- vue « Persos »
+local charPool = {}
+local CROW_H = 28
+local function NewCharRow()
+  local r = CreateFrame("Frame", nil, aContent)
+  r:SetHeight(CROW_H)
+  local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+  r:EnableMouse(true)
+  r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  r.name:SetPoint("TOPLEFT", 4, -2); r.name:SetPoint("RIGHT", -150, 0); r.name:SetJustifyH("LEFT")
+  r.sub = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.sub:SetPoint("BOTTOMLEFT", 4, 2); r.sub:SetPoint("RIGHT", -150, 0); r.sub:SetJustifyH("LEFT")
+  r.right = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.right:SetPoint("RIGHT", -4, 0); r.right:SetWidth(146); r.right:SetJustifyH("RIGHT")
+  return r
+end
+
+local function ClassColor(class)
+  local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+  if not c then return "|cffffffff" end
+  return string.format("|cff%02x%02x%02x", c.r * 255, c.g * 255, c.b * 255)
+end
+
+local function ShowChars()
+  local chars = ns.Chars()
+  if #chars == 0 then Head(GREY .. "Aucun personnage enregistré pour l'instant.|r") return end
+  local best = chars[1]
+  local remEK, remK = 23 - best.ek, 20 - best.k
+  local cont, rem = (remEK <= remK) and "Royaumes de l'Est" or "Kalimdor", math.min(remEK, remK)
+  if rem > 0 then
+    Head(string.format("%sLe plus proche d'un point :|r %s%s|r", GOLD, ClassColor(best.class), best.name))
+    local h = Head(GREY .. string.format("encore %d zone(s) en %s", rem, cont) .. "|r")
+    h.text:SetFontObject("GameFontHighlightSmall")
+  else
+    Head(GREEN .. "Un continent est déjà terminé sur " .. best.name .. " !|r")
+  end
+  Head(GOLD .. "Tes personnages|r")
+  local me = UnitName and UnitName("player")
+  for _, c in ipairs(chars) do
+    local r = Take(charPool, NewCharRow, CROW_H)
+    r.name:SetText(ClassColor(c.class) .. c.name .. "|r" .. (c.name == me and (GREY .. "  (connecté)|r") or ""))
+    r.sub:SetText(GREY .. string.format("niv. %d · %s · %s", c.level or 0,
+      c.faction == "H" and "Horde" or (c.faction == "A" and "Alliance" or "?"), c.realm or "") .. "|r")
+    local function part(label, n, total) return (n >= total and GREEN or "") .. label .. " " .. n .. "/" .. total .. "|r" end
+    r.right:SetText(part("Est", c.ek, 23) .. "  " .. part("Kal", c.k, 20) .. "  " .. GOLD .. (c.points or 0) .. " pt|r")
+  end
+end
+
 ---------------------------------------------------------------- vue « Zones »
 local function ShowZones(rows, filter)
   local shown = 0
@@ -679,7 +779,8 @@ end
 
 ---------------------------------------------------------------- vue « Itinéraire »
 local function ShowRoute(rows, filter)
-  local plan = ns.PlanRoute(filter)
+  local budget = ExploreForeverDB.session
+  local plan = ns.PlanRoute(filter, budget)
   local byZone = {}
   for _, row in ipairs(rows) do if row.ach.data then byZone[row.ach.data.name] = row end end
   local nameOf = NameOfZone(byZone)
@@ -689,17 +790,34 @@ local function ShowRoute(rows, filter)
     Head(GREEN .. title .. " : tout est exploré !|r")
     return
   end
-  Head(string.format("%s : %d zone(s), ~%d min de trajet", title, #plan.steps, plan.total))
+  if budget then
+    local n = plan.cut and (plan.cut - 1) or #plan.steps
+    local subs = 0
+    for k = 1, n do subs = subs + (plan.steps[k].row.total - plan.steps[k].row.done) end
+    Head(string.format("Session de %s : %d zone(s), ~%d sous-zones", budget >= 60 and (budget / 60 .. " h") or (budget .. " min"), n, subs))
+  else
+    Head(string.format("%s : %d zone(s), ~%d min (trajets ~%d min)", title, #plan.steps, math.floor(plan.elapsed + 0.5), plan.total))
+  end
+  if ns.SpeedFactor then
+    local _, label = ns.SpeedFactor()
+    local hs = ns.Hearth and ns.Hearth()
+    local h = Head(GREY .. "Vitesse : " .. label .. (hs and ("  ·  Foyer : " .. hs.name .. (hs.ready and " (prête)" or (" (" .. hs.remain .. " min)"))) or "") .. "|r")
+    h.text:SetFontObject("GameFontHighlightSmall")
+  end
   if not plan.flightsKnown then
     local h = Head(GREY .. "Points de vol inconnus : ouvre un maître de vol pour un meilleur calcul.|r")
     h.text:SetFontObject("GameFontHighlightSmall")
   end
   for i, s in ipairs(plan.steps) do
+    if plan.cut and i == plan.cut then
+      Head(GREY .. "Fin de la session. La suite pour une prochaine fois :|r")
+    end
+    local after = plan.cut and i >= plan.cut
     local r = Take(stepPool, NewStepRow, STEP_H)
     local hops = ns.HopsText(s.hops, nameOf)
     r.row, r.hops = s.row, hops
-    r.num:SetText(GOLD .. i .. "|r")
-    r.name:SetText(s.row.name .. GREY .. "  " .. (s.row.total - s.row.done) .. " restante(s)|r")
+    r.num:SetText((after and GREY or GOLD) .. i .. "|r")
+    r.name:SetText((after and GREY or "") .. s.row.name .. "|r" .. GREY .. "  " .. (s.row.total - s.row.done) .. " restante(s) · " .. math.floor(s.elapsed + 0.5) .. " min|r")
     r.right:SetText((TAGS[s.row.tag] or "") .. (s.row.hostile and (RED .. " · ennemi|r") or ""))
     r.hopsText:SetText(BLUE .. hops .. "|r")
   end
@@ -735,16 +853,24 @@ RefreshAzeroth = function()
   end
 
   local view = db.azView or "zones"
-  if view == "route" then bRoute:LockHighlight(); bZones:UnlockHighlight()
-  else bZones:LockHighlight(); bRoute:UnlockHighlight() end
+  for b, v in pairs({ [bZones] = "zones", [bRoute] = "route", [bChars] = "chars" }) do
+    if v == view then b:LockHighlight() else b:UnlockHighlight() end
+  end
   cbDone:SetChecked(db.hideDone)
-  if view == "route" then cbDone:Hide(); cbDoneText:Hide() else cbDone:Show(); cbDoneText:Show() end
+  if view == "zones" then cbDone:Show(); cbDoneText:Show() else cbDone:Hide(); cbDoneText:Hide() end
+  if view == "route" then sessionBar:Show() else sessionBar:Hide() end
+  for _, b in ipairs(sessionBtns) do
+    b.t:SetTextColor(1, 1, 1)
+    if (b.value or nil) == (db.session or nil) then b.t:SetTextColor(1, 0.82, 0) end
+  end
 
-  for _, pool in ipairs({ zonePool, stepPool, headPool }) do
+  for _, pool in ipairs({ zonePool, stepPool, headPool, charPool }) do
     for _, r in ipairs(pool) do r:Hide(); r.row = nil; r.hops = nil end
   end
   cursor, used = 0, {}
-  if view == "route" then ShowRoute(rows, filter) else ShowZones(rows, filter) end
+  if view == "route" then ShowRoute(rows, filter)
+  elseif view == "chars" then ns.SaveChar(); ShowChars()
+  else ShowZones(rows, filter) end
   aContent:SetHeight(math.max(1, cursor))
 end
 
@@ -898,8 +1024,15 @@ end
 
 ---------------------------------------------------------------- page 4 : Notes
 local np = pages[4]
+local bExport = CreateFrame("Button", nil, np, "UIPanelButtonTemplate")
+bExport:SetSize(150, 22); bExport:SetPoint("TOPLEFT", 0, 0); bExport:SetText("Exporter mes relevés")
+bExport:SetScript("OnClick", function() ns.ShowShare("export") end)
+local bImport = CreateFrame("Button", nil, np, "UIPanelButtonTemplate")
+bImport:SetSize(90, 22); bImport:SetPoint("LEFT", bExport, "RIGHT", 6, 0); bImport:SetText("Importer")
+bImport:SetScript("OnClick", function() ns.ShowShare("import") end)
+
 local nScroll = Scroll(np)
-nScroll:SetPoint("TOPLEFT", 0, 0)
+nScroll:SetPoint("TOPLEFT", 0, -30)
 nScroll:SetPoint("BOTTOMRIGHT", nScroll.hasBar and -24 or 0, 0)
 local nText = nScroll.content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 nText:SetPoint("TOPLEFT", 0, 0); nText:SetWidth(W - 70)

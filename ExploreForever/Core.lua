@@ -159,6 +159,7 @@ local function Criteria(a)
     local o = ExploreForeverDB.pos[item.key]
     if o then
       item.x, item.y, item.map, item.custom = o.x, o.y, o.m, true
+      item.src = o.src or "manual"
     elseif a.data then
       local nstr = norm(str)
       local best, bestScore = nil, 0
@@ -166,7 +167,10 @@ local function Criteria(a)
         local s = score(nstr, p.alts)
         if s > bestScore then best, bestScore = p, s end
       end
-      if best then item.x, item.y = best[2], best[3] end
+      if best then
+        item.x, item.y = best[2], best[3]
+        item.src = (best[5] == "v" and "verified") or (best[5] == "c" and "community") or "estimate"
+      end
     end
     out[#out + 1] = item
   end
@@ -209,7 +213,41 @@ local function Distance(mapID, x1, y1, x2, y2)
   return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) * 0.9144
 end
 
--- Plus proche voisin depuis le joueur
+-- 2-opt sur un chemin ouvert qui part de (sx, sy) : supprime les croisements
+local function TwoOpt(route, sx, sy)
+  local n = #route
+  if n < 3 then return route end
+  local function P(i) if i == 0 then return sx, sy end return route[i].x, route[i].y end
+  local function D(ax, ay, bx, by) return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end
+  local improved, guard = true, 0
+  while improved and guard < 50 do
+    improved, guard = false, guard + 1
+    for i = 1, n - 1 do
+      for j = i + 1, n do
+        local ax, ay = P(i - 1)
+        local bx, by = P(i)
+        local cx, cy = P(j)
+        local before, after
+        if j == n then                -- bout libre : on retourne la fin du chemin
+          before, after = D(ax, ay, bx, by), D(ax, ay, cx, cy)
+        else
+          local dx, dy = P(j + 1)
+          before = D(ax, ay, bx, by) + D(cx, cy, dx, dy)
+          after = D(ax, ay, cx, cy) + D(bx, by, dx, dy)
+        end
+        if after < before - 0.01 then
+          local a, b = i, j
+          while a < b do route[a], route[b] = route[b], route[a]; a, b = a + 1, b - 1 end
+          improved = true
+        end
+      end
+    end
+  end
+  return route
+end
+ns.TwoOpt = TwoOpt
+
+-- Plus proche voisin depuis le joueur, puis 2-opt
 local function Order(items, px, py)
   local known, unknown = {}, {}
   for _, it in ipairs(items) do
@@ -227,6 +265,7 @@ local function Order(items, px, py)
     out[#out + 1] = it
     cx, cy = it.x, it.y
   end
+  TwoOpt(out, px or 50, py or 50)
   for _, it in ipairs(unknown) do out[#out + 1] = it end
   return out
 end
@@ -568,6 +607,244 @@ end
 
 function ns.Forget(it) ExploreForeverDB.pos[it.key] = nil end
 
+---------------------------------------------------------------- zone de la base où se trouve le joueur
+function ns.CurrentDataZone()
+  local mapID, zoneName = PlayerZone()
+  local a = mapID and mapToAch[mapID]
+  if a and a.data then return a.data.name end
+  local z = zoneName and FindDataZone(norm(zoneName))
+  return z and z.name
+end
+
+---------------------------------------------------------------- 1. relevé automatique des positions
+-- À chaque découverte, la position du joueur devient celle de la sous-zone (pour ce critère,
+-- donc pour tous tes personnages). Une correction manuelle n'est jamais écrasée.
+function ns.RecordDiscovery(it, st)
+  local db = ExploreForeverDB
+  local x, y = PlayerXY(st.mapID)
+  local old = db.pos[it.key]
+  if x and not (old and old.src == "manual") then
+    db.pos[it.key] = { m = st.mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5), src = "auto",
+      name = it.name, zone = st.ach and st.ach.data and st.ach.data.name }
+  end
+  ns.SampleDiscovery()
+end
+
+---------------------------------------------------------------- 4. temps mesurés
+-- Vols (de zone à zone), traversées de zone sans rien découvrir, temps entre deux découvertes.
+local function Times()
+  local db = ExploreForeverDB
+  db.times = db.times or {}
+  local tm = db.times
+  tm.fly = tm.fly or {}; tm.cross = tm.cross or {}; tm.disc = tm.disc or { sum = 0, n = 0 }
+  return tm
+end
+ns.Times = Times
+
+local function Add(sample, minutes)
+  sample.sum = (sample.sum or 0) + minutes; sample.n = (sample.n or 0) + 1
+end
+local function Avg(sample) return sample and sample.n and sample.n > 0 and sample.sum / sample.n or nil end
+
+local visit = { zone = nil, start = nil, taxi = false, found = false }
+local lastDisc = { t = nil, zone = nil }
+local taxi = { start = nil, from = nil }
+local Now = function() return GetTime and GetTime() or 0 end
+
+function ns.SampleDiscovery()
+  local zone, now = ns.CurrentDataZone(), Now()
+  if lastDisc.t and lastDisc.zone == zone and now - lastDisc.t < 600 then
+    Add(Times().disc, (now - lastDisc.t) / 60 * ns.SpeedFactor())
+  end
+  lastDisc.t, lastDisc.zone = now, zone
+  visit.found = true
+end
+
+-- Passages à pied : dernière position connue dans l'ancienne zone, première dans la nouvelle
+local lastPos, pendingEntry = nil, nil
+local function Tick()
+  ns.SampleSpeed()
+  local mapID = PlayerZone()
+  local x, y = PlayerXY(mapID)
+  if not x then return end
+  local zone = ns.CurrentDataZone()
+  if pendingEntry and zone == pendingEntry.to then
+    ExploreForeverDB.passes = ExploreForeverDB.passes or {}
+    ExploreForeverDB.passes[pendingEntry.to .. ">" .. pendingEntry.from] =
+      { m = mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
+    pendingEntry = nil
+  end
+  lastPos = { zone = zone, m = mapID, x = x, y = y }
+end
+ns.Tick = Tick
+
+local function IsNeighbor(a, b)
+  for _, e in ipairs((ns.TRAVEL and ns.TRAVEL.ADJ) or {}) do
+    if (e[1] == a and e[2] == b) or (e[1] == b and e[2] == a) then return true end
+  end
+  return false
+end
+
+function ns.OnZoneEnter()
+  local zone, now = ns.CurrentDataZone(), Now()
+  if zone == visit.zone then return end
+  -- passage à pied entre deux zones voisines : on retient où il se trouve
+  if visit.zone and zone and not visit.taxi and lastPos and lastPos.zone == visit.zone and IsNeighbor(visit.zone, zone) then
+    ExploreForeverDB.passes = ExploreForeverDB.passes or {}
+    ExploreForeverDB.passes[visit.zone .. ">" .. zone] =
+      { m = lastPos.m, x = math.floor(lastPos.x + 0.5), y = math.floor(lastPos.y + 0.5) }
+    pendingEntry = { from = visit.zone, to = zone }
+  end
+  -- la visite précédente était une simple traversée ?
+  if visit.zone and visit.start and not visit.taxi and not visit.found then
+    local d = now - visit.start
+    if d >= 20 and d <= 900 then
+      local tm = Times()
+      tm.cross[visit.zone] = tm.cross[visit.zone] or {}
+      Add(tm.cross[visit.zone], d / 60 * ns.SpeedFactor())
+    end
+  end
+  visit.zone, visit.start, visit.taxi, visit.found = zone, now, false, false
+end
+
+function ns.OnTaxiStart()
+  taxi.start, taxi.from = Now(), ns.CurrentDataZone()
+  visit.taxi = true
+end
+
+function ns.OnTaxiEnd()
+  if not taxi.start then return end
+  local d, from = Now() - taxi.start, taxi.from
+  taxi.start = nil
+  C_Timer.After(2, function()
+    local to = ns.CurrentDataZone()
+    if from and to and from ~= to and d > 10 and d < 1800 then
+      local tm = Times()
+      local key = from .. ">" .. to
+      tm.fly[key] = tm.fly[key] or {}
+      Add(tm.fly[key], d / 60)
+    end
+    visit.zone, visit.start, visit.taxi, visit.found = to, Now(), true, false
+  end)
+end
+
+function ns.MeasuredFly(a, b)
+  local tm = Times()
+  return Avg(tm.fly[a .. ">" .. b]) or Avg(tm.fly[b .. ">" .. a])
+end
+function ns.MeasuredFlyAverage()
+  local s, n = 0, 0
+  for _, v in pairs(Times().fly) do if v.n and v.n > 0 then s, n = s + v.sum / v.n, n + 1 end end
+  return n > 0 and s / n or nil
+end
+-- Valeurs « à pied », ramenées à ta vitesse actuelle
+function ns.MeasuredCross(zone)
+  local v = Avg(Times().cross[zone])
+  return v and v / ns.SpeedFactor()
+end
+function ns.ExploreMinutes() return (Avg(Times().disc) or 2) / ns.SpeedFactor() end
+
+---------------------------------------------------------------- vitesse de déplacement
+-- Mesurée : on relève GetUnitSpeed toutes les 3 s en déplacement (hors vol, hors nage) et on garde
+-- la plus haute vitesse vue au moins 5 fois (un Sprint de quelques secondes ne compte pas).
+-- Sinon estimée d'après le niveau et la classe. 7 m/s = course à pied.
+local BASE_SPEED = 7
+local function CharKey()
+  return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+end
+
+local function SpeedSamples()
+  local db = ExploreForeverDB
+  db.speed = db.speed or {}
+  db.speed[CharKey()] = db.speed[CharKey()] or {}
+  return db.speed[CharKey()]
+end
+
+function ns.SampleSpeed()
+  if not GetUnitSpeed then return end
+  if UnitOnTaxi and UnitOnTaxi("player") then return end
+  if IsSwimming and IsSwimming() then return end
+  local s = GetUnitSpeed("player")
+  if not s or s < 1 then return end
+  local bucket = tostring(math.floor(s * 10 + 0.5) / 10)
+  local samples = SpeedSamples()
+  samples[bucket] = (samples[bucket] or 0) + 1
+end
+
+local function EstimatedFactor()
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  local class = UnitClass and select(2, UnitClass("player"))
+  if lvl >= 40 then return 1.6, "monture (estimée)" end
+  if class == "DRUID" and lvl >= 30 then return 1.4, "forme de voyage (estimée)" end
+  if class == "SHAMAN" and lvl >= 20 then return 1.4, "loup fantôme (estimé)" end
+  if class == "HUNTER" and lvl >= 20 then return 1.3, "aspect du guépard (estimé)" end
+  return 1, "à pied"
+end
+
+function ns.SpeedFactor()
+  local best = 0
+  for bucket, n in pairs(SpeedSamples()) do
+    local v = tonumber(bucket)
+    if v and n >= 5 and v > best then best = v end
+  end
+  local est, estLabel = EstimatedFactor()
+  if best >= BASE_SPEED then
+    local f = best / BASE_SPEED
+    return f, string.format("%d %% (mesurée)", math.floor((f - 1) * 100 + 0.5))
+  end
+  return est, estLabel
+end
+
+---------------------------------------------------------------- 5. pierre de foyer
+local HEARTHSTONE = 6948
+function ns.Hearth()
+  local bind = GetBindLocation and GetBindLocation()
+  if not bind or bind == "" then return nil end
+  local n = norm(bind)
+  local zone, best = nil, 0
+  for _, z in ipairs(ns.Z) do
+    local s = score(n, z.alts)
+    for _, p in ipairs(z.pts) do s = math.max(s, score(n, p.alts)) end
+    for _, f in ipairs((ns.FP or {})[z.name] or {}) do s = math.max(s, score(n, f.alts)) end
+    if s > best then zone, best = z.name, s end
+  end
+  if not zone then return nil end
+  local getCD = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+  local remain = 0
+  if getCD then
+    local ok, start, dur = pcall(getCD, HEARTHSTONE)
+    if ok and start and start > 0 and dur then remain = math.max(0, start + dur - Now()) end
+  end
+  return { zone = zone, name = bind, ready = remain <= 0, remain = math.ceil(remain / 60) }
+end
+
+---------------------------------------------------------------- 7. progression de chaque personnage
+function ns.SaveChar()
+  if not (UnitName and ns.achs and #ns.achs > 0) then return end
+  local _, ex = ns.AllProgress()
+  local name = UnitName("player")
+  local realm = GetRealmName and GetRealmName() or "?"
+  local class = UnitClass and select(2, UnitClass("player"))
+  ExploreForeverDB.chars = ExploreForeverDB.chars or {}
+  ExploreForeverDB.chars[name .. "-" .. realm] = {
+    name = name, realm = realm, class = class, level = UnitLevel and UnitLevel("player") or 0,
+    faction = MyFaction(), ek = ex.EK, k = ex.K, zones = ex.done, points = ex.points,
+    t = time and time() or 0,
+  }
+end
+
+function ns.Chars()
+  local out = {}
+  for _, c in pairs(ExploreForeverDB.chars or {}) do out[#out + 1] = c end
+  table.sort(out, function(a, b)
+    local ra = math.min(23 - a.ek, 20 - a.k)
+    local rb = math.min(23 - b.ek, 20 - b.k)
+    if ra ~= rb then return ra < rb end
+    return a.name < b.name
+  end)
+  return out
+end
+
 ---------------------------------------------------------------- mise à jour + détection des découvertes
 local lastMissing = {}   -- clés manquantes de la zone courante, au dernier passage
 local lastAchID
@@ -581,7 +858,10 @@ function ns.Update(autoPlace)
     local now = {}
     for _, it in ipairs(st.missing) do now[it.key] = true end
     for _, it in ipairs(st.done) do
-      if lastMissing[it.key] then Fire("DISCOVERY", it, st) end
+      if lastMissing[it.key] then
+        ns.RecordDiscovery(it, st)
+        Fire("DISCOVERY", it, st)
+      end
     end
   end
   wipe(lastMissing)
@@ -627,6 +907,7 @@ local function Help()
     "/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)",
     "/explo carte — trajet numéroté sur la carte du monde (on/off)",
     "/explo suite — la prochaine zone la plus rentable depuis ta position",
+    "/explo export / import — partager tes relevés de positions",
     "/explo notes — notes de version",
     "/explo version — version installée",
     "/explo minimap — afficher/masquer le bouton de la minicarte",
@@ -703,6 +984,10 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     Print("trajet sur la carte du monde : " .. (ExploreForeverDB.mapPins and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r"))
     if ns.DrawMapPins then ns.DrawMapPins() end
     if ns.placed then ns.Update(true) end
+  elseif cmd == "export" then
+    ns.ShowShare("export")
+  elseif cmd == "import" then
+    ns.ShowShare("import")
   elseif cmd == "suite" or cmd == "next" then
     ns.Update(false)
     local opts = ns.NextItems and ns.NextItems() or {}
@@ -741,6 +1026,9 @@ ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 ev:RegisterEvent("CRITERIA_UPDATE")
 ev:RegisterEvent("ACHIEVEMENT_EARNED")
 ev:RegisterEvent("TAXIMAP_OPENED")
+ev:RegisterEvent("PLAYER_CONTROL_LOST")
+ev:RegisterEvent("PLAYER_CONTROL_GAINED")
+ev:RegisterEvent("PLAYER_LOGOUT")
 ev:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" and arg1 == ADDON then
     ExploreForeverDB = ExploreForeverDB or {}
@@ -760,9 +1048,16 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     local previous = db.lastVersion
     db.lastVersion = ns.VERSION
     Fire("LOGIN", previous)
-    C_Timer.After(3, function() ns.Update(db.auto) end)
+    C_Timer.After(3, function() ns.Update(db.auto); ns.OnZoneEnter(); ns.SaveChar() end)
+    if C_Timer.NewTicker then C_Timer.NewTicker(3, function() pcall(ns.Tick) end) end
   elseif event == "ZONE_CHANGED_NEW_AREA" then
-    C_Timer.After(1, function() ns.Update(ExploreForeverDB.auto) end)
+    C_Timer.After(1, function() ns.Update(ExploreForeverDB.auto); ns.OnZoneEnter() end)
+  elseif event == "PLAYER_CONTROL_LOST" then
+    C_Timer.After(0.5, function() if UnitOnTaxi and UnitOnTaxi("player") then ns.OnTaxiStart() end end)
+  elseif event == "PLAYER_CONTROL_GAINED" then
+    ns.OnTaxiEnd()
+  elseif event == "PLAYER_LOGOUT" then
+    ns.SaveChar()
   elseif event == "TAXIMAP_OPENED" then
     ScanTaxi()
     Soon()
@@ -770,6 +1065,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     for _, a in ipairs(achs) do
       if a.id == arg1 then Fire("COMPLETE", a) break end
     end
+    ns.SaveChar()
     Soon()
   else
     Soon()

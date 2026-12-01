@@ -1,5 +1,6 @@
 -- Explore Forever - base de coordonnées (d'après la carte Classic, approximatives)
--- Format d'un point : { "Nom anglais", x, y, "mots-clés" }
+-- Format d'un point : { "Nom anglais", x, y, "mots-clés", source }
+-- Source : "v" = vérifié en jeu, "c" = cartes communautaires, absent = estimé d'après Classic.
 -- Mots-clés : alternatives séparées par "|", "a+b" = les deux doivent être présents.
 -- Les mots-clés sont comparés au nom du critère tel que le jeu l'affiche (FR ou EN),
 -- en minuscules, sans accents ni apostrophes. Le plus long mot-clé trouvé l'emporte.
@@ -62,7 +63,7 @@ Z("Redridge Mountains", "redridge|carmines", {
   { "Lakeshire", 28, 47, "lakeshire|comte du lac" },
   { "Three Corners", 17, 64, "three corners|trois chemins|carrefour" },
   { "Lake Everstill", 40, 58, "everstill|placide|immobile" },
-  { "Redridge Canyons", 34, 31, "canyon" }, -- vérifié en jeu (Forever)
+  { "Redridge Canyons", 34, 31, "canyon", "v" }, -- vérifié en jeu (Forever)
   { "Render's Camp", 37, 13, "render s camp|camp+render|camp+etripeur" },
   { "Render's Valley", 64, 74, "render s valley|vallee+render|vallee+etripeur" },
   { "Lakeridge Highway", 33, 70, "lakeridge|grand route|crete du lac" },
@@ -703,20 +704,20 @@ Z("Moonglade", "moonglade|reflet de lune", {
 Z("Riverglades", "riverglades|rives clair", {
   -- vérifié = relevé en jeu ; les autres : centres de sous-zones du wiki communautaire,
   -- recoupés avec les positions des PNJ.
-  { "Bristle Hills", 18, 67, "bristle|hirsute" },                        -- vérifié (Collines Hirsutes)
-  { "Southern Watch", 36, 73, "southern watch|garde du sud" },           -- vérifié (pas un critère)
-  { "Rog'mar", 60, 45, "rog mar|rogmar" },                                -- exploré
-  { "Powderfuse Port", 79, 54, "powderfuse|poudremeche" },                -- exploré (Port de Poudremèche)
-  { "Twilight's Shroud", 29, 44, "twilight s shroud|suaire" },            -- exploré (Suaire du Crépuscule)
-  { "Farholde Keep", 63, 81, "farholde|fort lointain" },                  -- Donjon de Fort-Lointain
-  { "Bolder'ok", 65, 18, "bolder ok|bolderok" },
-  { "Elbrim's Farm", 53, 44, "elbrim" },
-  { "Meadowsbrook", 44, 81, "meadowsbrook|ruissepre" },                   -- Ruissepré
-  { "Sunnyglade", 47, 49, "sunnyglade|clairsoleil" },                     -- Clairsoleil
-  { "Terral's Watch", 60, 64, "terral" },                                 -- Guet de Terral
-  { "Turner's Logging Camp", 39, 61, "turner" },                          -- Camp de bûcherons de Turner
-  { "Wheeler's Grange", 54, 76, "wheeler|charron" },                      -- Grange des Charron
-  { "Windstead", 76, 37, "windstead|venteuse" },                          -- Venteuse
+  { "Bristle Hills", 18, 67, "bristle|hirsute", "v" },                        -- vérifié (Collines Hirsutes)
+  { "Southern Watch", 36, 73, "southern watch|garde du sud", "v" },           -- vérifié (pas un critère)
+  { "Rog'mar", 60, 45, "rog mar|rogmar", "c" },                                -- exploré
+  { "Powderfuse Port", 79, 54, "powderfuse|poudremeche", "c" },                -- exploré (Port de Poudremèche)
+  { "Twilight's Shroud", 29, 44, "twilight s shroud|suaire", "c" },            -- exploré (Suaire du Crépuscule)
+  { "Farholde Keep", 63, 81, "farholde|fort lointain", "c" },                  -- Donjon de Fort-Lointain
+  { "Bolder'ok", 65, 18, "bolder ok|bolderok", "c" },
+  { "Elbrim's Farm", 53, 44, "elbrim", "c" },
+  { "Meadowsbrook", 44, 81, "meadowsbrook|ruissepre", "c" },                   -- Ruissepré
+  { "Sunnyglade", 47, 49, "sunnyglade|clairsoleil", "c" },                     -- Clairsoleil
+  { "Terral's Watch", 60, 64, "terral", "c" },                                 -- Guet de Terral
+  { "Turner's Logging Camp", 39, 61, "turner", "c" },                          -- Camp de bûcherons de Turner
+  { "Wheeler's Grange", 54, 76, "wheeler|charron", "c" },                      -- Grange des Charron
+  { "Windstead", 76, 37, "windstead|venteuse", "c" },                          -- Venteuse
 })
 
 -- Mont Hyjal et Shen'dralas : zones reconnues, positions à relever en jeu

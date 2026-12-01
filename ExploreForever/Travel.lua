@@ -3,7 +3,7 @@
 -- Les coûts sont des minutes approximatives : ils servent à comparer, pas à chronométrer.
 local ADDON, ns = ...
 
-local COST = { walk = 5, fly = 7, boat = 8, zep = 8, tram = 4 }
+local COST = { walk = 5, fly = 7, boat = 8, zep = 8, tram = 4, hearth = 2 }
 local DANGER_PENALTY = 12   -- traverser à pied une zone trop haute pour ton niveau
 local ENEMY_PENALTY = 15     -- passer par une ville ou un transport de l'autre faction
 
@@ -90,12 +90,24 @@ end
 
 -- Entrer à pied dans une zone trop haute coûte plus cher (on la contourne si possible).
 -- Les vols et bateaux arrivent en ville : pas de pénalité.
+-- Temps mesurés en jeu quand on en a (traversée de la zone, vol entre deux zones).
+local function Clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
+
 local function WalkCost(zone)
   local tag = ns.Advice(ns.ZONE_INFO and ns.ZONE_INFO[zone])
-  return COST.walk + (tag == "high" and DANGER_PENALTY or 0)
+  local measured = ns.MeasuredCross and ns.MeasuredCross(zone)
+  local speed = ns.SpeedFactor and ns.SpeedFactor() or 1
+  local base = measured and Clamp(measured, 1, 15) or (COST.walk / speed)
+  return base + (tag == "high" and DANGER_PENALTY or 0)
 end
 
-local function Edges(knownFP, my)
+local function FlyCost(a, b)
+  local m = ns.MeasuredFly and (ns.MeasuredFly(a, b) or ns.MeasuredFlyAverage())
+  -- un vol = attente + trajet ; on ajoute une minute pour descendre et repartir
+  return m and Clamp(m + 1, 2, 20) or COST.fly
+end
+
+local function Edges(knownFP, my, hearth)
   local E = {}
   local function add(a, b, kind, cost, label, costBack, departA, departB)
     E[a] = E[a] or {}; E[b] = E[b] or {}
@@ -114,7 +126,18 @@ local function Edges(knownFP, my)
   for i = 1, #fz do
     for j = i + 1, #fz do
       if Continent(fz[i]) and Continent(fz[i]) == Continent(fz[j]) then
-        add(fz[i], fz[j], "fly", COST.fly, nil, nil, ns.FlightDepart(fz[i], my), ns.FlightDepart(fz[j], my))
+        add(fz[i], fz[j], "fly", FlyCost(fz[i], fz[j]), nil, FlyCost(fz[j], fz[i]),
+          ns.FlightDepart(fz[i], my), ns.FlightDepart(fz[j], my))
+      end
+    end
+  end
+  -- 5. pierre de foyer : de n'importe où vers ton auberge, si elle est rechargée
+  if hearth and hearth.ready then
+    for zone in pairs(ns.ZONE_INFO or {}) do
+      if zone ~= hearth.zone then
+        E[zone] = E[zone] or {}
+        table.insert(E[zone], { to = hearth.zone, kind = "hearth", cost = COST.hearth,
+          label = "Pierre de foyer (" .. hearth.name .. ")" })
       end
     end
   end
@@ -150,8 +173,9 @@ local function PathTo(prev, target)
 end
 
 ---------------------------------------------------------------- itinéraire
--- filter : "EK", "K" ou nil (les deux). Renvoie { steps, later, unreachable, total, start, flightsKnown }
-function ns.PlanRoute(filter)
+-- filter : "EK", "K" ou nil (les deux). budget : minutes de session (nil = tout).
+-- Renvoie { steps, later, unreachable, total, start, flightsKnown, cut, sessionMinutes }
+function ns.PlanRoute(filter, budget)
   local my = ns.MyFaction()
   local rows = ns.AllProgress()
 
@@ -176,9 +200,12 @@ function ns.PlanRoute(filter)
 
   local knownFP = KnownFlightZones()
   local flightsKnown = next(knownFP) ~= nil
+  local hearth = ns.Hearth and ns.Hearth()
   local steps, total, cur = {}, 0, start
+  local perSub = ns.ExploreMinutes and ns.ExploreMinutes() or 2
+  local elapsed, cut = 0, nil
   while next(targets) do
-    local E = Edges(knownFP, my)
+    local E = Edges(knownFP, my, hearth)
     local dist, prev = Dijkstra(E, cur)
     local pick, pd = nil, math.huge
     for zone, r in pairs(targets) do
@@ -192,8 +219,14 @@ function ns.PlanRoute(filter)
     if not pick then break end
     local hops = PathTo(prev, pick)
     total = total + dist[pick]
-    steps[#steps + 1] = { row = targets[pick], zone = pick, hops = hops, cost = dist[pick] }
+    local r = targets[pick]
+    local explore = (r.total - r.done) * perSub
+    elapsed = elapsed + dist[pick] + explore
+    steps[#steps + 1] = { row = r, zone = pick, hops = hops, cost = dist[pick], explore = explore, elapsed = elapsed }
+    if budget and not cut and elapsed > budget then cut = #steps end
     targets[pick] = nil
+    -- la pierre de foyer ne sert qu'une fois
+    for _, h in ipairs(hops) do if h.kind == "hearth" then hearth = nil end end
     -- tu récupères le point de vol de la zone en passant
     if my and HasFactionFP(pick, my) then knownFP[pick] = true end
     cur = pick
@@ -202,7 +235,7 @@ function ns.PlanRoute(filter)
   local unreachable = {}
   for _, r in pairs(targets) do unreachable[#unreachable + 1] = r end
   return { steps = steps, later = later, unreachable = unreachable, total = total, start = start,
-    flightsKnown = flightsKnown }
+    flightsKnown = flightsKnown, cut = cut, perSub = perSub, elapsed = elapsed }
 end
 
 -- Texte d'un trajet entre deux zones : « à pied > Duskwood · vol > Comté-du-Lac »
@@ -219,6 +252,7 @@ function ns.HopsText(hops, nameOf)
     else
       flushWalk()
       if h.kind == "fly" then parts[#parts + 1] = "vol > " .. nameOf(h.to)
+      elseif h.kind == "hearth" then parts[#parts + 1] = "pierre de foyer > " .. nameOf(h.to)
       else parts[#parts + 1] = h.label end
     end
   end
@@ -240,7 +274,7 @@ function ns.NextOptions(max)
   elseif st and st.zoneName then local z = ns.FindDataZone(ns.norm(st.zoneName)); here = z and z.name end
   if not here then return {} end
   local filter = ExploreForeverDB.azFilter
-  local E = Edges(KnownFlightZones(), my)
+  local E = Edges(KnownFlightZones(), my, ns.Hearth and ns.Hearth())
   local dist, prev = Dijkstra(E, here)
   local cands = {}
   for _, r in ipairs(rows) do
@@ -273,9 +307,37 @@ end
 function ns.FirstStepText(h, nameOf)
   if not h then return "Tu y es." end
   if h.kind == "walk" then return "À pied vers " .. nameOf(h.to) end
+  if h.kind == "hearth" then return "Pierre de foyer vers " .. nameOf(h.to) end
   if h.kind == "fly" then
     return "Vol" .. (h.depart and (" " .. h.depart.name) or "") .. " vers " .. nameOf(h.to)
   end
   local verb = h.kind == "boat" and "Bateau" or (h.kind == "zep" and "Zeppelin" or "Tram")
   return verb .. (h.depart and (" " .. h.depart.name) or "") .. " vers " .. nameOf(h.to)
+end
+
+---------------------------------------------------------------- passage à pied vers une zone voisine
+-- 1) le passage appris en jeu (là où tu as réellement changé de zone) ;
+-- 2) sinon le bord de la carte en direction de la zone visée (coordonnées du monde).
+local function MapOfZone(zone)
+  for _, a in ipairs(ns.achs or {}) do
+    if a.data and a.data.name == zone and a.mapID then return a.mapID end
+  end
+end
+
+function ns.WalkDepart(fromZone, toZone, fromMap)
+  local learned = ExploreForeverDB.passes and ExploreForeverDB.passes[fromZone .. ">" .. toZone]
+  if learned then return { x = learned.x, y = learned.y, map = learned.m, name = "au passage", learned = true } end
+  local toMap = MapOfZone(toZone)
+  if not (fromMap and toMap and C_Map.GetWorldPosFromMapPos and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return nil end
+  local ok, cont, wp = pcall(C_Map.GetWorldPosFromMapPos, toMap, CreateVector2D(0.5, 0.5))
+  if not (ok and wp) then return nil end
+  local ok2, _, pos = pcall(C_Map.GetMapPosFromWorldPos, cont, wp, fromMap)
+  if not (ok2 and pos) then return nil end
+  local tx, ty = pos:GetXY()
+  local dx, dy = tx - 0.5, ty - 0.5
+  if math.abs(dx) < 1e-6 and math.abs(dy) < 1e-6 then return nil end
+  -- intersection avec le bord de la carte (marge de 3 %)
+  local k = math.min(dx ~= 0 and 0.47 / math.abs(dx) or math.huge, dy ~= 0 and 0.47 / math.abs(dy) or math.huge)
+  return { x = math.floor((0.5 + dx * k) * 100 + 0.5), y = math.floor((0.5 + dy * k) * 100 + 0.5), map = fromMap,
+    name = "vers la sortie", learned = false }
 end

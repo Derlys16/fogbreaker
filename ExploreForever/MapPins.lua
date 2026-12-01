@@ -47,6 +47,7 @@ local function Pin(i)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine((it.fp and (BLUE .. "Vol : ") or (GOLD .. it.index .. ". ")) .. it.name .. "|r")
     GameTooltip:AddLine(string.format("%d, %d", it.x, it.y), 1, 1, 1)
+    if not it.fp and ns.SourceLabel then GameTooltip:AddLine("Fiabilité : " .. ns.SourceLabel(it.src), 0.8, 0.8, 0.8) end
     GameTooltip:AddLine("Clic : un seul marqueur vers ce point", 0.8, 0.8, 0.8)
     GameTooltip:Show()
   end)

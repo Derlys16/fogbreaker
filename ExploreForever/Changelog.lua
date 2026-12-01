@@ -4,6 +4,21 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.9.0", date = "2026-12-02", title = "L'addon apprend en jouant",
+    notes = {
+      "Relevé automatique : à chaque découverte, ta position exacte devient celle de la sous-zone. Elle sert ensuite à tous tes personnages.",
+      "Passages à pied appris : l'addon retient où tu changes réellement de zone. « Et ensuite ? » pose désormais un marqueur même pour une sortie à pied (passage appris, sinon bord de la carte vers la zone visée).",
+      "Fiabilité affichée pour chaque position : pastille verte (vérifiée, relevée ou corrigée), jaune (communautaire ou importée), grise (estimée d'après Classic).",
+      "Export / import de tes relevés (onglet Notes, ou /explo export et /explo import), pour les partager ou enrichir la base.",
+      "Temps mesurés : vols chronométrés, traversées de zone et temps par découverte remplacent peu à peu les estimations.",
+      "Vitesse de déplacement prise en compte : mesurée (monture, forme de voyage, loup fantôme, aspect du guépard, talents), sinon estimée d'après ton niveau et ta classe.",
+      "Pierre de foyer proposée quand elle est rechargée, avec ton auberge.",
+      "Trajet dans la zone optimisé : plus de croisements inutiles.",
+      "Vue « Persos » : la progression de chacun de tes personnages, et celui qui est le plus proche d'un point d'Héritage.",
+      "Sessions : choisis 30 min, 1 h ou 2 h, l'itinéraire s'arrête là où le temps est écoulé.",
+    },
+  },
+  {
     v = "1.8.0", date = "2026-12-02", title = "Où aller ensuite ?",
     notes = {
       "« Et ensuite ? » : une fois ta zone finie, l'addon compare depuis ta position le bateau, le vol et la route à pied, et recommande la prochaine zone la plus rentable (plus deux alternatives). Clic : marqueur vers le quai ou le maître de vol.",
