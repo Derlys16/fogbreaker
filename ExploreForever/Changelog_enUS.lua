@@ -1,6 +1,11 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.11.0"] = { title = "Built-in arrow", notes = {
+    "A movable arrow points to the next step: direction, distance in yards and time left at your speed. It turns green when you're there, and moves on to the next step by itself after each discovery.",
+    "Click a step (list or map): the arrow follows it.",
+    "Shown by default only if TomTom isn't installed. \"Arrow\" checkbox in the Data tab, or /explo fleche. Right-click the arrow to hide it.",
+  } },
   ["2.10.0"] = { title = "Danger map", notes = {
     "The addon remembers where you die and where you go through a hard fight (below half health): elite camps, enemy towns, guards. Ordinary fights don't count.",
     "The route avoids these spots: a straight line through them costs more, and the real path avoids them when possible. The target subzone itself is never penalized.",

@@ -1,5 +1,11 @@
 # Notes de version — Explore Forever
 
+## v2.11.0 — Flèche intégrée (2026-12-02)
+
+- Une flèche déplaçable indique la prochaine étape : direction, distance en mètres et temps restant à ta vitesse. Elle devient verte quand tu y es, et passe toute seule à l'étape suivante à chaque découverte.
+- Un clic sur une étape (liste ou carte) : la flèche la suit.
+- Affichée par défaut seulement si TomTom n'est pas installé. Case « Flèche » dans l'onglet Données, ou /explo fleche. Clic droit sur la flèche pour la masquer.
+
 ## v2.10.0 — Carte des dangers (2026-12-02)
 
 - L'addon retient où tu meurs et où tu passes un combat difficile (descendu sous la moitié de ta vie) : camps d'élites, villes adverses, gardes. Les combats ordinaires ne comptent pas.

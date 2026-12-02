@@ -116,7 +116,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "Arrow.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -822,6 +822,36 @@ do
   check(ns.ExportText():find("\nD;1418;", 1, true) ~= nil, "export : dangers inclus")
   ExploreForeverDB.pathLayer = true; ns.DrawMapPins(); ExploreForeverDB.pathLayer = nil
   ExploreForeverDB.danger = nil; ExploreForeverDB.net = nil
+end
+
+-- 2.11 : flèche
+do
+  local shown = false
+  rawset(ExploreForeverArrow, "Show", function() shown = true end)
+  rawset(ExploreForeverArrow, "Hide", function() shown = false end)
+  rawset(ExploreForeverArrow, "IsShown", function() return shown end)
+  ExploreForeverDB.entries = nil; ExploreForeverDB.danger = nil
+  playerMap = 1; for _, c in ipairs(ACH[2].crit) do c[2] = false end
+  ppx, ppy = 0.40, 0.65
+  GetPlayerFacing = function() return 0 end
+  ns.Update(false)
+  local it = ns.ArrowTarget()
+  check(it and it == ns.state.route[1], "flèche : vise la première étape du trajet")
+  local b, d = ns.ArrowVector({ x = 40, y = 55, map = 1, name = "N" })
+  check(math.abs(b) < 0.01 and math.abs(d - 100) < 0.5, string.format("cible au nord : angle 0, 100 m (%.2f, %.0f)", b, d))
+  b = ns.ArrowVector({ x = 50, y = 65, map = 1, name = "E" })
+  check(math.abs(b + math.pi / 2) < 0.01, "cible à l'est : un quart de tour vers la droite")
+  b = ns.ArrowVector({ x = 30, y = 65, map = 1, name = "O" })
+  check(math.abs(b - math.pi / 2) < 0.01, "cible à l'ouest : un quart de tour vers la gauche")
+  check(ns.ArrowVector({ x = 30, y = 65, map = 999, name = "ailleurs" }) == nil, "cible sur une autre carte : pas de direction")
+  ns.Goto(ns.state.route[#ns.state.route])
+  check(ns.ArrowTarget() == ns.state.route[#ns.state.route], "après un clic sur une étape, la flèche la suit")
+  ns.SetArrow(true); check(ns.ArrowShown(), "flèche affichée")
+  ns.ArrowTick()
+  ns.SetPaused(true); check(not ns.ArrowShown(), "en pause : flèche masquée")
+  ns.SetPaused(false)
+  SlashCmdList.EXPLOREFOREVER("fleche"); check(not ns.ArrowShown() and ExploreForeverDB.arrow == false, "/explo fleche : masquée")
+  ns.arrowTarget = nil
 end
 
 -- notes de version

@@ -253,6 +253,8 @@ local function WorldPos(mapID, x, y)
   if ok and wp then return cont, wp:GetXY() end
 end
 
+ns.WorldPos = WorldPos
+
 local function Distance(mapID, x1, y1, x2, y2)
   local c1, ax, ay = WorldPos(mapID, x1, y1)
   local c2, bx, by = WorldPos(mapID, x2, y2)
@@ -969,6 +971,7 @@ end
 
 -- Un seul marqueur, sur une sous-zone précise
 function ns.Goto(it)
+  ns.arrowTarget = it          -- la flèche (Arrow.lua) suit le point choisi
   ns.ClearMarkers()
   local ok = AddOne(it, it.name)
   ns.placed = ok
@@ -1411,6 +1414,7 @@ function ns.SetPaused(paused)
   end
   if ns.DrawMapPins then ns.DrawMapPins() end
   if ns.RefreshAll then ns.RefreshAll() end
+  if ns.RefreshArrow then ns.RefreshArrow() end
 end
 
 local lastSig
@@ -1489,6 +1493,7 @@ local function Help()
     T("/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)"),
     T("/explo carte — trajet numéroté sur la carte du monde (on/off)"),
     T("/explo pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"),
+    T("/explo fleche — afficher/masquer la flèche vers la prochaine étape"),
     T("/explo chemins — afficher les chemins connus sur la carte (/explo chemins effacer : ceux de la zone)"),
     T("/explo suite — la prochaine zone la plus rentable depuis ta position"),
     T("/explo pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone"),
@@ -1569,6 +1574,10 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     if #unk > 0 then
       Print(T("vols connus que je ne reconnais pas (envoie-les au développeur) : ") .. table.concat(unk, " ; "))
     end
+  elseif cmd == "fleche" or cmd == "flèche" or cmd == "arrow" then
+    local on = not (ns.ArrowShown and ns.ArrowShown())
+    ns.SetArrow(on)
+    Print(T("flèche : ") .. (on and T("|cff7fff7factivée|r") or T("|cffff7f7fdésactivée|r")))
   elseif cmd == "pause" or cmd == "off" then
     ns.SetPaused(true)
   elseif cmd == "on" or cmd == "reprise" or cmd == "resume" then

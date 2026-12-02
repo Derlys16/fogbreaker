@@ -415,3 +415,17 @@ E["%d passage(s) confirmé(s) par d'autres joueurs dans %d zone(s) (en blanc)."]
 E["Vise le bord de la sous-zone le plus proche (point d'entrée appris), pas son centre."] = "Aims at the nearest edge of the subzone (learned entry point), not its center."
 -- 2.10.0 : dangers
 E["%d endroit(s) dangereux relevé(s) (morts, combats difficiles), en rouge."] = "%d dangerous spot(s) recorded (deaths, hard fights), in red."
+-- 2.11.0 : flèche
+E["flèche masquée. /explo fleche pour la réafficher."] = "arrow hidden. /explo fleche to show it again."
+E["Flèche vers la prochaine étape"] = "Arrow to the next step"
+E["Glisser : déplacer · clic droit : masquer"] = "Drag: move · right-click: hide"
+E["Rien à explorer ici"] = "Nothing to explore here"
+E["%d m · ~%s"] = "%d yd · ~%s"
+E["moins d'1 min"] = "under 1 min"
+E["%d min"] = "%d min"
+E["flèche : "] = "arrow: "
+E["/explo fleche — afficher/masquer la flèche vers la prochaine étape"] = "/explo fleche — show/hide the arrow to the next step"
+E["Flèche"] = "Arrow"
+E["Direction, distance et temps restant ; passe toute seule à l'étape suivante. Par défaut, affichée seulement sans TomTom."] = "Direction, distance and time left; moves on to the next step by itself. By default, shown only without TomTom."
+E["|cff7fff7factivée|r"] = "|cff7fff7fon|r"
+E["|cffff7f7fdésactivée|r"] = "|cffff7f7foff|r"

@@ -1,0 +1,124 @@
+-- Explore Forever - flèche intégrée
+-- Une flèche déplaçable vers la prochaine étape : direction, distance, temps restant.
+-- Elle passe toute seule à l'étape suivante à chaque découverte. Utile surtout sans TomTom.
+local ADDON, ns = ...
+local T = function(s, ...) return ns.T(s, ...) end
+local atan2 = math.atan2 or math.atan
+local GOLD, GREY = "|cffffd100", "|cff9d9d9d"
+
+local f = CreateFrame("Button", "ExploreForeverArrow", UIParent)
+f:SetSize(56, 56)
+f:SetPoint("CENTER", UIParent, "CENTER", 0, 180)
+f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
+f:RegisterForClicks("RightButtonUp")
+f:SetClampedToScreen(true)
+f:Hide()
+f.tex = f:CreateTexture(nil, "ARTWORK")
+f.tex:SetAllPoints(); f.tex:SetTexture("Interface\\Minimap\\MinimapArrow")
+f.name = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+f.name:SetPoint("TOP", f, "BOTTOM", 0, -2)
+f.info = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+f.info:SetPoint("TOP", f.name, "BOTTOM", 0, -1)
+f:SetScript("OnDragStart", f.StartMoving)
+f:SetScript("OnDragStop", function(self)
+  self:StopMovingOrSizing()
+  local p, _, rp, x, y = self:GetPoint()
+  ExploreForeverDB.arrowPos = { p, rp, x, y }
+end)
+f:SetScript("OnClick", function()
+  ns.SetArrow(false)
+  ns.Print(T("flèche masquée. /explo fleche pour la réafficher."))
+end)
+f:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(T("Flèche vers la prochaine étape"))
+  GameTooltip:AddLine(T("Glisser : déplacer · clic droit : masquer"), 0.8, 0.8, 0.8)
+  GameTooltip:Show()
+end)
+f:SetScript("OnLeave", GameTooltip_Hide)
+
+-- La cible : le point choisi au clic (s'il reste à faire), sinon la première étape du trajet
+function ns.ArrowTarget()
+  local st = ns.state
+  local route = st and st.route or {}
+  local chosen = ns.arrowTarget
+  if chosen then
+    for _, it in ipairs(route) do if it.key == chosen.key and it.x then return it end end
+    ns.arrowTarget = nil
+  end
+  for _, it in ipairs(route) do if it.x then return it end end
+  return nil
+end
+
+-- Direction (radians, depuis le nord, sens trigonométrique), distance en mètres
+function ns.ArrowVector(it)
+  local mapID = ns.PlayerZone and ns.PlayerZone()
+  if not (mapID and it and it.x) then return nil end
+  local tmap = it.map or mapID
+  if tmap ~= mapID then return nil end
+  local px, py = ns.PlayerXY(mapID)
+  if not px then return nil end
+  local _, ax, ay = ns.WorldPos(mapID, px, py)
+  local _, ex, ey = ns.WorldPos(mapID, px + 1, py)
+  local _, sx2, sy2 = ns.WorldPos(mapID, px, py + 1)
+  if not (ax and ex and sx2) then return nil end
+  local yardsX = math.sqrt((ex - ax) ^ 2 + (ey - ay) ^ 2)      -- mètres par unité de carte vers l'est
+  local yardsY = math.sqrt((sx2 - ax) ^ 2 + (sy2 - ay) ^ 2)    -- et vers le sud
+  local east, south = (it.x - px) * yardsX, (it.y - py) * yardsY
+  return atan2(-east, -south), math.sqrt(east ^ 2 + south ^ 2)
+end
+
+local function Speed()
+  local s = GetUnitSpeed and GetUnitSpeed("player") or 0
+  if s and s > 0 then return s end
+  return 7 * (ns.SpeedFactor and ns.SpeedFactor() or 1)
+end
+
+local elapsed = 0
+local function Tick(self, dt)
+  elapsed = elapsed + (dt or 0)
+  if elapsed < 0.05 then return end
+  elapsed = 0
+  local it = ns.ArrowTarget()
+  local bearing, dist = ns.ArrowVector(it)
+  if not bearing then
+    self.tex:SetVertexColor(0.5, 0.5, 0.5)
+    self.name:SetText(it and (GREY .. it.name .. "|r") or (GREY .. T("Rien à explorer ici") .. "|r"))
+    self.info:SetText("")
+    return
+  end
+  local facing = GetPlayerFacing and GetPlayerFacing() or 0
+  self.tex:SetRotation(bearing - facing)
+  if dist < 25 then self.tex:SetVertexColor(0.4, 1, 0.4) else self.tex:SetVertexColor(1, 0.82, 0) end
+  local prefix = it.index and (it.index .. ". ") or ""
+  self.name:SetText(GOLD .. prefix .. it.name .. "|r")
+  local mins = dist / Speed() / 60
+  self.info:SetText(string.format(T("%d m · ~%s"), math.floor(dist + 0.5),
+    mins < 1 and T("moins d'1 min") or string.format(T("%d min"), math.floor(mins + 0.5))))
+end
+f:SetScript("OnUpdate", Tick)
+ns.ArrowTick = function() Tick(f, 1) end
+
+function ns.ArrowShown() return f:IsShown() end
+
+function ns.RefreshArrow()
+  local db = ExploreForeverDB
+  if not db then return end
+  local want = db.arrow
+  if want == nil then want = not (ns.HasTomTom and ns.HasTomTom()) end   -- par défaut : seulement sans TomTom
+  local paused = ns.IsPaused and ns.IsPaused()
+  if want and not paused and ns.ArrowTarget() then f:Show() else f:Hide() end
+end
+
+function ns.SetArrow(on)
+  ExploreForeverDB.arrow = on and true or false
+  ns.RefreshArrow()
+  if ns.RefreshAll then ns.RefreshAll() end
+end
+
+ns.On("LOGIN", function()
+  local p = ExploreForeverDB.arrowPos
+  if p then f:ClearAllPoints(); f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) end
+  ns.RefreshArrow()
+end)
+ns.On("UPDATE", function() ns.RefreshArrow() end)
