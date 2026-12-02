@@ -13,7 +13,7 @@ Requires Python 3 and liblua 5.4 (`apt install liblua5.4-0`).
 
 ## Release
 
-Push a tag `vX.Y.Z` matching `## Version` in the `.toc`. The *Release* workflow builds, tests, uploads the zip to CurseForge (`tools/curseforge_upload.py`, secret `CF_API_KEY`, project id in `## X-Curse-Project-ID`) and creates a GitHub release.
+Bump the version (`python3 build.py bump X.Y.Z`, add the Changelog entries) and push to `main`. When the `.toc` version has no release yet, the *Release* workflow builds, tests, uploads the zip to CurseForge (`tools/curseforge_upload.py`, secret `CF_API_KEY`, project id in `## X-Curse-Project-ID`), then creates the `vX.Y.Z` tag and GitHub release.
 
 Formerly *Explore Forever*: saved data from `ExploreForever.lua` is picked up if the file is renamed `Fogbreaker.lua`. Slash command: `/fog` (English or French subcommands).
 

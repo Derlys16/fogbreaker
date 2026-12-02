@@ -1,20 +1,45 @@
-# À chaque tag vX.Y.Z poussé : vérifications + test de fumée, zip, puis envoi sur
-# CurseForge et création d'une release GitHub avec le zip.
+# Publication automatique : à chaque push sur main, si la version du .toc n'a pas encore
+# de release (tag vX.Y.Z absent), on vérifie et teste, on construit le zip, on l'envoie sur
+# CurseForge, puis on crée le tag et la release GitHub. Pousser un tag vX.Y.Z marche aussi.
 name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch: {}
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Version à publier
+        id: v
+        run: |
+          V=$(grep '^## Version:' Fogbreaker/Fogbreaker.toc | sed 's/## Version: //' | tr -d '\r')
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            [ "${GITHUB_REF_NAME}" = "v${V}" ] || { echo "Tag ${GITHUB_REF_NAME} mais .toc v${V}"; exit 1; }
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif gh release view "v${V}" >/dev/null 2>&1; then
+            echo "v${V} déjà publiée : rien à faire."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Lua 5.4 (pour les vérifications et le test de fumée)
         run: sudo apt-get update && sudo apt-get install -y liblua5.4-0
@@ -22,22 +47,17 @@ jobs:
       - name: Construire et tester
         run: python3 build.py
 
-      - name: Le tag correspond à la version du .toc
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          V=$(grep '^## Version:' Fogbreaker/Fogbreaker.toc | sed 's/## Version: //')
-          [ "${GITHUB_REF_NAME}" = "v${V}" ] || { echo "Tag ${GITHUB_REF_NAME} mais .toc v${V}"; exit 1; }
-
       - name: Envoyer sur CurseForge
-        if: startsWith(github.ref, 'refs/tags/')
+        if: steps.v.outputs.publish == 'true'
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
         run: python3 tools/curseforge_upload.py
 
-      - name: Release GitHub
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Release GitHub (crée le tag)
+        if: steps.v.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/Fogbreaker-*.zip \
-            --title "Fogbreaker ${GITHUB_REF_NAME}" --notes-file dist/RELEASE_NOTES.md
+          V=${{ steps.v.outputs.version }}
+          gh release create "v${V}" dist/Fogbreaker-v${V}.zip --target "${GITHUB_SHA}" \
+            --title "Fogbreaker v${V}" --notes-file dist/RELEASE_NOTES.md
