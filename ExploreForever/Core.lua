@@ -76,8 +76,12 @@ for _, z in ipairs(ns.Z) do
   z.alts = parseKW(z.kw)
   for _, p in ipairs(z.pts) do p.alts = parseKW(p[4]) end
 end
-for _, list in pairs(ns.FP or {}) do
-  for _, f in ipairs(list) do f.alts = parseKW(f[5]) end
+-- mots-clés d'un vol : ceux de la base + son nom français lui-même
+for zoneKey, list in pairs(ns.FP or {}) do
+  for _, f in ipairs(list) do
+    f.zone = zoneKey
+    f.alts = parseKW(f[5] .. (f[6] and ("|" .. f[6]) or ""))
+  end
 end
 
 ---------------------------------------------------------------- index des cartes et hauts faits
@@ -388,7 +392,11 @@ local function ScanTaxi()
   if n == 0 then return end
   for i = 1, n do
     local name = TaxiNodeName(i)
-    if name and name ~= "" then fp.known[norm(name)] = true; LearnName(name) end
+    if name and name ~= "" then
+      fp.known[norm(name)] = true
+      fp.raw = fp.raw or {}; fp.raw[norm(name)] = name
+      LearnName(name)
+    end
   end
   if not fp.synced then Print("points de vol synchronisés pour ce personnage.") end
   fp.synced = true
@@ -412,9 +420,34 @@ local function SyncFromMap(mapID)
 end
 
 local BASE_SPEED_MS = 7
+-- Un nom connu (« crete des flammes steppes ardentes ») correspond-il à ce vol ?
+-- 1) par ses mots-clés ; 2) en secours, par la zone après la virgule, si ta faction n'a
+--    qu'un seul vol dans cette zone et que le nom ne correspond à aucun autre vol.
+local function ZoneNorm(zoneKey)
+  for _, a in ipairs(achs) do
+    if a.data and a.data.name == zoneKey and a.mapName then return norm(a.mapName) end
+  end
+end
+
+local function MatchesAnyByKeyword(name)
+  for _, list in pairs(ns.FP or {}) do
+    for _, g in ipairs(list) do if score(name, g.alts) > 0 then return true end end
+  end
+  return false
+end
+
+local function NameIsFlight(name, f)
+  if score(name, f.alts) > 0 then return true end
+  local zn = f.zone and ZoneNorm(f.zone)
+  if not zn or #name <= #zn or name:sub(-#zn) ~= zn then return false end
+  local my, mine = MyFaction(), 0
+  for _, g in ipairs(ns.FP[f.zone] or {}) do if g[4] == my or g[4] == "N" then mine = mine + 1 end end
+  return mine == 1 and (f[4] == my or f[4] == "N") and not MatchesAnyByKeyword(name)
+end
+
 local function FPKnown(f)
   for name in pairs(CharFP().known) do
-    if score(name, f.alts) > 0 then return true end
+    if NameIsFlight(name, f) then return true end
   end
   return false
 end
@@ -475,13 +508,14 @@ end
 -- Noms de vols connus que la base ne reconnaît pas (pour corriger les mots-clés)
 function ns.UnmatchedFlights()
   local out = {}
-  for name in pairs(CharFP().known) do
+  local fp = CharFP()
+  for name in pairs(fp.known) do
     local found = false
     for _, list in pairs(ns.FP or {}) do
-      for _, f in ipairs(list) do if score(name, f.alts) > 0 then found = true break end end
+      for _, f in ipairs(list) do if NameIsFlight(name, f) then found = true break end end
       if found then break end
     end
-    if not found then out[#out + 1] = name end
+    if not found then out[#out + 1] = (fp.raw and fp.raw[name]) or name end
   end
   table.sort(out)
   return out

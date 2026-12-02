@@ -112,6 +112,21 @@ def main():
             fail(f"{f.relative_to(ROOT)} ne compile pas : {e}")
     print("Compilation Lua : ok")
 
+    # garde-fou : une section ou une fonction de premier niveau ne doit exister qu'une fois
+    for f in sorted(ADDON.glob("*.lua")):
+        seen = {}
+        for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            key = None
+            if line.startswith("-" * 60 + " "):
+                key = "section « " + line.strip("- ") + " »"
+            elif line.startswith("local function ") or line.startswith("function "):
+                key = "fonction " + line.split("(")[0].replace("local function ", "").replace("function ", "")
+            if key:
+                if key in seen:
+                    fail(f"{f.name} : {key} en double (lignes {seen[key]} et {i})")
+                seen[key] = i
+    print("Doublons : aucun")
+
     e = lua.run(CHANGELOG_TO_MD.encode())
     if e:
         fail(f"Changelog.lua : {e}")

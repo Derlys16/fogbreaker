@@ -920,13 +920,29 @@ vBar:SetPoint("TOPLEFT", 0, -22); vBar:SetPoint("RIGHT", 0, 0)
 local cbKnown = CreateFrame("CheckButton", nil, vp, "UICheckButtonTemplate")
 cbKnown:SetSize(22, 22); cbKnown:SetPoint("TOPLEFT", -2, -42)
 local cbKnownText = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-cbKnownText:SetPoint("LEFT", cbKnown, "RIGHT", 0, 1); cbKnownText:SetText("Masquer les vols connus")
+cbKnownText:SetPoint("LEFT", cbKnown, "RIGHT", 0, 1); cbKnownText:SetText("Masquer connus")
 cbKnown:SetScript("OnClick", function(self) ExploreForeverDB.hideKnownFP = self:GetChecked() and true or false; ns.RefreshFlights() end)
 
 local cbRoute = CreateFrame("CheckButton", nil, vp, "UICheckButtonTemplate")
-cbRoute:SetSize(22, 22); cbRoute:SetPoint("TOPLEFT", 180, -42)
+cbRoute:SetSize(22, 22); cbRoute:SetPoint("TOPLEFT", 112, -42)
 local cbRouteText = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-cbRouteText:SetPoint("LEFT", cbRoute, "RIGHT", 0, 1); cbRouteText:SetText("Ajouter au trajet")
+cbRouteText:SetPoint("LEFT", cbRoute, "RIGHT", 0, 1); cbRouteText:SetText("Dans le trajet")
+
+local cbMapFP = CreateFrame("CheckButton", nil, vp, "UICheckButtonTemplate")
+cbMapFP:SetSize(22, 22); cbMapFP:SetPoint("TOPLEFT", 228, -42)
+local cbMapFPText = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+cbMapFPText:SetPoint("LEFT", cbMapFP, "RIGHT", 0, 1); cbMapFPText:SetText("Sur la carte")
+cbMapFP:SetScript("OnClick", function(self)
+  ExploreForeverDB.mapFlights = self:GetChecked() and true or false
+  if ns.DrawMapPins then ns.DrawMapPins() end
+end)
+cbMapFP:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine("Vols sur la carte du monde")
+  GameTooltip:AddLine("Affiche les points de vol de ta faction sur la carte : en rouge ceux que tu ne connais pas, normaux ceux que tu connais.", 1, 1, 1, true)
+  GameTooltip:Show()
+end)
+cbMapFP:SetScript("OnLeave", GameTooltip_Hide)
 cbRoute:SetScript("OnClick", function(self)
   ExploreForeverDB.flights = self:GetChecked() and true or false
   ns.Update(ns.placed)
@@ -1011,6 +1027,7 @@ function ns.RefreshFlights()
   if db.hideKnownFP == nil then db.hideKnownFP = true end
   cbKnown:SetChecked(db.hideKnownFP)
   cbRoute:SetChecked(db.flights ~= false)
+  cbMapFP:SetChecked(db.mapFlights and true or false)
   for _, r in ipairs(vRows) do r:Hide(); r.item = nil end
   for _, h in ipairs(vHeads) do h:Hide() end
 
@@ -1022,7 +1039,7 @@ function ns.RefreshFlights()
   vBar:Set(known, total)
   vBar.text:SetText(known .. " / " .. total .. " connus")
   if ns.FlightsSynced() then
-    vNote:SetText(GREY .. "Synchronisé. Clic sur un vol à récupérer : marqueur.|r")
+    vNote:SetText(GREY .. "Référence : la carte du maître de vol. Clic : marqueur · clic droit : signaler.|r")
   else
     vNote:SetText(RED .. "Pas encore vérifié : ouvre la carte d'un maître de vol pour savoir lesquels tu connais.|r")
   end
@@ -1061,6 +1078,24 @@ function ns.RefreshFlights()
     h:ClearAllPoints(); h:SetPoint("TOPLEFT", vContent, "TOPLEFT", 0, 0); h:SetPoint("RIGHT", vContent, "RIGHT", 0, 0)
     h.text:SetText(GREEN .. "Tous les points de vol de ta faction sont connus !|r")
     h:Show(); y = 22
+  end
+  -- vols connus du jeu que la base ne sait pas relier : pour repérer une erreur de nom
+  local unmatched = ns.UnmatchedFlights()
+  if #unmatched > 0 then
+    nh = nh + 1
+    local h = FlightHead(nh)
+    h:ClearAllPoints(); h:SetPoint("TOPLEFT", vContent, "TOPLEFT", 0, -y); h:SetPoint("RIGHT", vContent, "RIGHT", 0, 0)
+    h.text:SetText(RED .. "Vols connus non reconnus|r" .. GREY .. "  (à signaler au développeur)|r")
+    h:Show(); y = y + 22
+    for _, name in ipairs(unmatched) do
+      nr = nr + 1
+      local r = FlightRow(nr)
+      r.item = nil
+      r:ClearAllPoints(); r:SetPoint("TOPLEFT", vContent, "TOPLEFT", 0, -y); r:SetPoint("RIGHT", vContent, "RIGHT", 0, 0)
+      r.icon:SetTexture(CHECK_TEX); r.name:SetText(GREY .. name .. "|r"); r.zone:SetText("")
+      r:Show()
+      y = y + VROW_H
+    end
   end
   vContent:SetHeight(math.max(1, y))
 end
@@ -1165,255 +1200,6 @@ nText:SetPoint("TOPLEFT", 0, 0); nText:SetWidth(W - 70)
 nText:SetJustifyH("LEFT"); nText:SetSpacing(3)
 
 local function RefreshNotes()
-  local seen = ns.prevVersion   -- version avant la mise à jour (nil = rien à surligner)
-  local out = {}
-  for _, e in ipairs(ns.CHANGELOG or {}) do
-    local isNew = seen and VersionLess(seen, e.v)
-    out[#out + 1] = string.format("%sv%s|r  %s  %s%s|r%s", GOLD, e.v, e.title or "", GREY, e.date or "",
-      isNew and ("  " .. GREEN .. "NOUVEAU|r") or "")
-    for _, n in ipairs(e.notes or {}) do out[#out + 1] = "  • " .. n end
-    out[#out + 1] = " "
-  end
-  nText:SetText(table.concat(out, "\n"))
-  nScroll.content:SetHeight(nText:GetStringHeight() + 10)
-end
-
----------------------------------------------------------------- rafraîchissement de l'onglet
-RefreshAzeroth = function()
-  local db = ExploreForeverDB
-  if db.hideDone == nil then db.hideDone = true end
-  local rows, ex = ns.AllProgress()
-  local filter = db.azFilter
-
-  aSummary.text:SetText(string.format("%sDéfis d'Héritage d'exploration : %d / 3 points|r  %s(%d/43 zones)|r",
-    GOLD, ex.points, GREY, ex.done))
-  for key, c in pairs(cards) do
-    local n, total, done = ex[key], ns.CONTINENT_TOTAL[key], ex[key .. "done"]
-    c.label:SetText((done and GREEN or "") .. CONT_NAME[key] .. "|r" ..
-      (ex.focus == key and not done and (GOLD .. "  prioritaire|r") or "") ..
-      (done and "  |TInterface\\RaidFrame\\ReadyCheck-Ready:12|t" or ""))
-    c.bar:Set(n, total)
-    c.bar.text:SetText(n .. " / " .. total)
-    if filter == key then c.bg:SetColorTexture(1, 0.82, 0, 0.18)
-    elseif filter then c.bg:SetColorTexture(0, 0, 0, 0.5)
-    else c.bg:SetColorTexture(1, 1, 1, 0.05) end
-  end
-
-  local view = db.azView or "zones"
-  for b, v in pairs({ [bZones] = "zones", [bRoute] = "route", [bChars] = "chars" }) do
-    if v == view then b:LockHighlight() else b:UnlockHighlight() end
-  end
-  cbDone:SetChecked(db.hideDone)
-  if view == "zones" then cbDone:Show(); cbDoneText:Show() else cbDone:Hide(); cbDoneText:Hide() end
-  if view == "route" then sessionBar:Show() else sessionBar:Hide() end
-  for _, b in ipairs(sessionBtns) do
-    b.t:SetTextColor(1, 1, 1)
-    if (b.value or nil) == (db.session or nil) then b.t:SetTextColor(1, 0.82, 0) end
-  end
-
-  for _, pool in ipairs({ zonePool, stepPool, headPool, charPool }) do
-    for _, r in ipairs(pool) do r:Hide(); r.row = nil; r.hops = nil end
-  end
-  cursor, used = 0, {}
-  if view == "route" then ShowRoute(rows, filter)
-  elseif view == "chars" then ns.SaveChar(); ShowChars()
-  else ShowZones(rows, filter) end
-  aContent:SetHeight(math.max(1, cursor))
-end
-
----------------------------------------------------------------- page 3 : Vols
-local vp = pages[3]
-
-local vSummary = vp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-vSummary:SetPoint("TOPLEFT", 0, -2); vSummary:SetPoint("RIGHT", 0, 0); vSummary:SetJustifyH("LEFT")
-
-local vBar = Bar(vp, 16)
-vBar:SetPoint("TOPLEFT", 0, -22); vBar:SetPoint("RIGHT", 0, 0)
-
-local cbKnown = CreateFrame("CheckButton", nil, vp, "UICheckButtonTemplate")
-cbKnown:SetSize(22, 22); cbKnown:SetPoint("TOPLEFT", -2, -42)
-local cbKnownText = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-cbKnownText:SetPoint("LEFT", cbKnown, "RIGHT", 0, 1); cbKnownText:SetText("Masquer les vols connus")
-cbKnown:SetScript("OnClick", function(self) ExploreForeverDB.hideKnownFP = self:GetChecked() and true or false; ns.RefreshFlights() end)
-
-local cbRoute = CreateFrame("CheckButton", nil, vp, "UICheckButtonTemplate")
-cbRoute:SetSize(22, 22); cbRoute:SetPoint("TOPLEFT", 180, -42)
-local cbRouteText = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-cbRouteText:SetPoint("LEFT", cbRoute, "RIGHT", 0, 1); cbRouteText:SetText("Ajouter au trajet")
-cbRoute:SetScript("OnClick", function(self)
-  ExploreForeverDB.flights = self:GetChecked() and true or false
-  ns.Update(ns.placed)
-end)
-cbRoute:SetScript("OnEnter", function(self)
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  GameTooltip:AddLine("Ajouter au trajet")
-  GameTooltip:AddLine("Les vols de ta zone que tu ne connais pas s'ajoutent aux marqueurs et au trajet d'exploration.", 1, 1, 1, true)
-  GameTooltip:Show()
-end)
-cbRoute:SetScript("OnLeave", GameTooltip_Hide)
-
-local vNote = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-vNote:SetPoint("TOPLEFT", 0, -68); vNote:SetPoint("RIGHT", 0, 0); vNote:SetJustifyH("LEFT")
-
-local vScroll = Scroll(vp)
-vScroll:SetPoint("TOPLEFT", 0, -84)
-vScroll:SetPoint("BOTTOMRIGHT", vScroll.hasBar and -24 or 0, 0)
-local vContent = vScroll.content
-local vRows, vHeads = {}, {}
-local VROW_H = 24
-
-local function FlightRow(i)
-  if vRows[i] then return vRows[i] end
-  local r = CreateFrame("Button", nil, vContent)
-  r:SetHeight(VROW_H)
-  r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
-  r.icon = r:CreateTexture(nil, "ARTWORK")
-  r.icon:SetSize(16, 16); r.icon:SetPoint("LEFT", 4, 0)
-  r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  r.name:SetPoint("LEFT", 26, 0); r.name:SetPoint("RIGHT", -150, 0); r.name:SetJustifyH("LEFT")
-  r.name:SetWordWrap(false)
-  r.zone = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  r.zone:SetPoint("RIGHT", -4, 0); r.zone:SetWidth(146); r.zone:SetJustifyH("RIGHT")
-  r.zone:SetWordWrap(false)
-  r:SetScript("OnClick", function(self, button)
-    local it = self.item
-    if not it then return end
-    if button == "RightButton" then
-      if ns.ToggleFlag(it, it.zone) then ns.Print(it.name .. " : position signalée erronée.") else ns.Print(it.name .. " : signalement annulé.") end
-      ns.RefreshFlights()
-      return
-    end
-    if it.known then return end
-    if it.map and ns.Goto(it) then ns.Print("cap sur le point de vol " .. it.name .. " !"); Sound("MAP_PING")
-    else ns.Print(it.name .. " : impossible de poser un marqueur (carte de la zone inconnue).") end
-  end)
-  r:SetScript("OnEnter", function(self)
-    local it = self.item
-    if not it then return end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(it.name)
-    GameTooltip:AddLine(it.zoneName .. "  (" .. ns.XY(it.x, it.y) .. ")", 0.8, 0.8, 0.8)
-    if it.flagged then GameTooltip:AddLine("Position signalée erronée par toi.", 1, 0.3, 0.3) end
-    if it.known then GameTooltip:AddLine("Déjà connu.", 0.5, 1, 0.5)
-    elseif it.unsure then GameTooltip:AddLine("Pas encore vérifié : ouvre la carte d'un maître de vol.", 1, 0.82, 0, true)
-    else GameTooltip:AddLine("À récupérer. Clic : poser un marqueur.", 0.55, 0.83, 1) end
-    GameTooltip:AddLine(it.flagged and "Clic droit : annuler le signalement" or "Clic droit : signaler la position comme erronée", 0.8, 0.8, 0.8)
-    GameTooltip:Show()
-  end)
-  r:SetScript("OnLeave", GameTooltip_Hide)
-  vRows[i] = r
-  return r
-end
-
-local function FlightHead(i)
-  if vHeads[i] then return vHeads[i] end
-  local h = CreateFrame("Frame", nil, vContent)
-  h:SetHeight(22)
-  h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  h.text:SetPoint("BOTTOMLEFT", 2, 3)
-  local line = h:CreateTexture(nil, "ARTWORK")
-  line:SetHeight(1); line:SetPoint("BOTTOMLEFT", 0, 0); line:SetPoint("BOTTOMRIGHT", 0, 0)
-  line:SetColorTexture(1, 0.82, 0, 0.3)
-  vHeads[i] = h
-  return h
-end
-
-function ns.RefreshFlights()
-  local db = ExploreForeverDB
-  if db.hideKnownFP == nil then db.hideKnownFP = true end
-  cbKnown:SetChecked(db.hideKnownFP)
-  cbRoute:SetChecked(db.flights ~= false)
-  for _, r in ipairs(vRows) do r:Hide(); r.item = nil end
-  for _, h in ipairs(vHeads) do h:Hide() end
-
-  local my = ns.MyFaction and ns.MyFaction()
-  local list = ns.AllFlights()
-  local known, total = 0, #list
-  for _, f in ipairs(list) do if f.known then known = known + 1 end end
-  vSummary:SetText(string.format("%sPoints de vol %s|r", GOLD, my == "H" and "de la Horde" or (my == "A" and "de l'Alliance" or "")))
-  vBar:Set(known, total)
-  vBar.text:SetText(known .. " / " .. total .. " connus")
-  if ns.FlightsSynced() then
-    vNote:SetText(GREY .. "Synchronisé. Clic sur un vol à récupérer : marqueur.|r")
-  else
-    vNote:SetText(RED .. "Pas encore vérifié : ouvre la carte d'un maître de vol pour savoir lesquels tu connais.|r")
-  end
-
-  local y, nr, nh, lastCont, lastZone = 0, 0, 0, nil, nil
-  local CONT = { EK = "Royaumes de l'Est", K = "Kalimdor" }
-  for _, f in ipairs(list) do
-    if not (db.hideKnownFP and f.known) then
-      if f.cont ~= lastCont then
-        nh = nh + 1
-        local h = FlightHead(nh)
-        h:ClearAllPoints(); h:SetPoint("TOPLEFT", vContent, "TOPLEFT", 0, -y); h:SetPoint("RIGHT", vContent, "RIGHT", 0, 0)
-        h.text:SetText(CONT[f.cont] or "Autres")
-        h:Show()
-        y = y + 22
-        lastCont = f.cont
-      end
-      nr = nr + 1
-      local r = FlightRow(nr)
-      r.item = f
-      r:ClearAllPoints(); r:SetPoint("TOPLEFT", vContent, "TOPLEFT", 0, -y); r:SetPoint("RIGHT", vContent, "RIGHT", 0, 0)
-      if f.known then
-        r.icon:SetTexture(CHECK_TEX); r.name:SetText(GREY .. f.name .. "|r")
-      else
-        r.icon:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Green")
-        r.name:SetText((f.unsure and "" or BLUE) .. f.name .. (f.unsure and (GREY .. "  ?|r") or "|r"))
-      end
-      r.zone:SetText(GREY .. f.zoneName .. "|r" .. (f.flagged and " |TInterface\\COMMON\\Indicator-Red:10|t" or ""))
-      r:Show()
-      y = y + VROW_H
-    end
-  end
-  if nr == 0 then
-    nh = nh + 1
-    local h = FlightHead(nh)
-    h:ClearAllPoints(); h:SetPoint("TOPLEFT", vContent, "TOPLEFT", 0, 0); h:SetPoint("RIGHT", vContent, "RIGHT", 0, 0)
-    h.text:SetText(GREEN .. "Tous les points de vol de ta faction sont connus !|r")
-    h:Show(); y = 22
-  end
-  vContent:SetHeight(math.max(1, y))
-end
-
----------------------------------------------------------------- page 4 : Notes
-local np = pages[4]
-local bExport = CreateFrame("Button", nil, np, "UIPanelButtonTemplate")
-bExport:SetSize(150, 22); bExport:SetPoint("TOPLEFT", 0, 0); bExport:SetText("Exporter mes relevés")
-bExport:SetScript("OnClick", function() ns.ShowShare("export") end)
-local bImport = CreateFrame("Button", nil, np, "UIPanelButtonTemplate")
-bImport:SetSize(90, 22); bImport:SetPoint("LEFT", bExport, "RIGHT", 6, 0); bImport:SetText("Importer")
-bImport:SetScript("OnClick", function() ns.ShowShare("import") end)
-
-local cbShare = CreateFrame("CheckButton", nil, np, "UICheckButtonTemplate")
-cbShare:SetSize(22, 22); cbShare:SetPoint("TOPLEFT", -2, -28)
-local shareText = np:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-shareText:SetPoint("LEFT", cbShare, "RIGHT", 0, 1); shareText:SetPoint("RIGHT", np, "RIGHT", 0, 0)
-shareText:SetJustifyH("LEFT")
-cbShare:SetScript("OnClick", function(self) ns.SetShare(self:GetChecked()); ns.RefreshUI() end)
-cbShare:SetScript("OnEnter", function(self)
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  GameTooltip:AddLine("Partage automatique")
-  GameTooltip:AddLine("Tes relevés (positions, signalements, relief, passages) circulent en arrière-plan entre les joueurs qui ont l'addon, sur ton royaume et ta faction. Une donnée reçue ne sert que si au moins 3 joueurs différents la confirment. Aucun nom de joueur n'est conservé.", 1, 1, 1, true)
-  GameTooltip:Show()
-end)
-cbShare:SetScript("OnLeave", GameTooltip_Hide)
-
-local nScroll = Scroll(np)
-nScroll:SetPoint("TOPLEFT", 0, -56)
-nScroll:SetPoint("BOTTOMRIGHT", nScroll.hasBar and -24 or 0, 0)
-local nText = nScroll.content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-nText:SetPoint("TOPLEFT", 0, 0); nText:SetWidth(W - 70)
-nText:SetJustifyH("LEFT"); nText:SetSpacing(3)
-
-local function RefreshNotes()
-  local s = ns.NetStatus and ns.NetStatus()
-  if s then
-    cbShare:SetChecked(s.enabled)
-    shareText:SetText("Partage automatique  " .. GREY .. (s.enabled and string.format("· %d joueur(s) entendu(s), %d donnée(s) reçue(s)", s.heard, s.received) or "· désactivé") .. "|r")
-  end
   local seen = ns.prevVersion   -- version avant la mise à jour (nil = rien à surligner)
   local out = {}
   for _, e in ipairs(ns.CHANGELOG or {}) do

@@ -7,7 +7,7 @@ local DOT_TEX = "Interface\\COMMON\\Indicator-Yellow"
 local FLY_TEX = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green"
 local PLAYER_TEX = "Interface\\COMMON\\Indicator-Green"
 
-local overlay, pins, lines = nil, {}, {}
+local overlay, pins, lines, fpPins = nil, {}, {}, {}
 
 -- Le « canevas » de la carte du monde : ce qui défile et zoome
 local function Canvas()
@@ -77,21 +77,67 @@ end
 local function HideAll()
   for _, p in ipairs(pins) do p:Hide(); p.item = nil end
   for _, l in ipairs(lines) do l:Hide() end
+  for _, p in ipairs(fpPins) do p:Hide(); p.item = nil end
+end
+
+-- Couche « vols » : les points de vol de ta faction, en rouge ceux que tu ne connais pas
+local function FlightPin(i)
+  if fpPins[i] then return fpPins[i] end
+  local p = CreateFrame("Button", nil, overlay)
+  p:SetSize(18, 18)
+  p.icon = p:CreateTexture(nil, "ARTWORK"); p.icon:SetAllPoints(); p.icon:SetTexture(FLY_TEX)
+  p:SetScript("OnEnter", function(self)
+    local it = self.item
+    if not it then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine((it.known and "" or "|cffff7f7f") .. "Vol : " .. it.name .. "|r")
+    if it.known then GameTooltip:AddLine("Connu.", 0.5, 1, 0.5)
+    elseif it.unsure then GameTooltip:AddLine("Pas encore vérifié : ouvre la carte d'un maître de vol.", 1, 0.82, 0, true)
+    else GameTooltip:AddLine("Pas encore découvert. Clic : marqueur.", 1, 0.5, 0.5) end
+    GameTooltip:Show()
+  end)
+  p:SetScript("OnLeave", GameTooltip_Hide)
+  p:SetScript("OnClick", function(self)
+    if self.item and not self.item.known and ns.Goto(self.item) then ns.Print("cap sur le point de vol " .. self.item.name .. " !") end
+  end)
+  fpPins[i] = p
+  return p
+end
+
+local function DrawFlights(mapID, w, h, inv)
+  if not (ExploreForeverDB.mapFlights and ns.AllFlights) then return end
+  local n = 0
+  for _, f in ipairs(ns.AllFlights()) do
+    if f.map == mapID then
+      n = n + 1
+      local p = FlightPin(n)
+      p.item = f
+      p:SetScale(inv)
+      p:ClearAllPoints()
+      p:SetPoint("CENTER", overlay, "TOPLEFT", f.x / 100 * w / inv, -f.y / 100 * h / inv)
+      if f.known then p.icon:SetVertexColor(1, 1, 1)
+      elseif f.unsure then p.icon:SetVertexColor(1, 0.82, 0.3)
+      else p.icon:SetVertexColor(1, 0.25, 0.25) end
+      p:Show()
+    end
+  end
 end
 
 function ns.DrawMapPins()
   if not (WorldMapFrame and WorldMapFrame:IsShown()) then return end
   if not Overlay() then return end
   HideAll()
-  if ExploreForeverDB.mapPins == false then return end
+  if ExploreForeverDB.mapPins == false and not ExploreForeverDB.mapFlights then return end
 
   local mapID = WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
-  local route, px, py = ns.RouteForMap(mapID)
-  if not route or #route == 0 then return end
-
   local w, h = overlay:GetWidth(), overlay:GetHeight()
   if not w or w == 0 then return end
   local inv = 1 / CanvasScale()     -- taille constante quel que soit le zoom
+  DrawFlights(mapID, w, h, inv)
+  if ExploreForeverDB.mapPins == false then return end
+
+  local route, px, py = ns.RouteForMap(mapID)
+  if not route or #route == 0 then return end
 
   -- points : le joueur (s'il est sur cette carte), puis le trajet
   local pts = {}

@@ -512,6 +512,29 @@ do
   SlashCmdList.EXPLOREFOREVER("partage"); ns.SelectTab(4)
 end
 
+-- noms de vols réels de Forever, et repli par la zone
+do
+  ExploreForeverDB.fp = nil
+  faction = "Horde"
+  taxi = { "Corniches des flammes, Steppes ardentes" }
+  scripts.OnEvent(nil, "TAXIMAP_OPENED")
+  local flame
+  for _, f in ipairs(ns.AllFlights()) do if f.zone == "Burning Steppes" then flame = f end end
+  check(flame and flame.known and flame.name == "Corniches des flammes", "« Corniches des flammes » reconnu comme connu (nom officiel de Forever)")
+  faction = "Alliance"
+  ExploreForeverDB.fp = nil
+  taxi = { "Un nom que la base ignore, Les Carmines", "Inconnu, Zone fictive" }
+  scripts.OnEvent(nil, "TAXIMAP_OPENED")
+  local lake
+  for _, f in ipairs(ns.AllFlights()) do if f.zone == "Redridge Mountains" then lake = f end end
+  check(lake and lake.known, "repli par la zone : seul vol Alliance des Carmines, reconnu malgré un nom inconnu")
+  local un = ns.UnmatchedFlights()
+  check(#un == 1 and un[1] == "Inconnu, Zone fictive", "vols non reconnus : affichés avec leur nom exact du jeu")
+  ExploreForeverDB.mapFlights = true; ns.DrawMapPins(); ns.SelectTab(3)
+  check(true, "vols sur la carte et onglet Vols affichés sans erreur")
+  ExploreForeverDB.mapFlights = false
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

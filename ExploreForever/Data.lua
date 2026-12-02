@@ -759,94 +759,156 @@ ns.ZONE_INFO = {
 }
 
 ---------------------------------------------------------------- POINTS DE VOL
--- { "Nom anglais", x, y, faction, "mots-clés", "Nom français" } : faction A = Alliance, H = Horde, N = un maître de vol par faction.
--- Les mots-clés sont comparés au nom affiché par le maître de vol (« Colline des Sentinelles, Marche de l'Ouest »).
--- Le nom français affiché est remplacé par celui du jeu dès que l'addon le voit.
--- Les capitales sont placées à l'entrée de la ville, sur la carte de la zone voisine.
+-- Les 67 maîtres de vol de WoW Forever : noms français officiels, factions et coordonnées
+-- d'après metabot.gg (liste Forever). Les capitales sont placées sur la carte de la zone voisine.
+-- { "Clé anglaise", x, y, faction (A / H / N = les deux), "mots-clés", "Nom français" }
+-- Le nom français officiel sert aussi à la reconnaissance ; le nom vu en jeu le remplace à l'affichage.
 ns.FP = {
-  ["Elwynn Forest"] = { { "Stormwind", 32, 50, "A", "stormwind|hurlevent", "Hurlevent" } },
-  ["Dun Morogh"] = { { "Ironforge", 53, 35, "A", "ironforge|forgefer", "Forgefer" } },
-  ["Tirisfal Glades"] = { { "Undercity", 61, 66, "H", "undercity|fossoyeuse", "Fossoyeuse" } },
-  ["Westfall"] = { { "Sentinel Hill", 56, 52, "A", "sentinel|sentinelles", "Colline des Sentinelles" } },
-  ["Loch Modan"] = { { "Thelsamar", 33, 51, "A", "thelsamar", "Thelsamar" } },
-  ["Silverpine Forest"] = { { "The Sepulcher", 45, 42, "H", "sepulcher|sepulcre", "Le Sépulcre" } },
-  ["Redridge Mountains"] = { { "Lakeshire", 30, 59, "A", "lakeshire|comte du lac", "Comté-du-Lac" } },
-  ["Duskwood"] = { { "Darkshire", 77, 44, "A", "darkshire|sombre comte", "Sombre-Comté" } },
-  ["Wetlands"] = { { "Menethil Harbor", 9, 60, "A", "menethil", "Port de Menethil" } },
+  ["Elwynn Forest"] = {
+    { "Stormwind", 23.6, 30.7, "A", "stormwind", "Hurlevent" },
+  },
+  ["Dun Morogh"] = {
+    { "Ironforge", 52.5, 36.7, "A", "ironforge", "Forgefer" },
+    { "Wavestrider Coast", 19, 15.2, "N", "wavestrider", "Côte de Vaguerouage" },
+  },
+  ["Tirisfal Glades"] = {
+    { "Undercity", 61.9, 72.3, "H", "undercity", "Fossoyeuse" },
+  },
+  ["Westfall"] = {
+    { "Sentinel Hill", 56.6, 52.7, "A", "sentinel", "Colline des sentinelles" },
+  },
+  ["Loch Modan"] = {
+    { "Thelsamar", 33.9, 50.8, "A", "thelsamar", "Thelsamar" },
+  },
+  ["Silverpine Forest"] = {
+    { "The Sepulcher", 45.6, 42.4, "H", "sepulcher", "Le Sépulcre" },
+  },
+  ["Redridge Mountains"] = {
+    { "Lakeshire", 25.3, 59, "A", "lakeshire", "Comté-du-Lac" },
+  },
+  ["Duskwood"] = {
+    { "Darkshire", 77.6, 44.4, "A", "darkshire|sombre comte", "Darkshire" },
+  },
+  ["Wetlands"] = {
+    { "Menethil Harbor", 9.5, 59.7, "A", "menethil", "Port de Menethil" },
+  },
   ["Hillsbrad Foothills"] = {
-    { "Southshore", 49, 52, "A", "southshore|austrivage", "Austrivage" },
-    { "Tarren Mill", 60, 19, "H", "tarren", "Moulin-de-Tarren" },
+    { "Southshore", 49.4, 52.1, "A", "southshore", "Austrivage" },
+    { "Tarren Mill", 60.2, 18.8, "H", "tarren", "Moulin-de-Tarren" },
   },
   ["Arathi Highlands"] = {
-    { "Refuge Pointe", 45, 46, "A", "refuge pointe|refuge de l orniere", "Refuge de l'Ornière" },
-    { "Hammerfall", 73, 33, "H", "hammerfall|orgrim", "Trépas-d'Orgrim" },
+    { "Refuge Pointe", 45.8, 46.1, "A", "refuge pointe", "Refuge de l'Ornière" },
+    { "Hammerfall", 73.1, 32.6, "H", "hammerfall", "Trépas-d'Orgrim" },
   },
   ["The Hinterlands"] = {
-    { "Aerie Peak", 11, 46, "A", "aerie|nid de l aigle", "Nid-de-l'Aigle" },
-    { "Revantusk Village", 81, 81, "H", "revantusk|vengebroche", "Village de Vengebroche" },
+    { "Aerie Peak", 11.1, 46.1, "A", "aerie", "Nid-de-l'Aigle" },
+    { "Revantusk Village", 81.7, 81.9, "H", "revantusk|vengebroche", "Village des Revantusk" },
   },
   ["Stranglethorn Vale"] = {
-    { "Booty Bay", 27, 77, "N", "booty bay|baie du butin", "Baie-du-Butin" },
-    { "Grom'gol", 32, 29, "H", "grom gol|gromgol", "Grom'gol" },
+    { "Booty Bay", 27.5, 77.7, "A", "booty bay", "Baie-du-Butin" },
+    { "Booty Bay", 26.8, 77, "H", "booty bay", "Baie-du-Butin" },
+    { "Grom'gol", 32.5, 29.3, "H", "grom gol|gromgol", "Grom'gol" },
   },
-  ["Badlands"] = { { "Kargath", 4, 45, "H", "kargath", "Kargath" } },
-  ["Swamp of Sorrows"] = { { "Stonard", 46, 55, "H", "stonard|pierreche", "Pierrêche" } },
+  ["Badlands"] = {
+    { "Kargath", 4.1, 44.9, "H", "kargath", "Kargath" },
+  },
+  ["Swamp of Sorrows"] = {
+    { "Stonard", 46.1, 54.7, "H", "stonard", "Pierrêche" },
+  },
   ["Riverglades"] = {
-    { "Farholde Keep", 61, 82, "A", "farholde|fort lointain", "Donjon de Fort-Lointain" },
-    { "Rog'mar", 60, 45, "H", "rog mar|rogmar", "Rog'mar" },
+    { "Farholde Keep", 60.6, 81.6, "A", "farholde", "Donjon de Fort-Lointain" },
+    { "Rog'mar", 59.6, 45.1, "H", "rog mar|rogmar", "Rog'mar" },
+    { "Powderfuse Port", 79, 52.3, "N", "powderfuse", "Port de Poudremèche" },
   },
-  ["Searing Gorge"] = { { "Thorium Point", 37, 30, "N", "thorium", "Halte du Thorium" } },
+  ["Searing Gorge"] = {
+    { "Thorium Point", 37.9, 30.4, "A", "thorium", "Halte du Thorium" },
+    { "Thorium Point", 34.8, 30.6, "H", "thorium", "Halte du Thorium" },
+  },
   ["Burning Steppes"] = {
-    { "Morgan's Vigil", 84, 68, "A", "morgan", "Veille de Morgan" },
-    { "Flame Crest", 65, 24, "H", "flame crest|crete de flammes", "Crête des Flammes" },
+    { "Morgan's Vigil", 84.4, 68.3, "A", "morgan", "Veille de Morgan" },
+    { "Flame Crest", 65.6, 24.2, "H", "flame crest", "Corniches des flammes" },
   },
-  ["Blasted Lands"] = { { "Nethergarde Keep", 65, 24, "A", "nethergarde|rempart du neant", "Rempart-du-Néant" } },
-  ["Western Plaguelands"] = { { "Chillwind Camp", 43, 85, "A", "chillwind|vent glacial|noroit", "Camp du Noroît" } },
-  ["Eastern Plaguelands"] = { { "Light's Hope Chapel", 81, 58, "N", "light s hope|espoir de la lumiere", "Chapelle de l'Espoir de Lumière" } },
-
-  ["Durotar"] = { { "Orgrimmar", 45, 10, "H", "orgrimmar", "Orgrimmar" } },
-  ["Mulgore"] = { { "Thunder Bluff", 38, 30, "H", "thunder bluff|pitons du tonnerre", "Les Pitons-du-Tonnerre" } },
-  ["Teldrassil"] = { { "Rut'theran Village", 56, 91, "A", "rut theran", "Village de Rut'theran" } },
-  ["Darkshore"] = { { "Auberdine", 36, 46, "A", "auberdine", "Auberdine" } },
+  ["Blasted Lands"] = {
+    { "Nethergarde Keep", 65.5, 24.4, "A", "nethergarde", "Rempart-du-Néant" },
+  },
+  ["Western Plaguelands"] = {
+    { "Chillwind Camp", 42.9, 85, "A", "chillwind", "Camp du Noroît" },
+  },
+  ["Eastern Plaguelands"] = {
+    { "Light's Hope Chapel", 71.7, 49.6, "A", "light s hope", "Chapelle de l'Espoir de Lumière" },
+    { "Light's Hope Chapel", 70.4, 47.6, "H", "light s hope", "Chapelle de l'Espoir de Lumière" },
+  },
+  ["Durotar"] = {
+    { "Orgrimmar", 46.4, 4, "H", "orgrimmar", "Orgrimmar" },
+  },
+  ["Mulgore"] = {
+    { "Thunder Bluff", 40, 35.4, "H", "thunder bluff|pitons du tonnerre", "Thunder Bluff" },
+  },
+  ["Teldrassil"] = {
+    { "Rut'theran Village", 58.4, 93.9, "A", "rut theran", "Rut'theran" },
+  },
+  ["Darkshore"] = {
+    { "Auberdine", 36.4, 45.6, "A", "auberdine", "Auberdine" },
+  },
   ["The Barrens"] = {
-    { "The Crossroads", 51, 30, "H", "crossroads|croisee", "La Croisée" },
-    { "Ratchet", 63, 37, "N", "ratchet|cabestan", "Cabestan" },
-    { "Camp Taurajo", 44, 59, "H", "taurajo", "Camp Taurajo" },
+    { "The Crossroads", 51.5, 30.4, "H", "crossroads", "La Croisée" },
+    { "Ratchet", 63.1, 37.1, "N", "ratchet|cabestan", "Ratchet" },
+    { "Camp Taurajo", 44.5, 59.1, "H", "taurajo", "Camp Taurajo" },
   },
   ["Ashenvale"] = {
-    { "Astranaar", 34, 48, "A", "astranaar", "Astranaar" },
-    { "Splintertree Post", 73, 62, "H", "splintertree|bois brise", "Poste de Bois-Brisé" },
-    { "Zoram'gar Outpost", 12, 33, "H", "zoram", "Avant-poste de Zoram'gar" },
+    { "Astranaar", 34.5, 48, "A", "astranaar", "Astranaar" },
+    { "Splintertree Post", 73.3, 61.7, "H", "splintertree", "Poste de Bois-brisé" },
+    { "Zoram'gar Outpost", 12.2, 33.8, "H", "zoram", "Avant-poste de Zoram'gar" },
   },
   ["Stonetalon Mountains"] = {
-    { "Stonetalon Peak", 36, 7, "A", "stonetalon peak|pic des serres", "Pic des Serres-Rocheuses" },
-    { "Sun Rock Retreat", 45, 60, "H", "sun rock|roc du soleil|roche soleil", "Retraite de Roche-Soleil" },
+    { "Stonetalon Peak", 36.5, 7.2, "A", "stonetalon peak", "Pic des Serres-Rocheuses" },
+    { "Sun Rock Retreat", 45.2, 59.9, "H", "sun rock", "Retraite de Roche-Soleil" },
   },
-  ["Thousand Needles"] = { { "Freewind Post", 45, 50, "H", "freewind|librevent", "Poste de Librevent" } },
+  ["Thousand Needles"] = {
+    { "Freewind Post", 45, 49.1, "H", "freewind", "Poste de Librevent" },
+  },
   ["Desolace"] = {
-    { "Nijel's Point", 64, 10, "A", "nijel", "Pointe de Nijel" },
-    { "Shadowprey Village", 21, 74, "H", "shadowprey|pillombre", "Village de Pillombre" },
+    { "Nijel's Point", 64.7, 10.4, "A", "nijel", "Combe de Nijel" },
+    { "Shadowprey Village", 21.6, 74, "H", "shadowprey", "Proie-de-l'Ombre" },
   },
   ["Dustwallow Marsh"] = {
-    { "Theramore", 67, 51, "A", "theramore", "Île de Theramore" },
-    { "Brackenwall Village", 35, 31, "H", "brackenwall|fougeres", "Village de Mur-de-Fougères" },
+    { "Theramore", 67.5, 51.2, "A", "theramore", "Theramore" },
+    { "Brackenwall Village", 35.6, 31.8, "H", "brackenwall", "Mur-de-Fougères" },
   },
   ["Feralas"] = {
-    { "Feathermoon Stronghold", 30, 43, "A", "feathermoon|plumelune", "Bastion de Plumelune" },
-    { "Thalanaar", 89, 46, "A", "thalanaar", "Thalanaar" },
-    { "Camp Mojache", 75, 44, "H", "mojache", "Camp Mojache" },
+    { "Feathermoon Stronghold", 30.3, 43.3, "A", "feathermoon|plumelune", "Feathermoon" },
+    { "Thalanaar", 89.5, 45.9, "A", "thalanaar", "Thalanaar" },
+    { "Camp Mojache", 75.4, 44.3, "H", "mojache", "Camp Mojache" },
   },
-  ["Tanaris"] = { { "Gadgetzan", 51, 28, "N", "gadgetzan", "Gadgetzan" } },
+  ["Tanaris"] = {
+    { "Gadgetzan", 51, 29.3, "A", "gadgetzan", "Gadgetzan" },
+    { "Gadgetzan", 51.6, 25.5, "H", "gadgetzan", "Gadgetzan" },
+  },
   ["Azshara"] = {
-    { "Talrendis Point", 12, 77, "A", "talrendis", "Pointe de Talrendis" },
-    { "Valormok", 22, 49, "H", "valormok", "Valormok" },
+    { "Talrendis Point", 11.9, 77.5, "A", "talrendis", "Halte de Talrendis" },
+    { "Valormok", 22, 49.7, "H", "valormok", "Valormok" },
   },
   ["Felwood"] = {
-    { "Talonbranch Glade", 62, 24, "A", "talonbranch|griffebranche", "Clairière de Griffebranche" },
-    { "Bloodvenom Post", 34, 54, "H", "bloodvenom|sang venin", "Poste du Sang-Venin" },
+    { "Talonbranch Glade", 62.5, 24.2, "A", "talonbranch", "Clairière de Griffebranche" },
+    { "Bloodvenom Post", 34.4, 53.9, "H", "bloodvenom", "Poste de la Vénéneuse" },
   },
-  ["Un'Goro Crater"] = { { "Marshal's Refuge", 45, 6, "N", "marshal", "Refuge de Marshal" } },
-  ["Silithus"] = { { "Cenarion Hold", 50, 35, "N", "cenarion hold|fort cenarien", "Fort Cénarien" } },
-  ["Winterspring"] = { { "Everlook", 61, 37, "N", "everlook|long guet", "Long-guet" } },
-  ["Moonglade"] = { { "Nighthaven", 44, 45, "N", "nighthaven|havrenuit|havre nuit", "Havrenuit" } },
+  ["Un'Goro Crater"] = {
+    { "Marshal's Refuge", 45.3, 6, "N", "marshal", "Refuge des Marshal" },
+  },
+  ["Silithus"] = {
+    { "Cenarion Hold", 50.7, 34.6, "A", "cenarion hold", "Fort cénarien" },
+    { "Cenarion Hold", 48.8, 36.7, "H", "cenarion hold", "Fort cénarien" },
+  },
+  ["Winterspring"] = {
+    { "Everlook", 62.3, 36.6, "A", "everlook", "Long-guet" },
+    { "Everlook", 60.5, 36.3, "H", "everlook", "Long-guet" },
+  },
+  ["Moonglade"] = {
+    { "Nighthaven", 44.3, 45.3, "A", "nighthaven", "Havrenuit" },
+    { "Nighthaven", 44.3, 45.7, "H", "nighthaven", "Havrenuit" },
+  },
+  ["Mount Hyjal"] = {
+    { "Summit of Eternity", 68.6, 44.1, "N", "summit of eternity", "Sommet d'Éternité" },
+    { "Tainted Foothills", 55.1, 82.5, "N", "tainted foothills", "Contreforts Souillés" },
+  },
 }

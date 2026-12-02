@@ -1,5 +1,13 @@
 # Notes de version — Explore Forever
 
+## v2.4.0 — Les vrais vols de Forever (2026-12-02)
+
+- Base des points de vol refaite d'après la liste officielle de Forever : 67 maîtres de vol, noms français exacts (Corniches des flammes, Darkshire, Feathermoon…), factions et coordonnées corrigées.
+- Nouveaux vols : Côte de Vaguerouage (Dun Morogh), Sommet d'Éternité et Contreforts Souillés (Mont Hyjal), Port de Poudremèche (Rives Claires).
+- Reconnaissance plus sûre : le nom français officiel compte, et en secours la zone indiquée par le maître de vol, quand ta faction n'a qu'un vol dans cette zone.
+- Onglet Vols : case « Sur la carte » pour afficher les vols de ta faction sur la carte du monde (rouges si inconnus), et section « Vols connus non reconnus » pour repérer un nom qui ne correspond pas.
+- Correctif : l'onglet Données affichait par-dessus l'ancien contenu des Notes, et l'onglet Notes était vide.
+
 ## v2.3.0 — Onglet Données (2026-12-02)
 
 - Nouvel onglet Données : le partage automatique (interrupteur et état), tes relevés (compteurs, export, import) et ce qui vient des autres joueurs (reçu et retenu), avec un bouton pour effacer les données reçues.
