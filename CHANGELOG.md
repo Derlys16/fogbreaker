@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.2 — Et ensuite ? depuis les capitales (2026-12-02)
+
+- Dans une capitale (Orgrimmar, Pitons-du-Tonnerre, Fossoyeuse, Hurlevent, Forgefer, Darnassus), le petit cadre propose maintenant la zone suivante la plus rentable, en partant de la zone qui entoure la ville.
+
 ## v1.0.1 — Correctif de la flèche (2026-12-02)
 
 - Une erreur de la flèche pouvait se répéter des centaines de fois : elle est maintenant arrêtée net, la flèche se masque et le message d'erreur s'affiche une seule fois dans le chat.

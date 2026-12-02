@@ -364,6 +364,7 @@ NextOptionsCore = function(max)
   local here
   if st and st.ach and st.ach.data then here = st.ach.data.name
   elseif st and st.zoneName then local z = ns.FindDataZone(ns.norm(st.zoneName)); here = z and z.name end
+  here = here or (st and ns.CityZone(st.mapID, st.zoneName))     -- dans une capitale : sa zone
   if not here then return {} end
   local filter = FogbreakerDB.azFilter
   local E = Edges(KnownFlightZones(), my, ns.Hearth and ns.Hearth())

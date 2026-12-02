@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.2"] = { title = "What's next? from capitals", notes = {
+    "In a capital city (Orgrimmar, Thunder Bluff, Undercity, Stormwind, Ironforge, Darnassus), the small frame now suggests the most worthwhile next zone, starting from the zone around the city.",
+  } },
   ["1.0.1"] = { title = "Arrow fix", notes = {
     "An arrow error could repeat hundreds of times: it is now stopped right away, the arrow hides itself and the error message is shown once in chat.",
   } },

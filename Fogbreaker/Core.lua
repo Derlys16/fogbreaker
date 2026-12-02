@@ -1019,12 +1019,34 @@ function ns.SetNext(it)
 end
 
 ---------------------------------------------------------------- zone de la base où se trouve le joueur
+-- Les capitales n'ont pas d'exploration : pour les trajets, on part de la zone qui les entoure
+local CITY_ZONE = {
+  [1453] = "Elwynn Forest",    -- Hurlevent
+  [1454] = "Durotar",          -- Orgrimmar
+  [1455] = "Dun Morogh",       -- Forgefer
+  [1456] = "Mulgore",          -- Les Pitons-du-Tonnerre
+  [1457] = "Teldrassil",       -- Darnassus
+  [1458] = "Tirisfal Glades",  -- Fossoyeuse
+}
+local CITY_NAMES = {
+  stormwind = "Elwynn Forest", hurlevent = "Elwynn Forest", orgrimmar = "Durotar", ironforge = "Dun Morogh",
+  forgefer = "Dun Morogh", ["thunder bluff"] = "Mulgore", ["pitons du tonnerre"] = "Mulgore",
+  darnassus = "Teldrassil", undercity = "Tirisfal Glades", fossoyeuse = "Tirisfal Glades",
+}
+function ns.CityZone(mapID, zoneName)
+  if mapID and CITY_ZONE[mapID] then return CITY_ZONE[mapID] end
+  local n = zoneName and norm(zoneName)
+  if not n then return nil end
+  for k, z in pairs(CITY_NAMES) do if n:find(k, 1, true) then return z end end
+  return nil
+end
+
 function ns.CurrentDataZone()
   local mapID, zoneName = PlayerZone()
   local a = mapID and mapToAch[mapID]
   if a and a.data then return a.data.name end
   local z = zoneName and FindDataZone(norm(zoneName))
-  return z and z.name
+  return (z and z.name) or ns.CityZone(mapID, zoneName)
 end
 
 ---------------------------------------------------------------- trajets réels entre deux découvertes

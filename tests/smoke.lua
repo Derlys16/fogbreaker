@@ -931,6 +931,19 @@ do
   check(SLASH_FOGBREAKER1 == "/fog" and SLASH_FOGBREAKER2 == "/fogbreaker", "/fog et /fogbreaker")
 end
 
+-- capitale : pas d'exploration, mais « Et ensuite ? » part de la zone autour
+do
+  maps[1456] = "Thunder Bluff"
+  playerMap = 1456
+  ns.Invalidate(); ns.Update(false)
+  check(not ns.state.ach, "Pitons-du-Tonnerre : pas de haut fait d'exploration")
+  check(ns.CurrentDataZone() == "Mulgore" and ns.CityZone(nil, "Les Pitons-du-Tonnerre") == "Mulgore", "capitale rattachée à Mulgore")
+  local opts = ns.NextOptions(3)
+  check(#opts > 0, string.format("« Et ensuite ? » depuis la capitale : %d option(s)", #opts))
+  ns.RefreshAll()
+  maps[1456] = nil
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")
