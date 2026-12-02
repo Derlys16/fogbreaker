@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.13"] = { title = "Departures in capital cities", notes = {
+    "In a capital city (Orgrimmar, Thunder Bluff, Undercity, Stormwind, Ironforge), the waypoint, arrow and line aim at the city's real flight master. They used to take the surrounding zone's coordinates and land in the wrong place.",
+    "More generally, a departure (dock, tower, pass) is converted onto the map you're on.",
+    "The tooltip of a flight, boat or zeppelin departure no longer says \"Estimated exit\".",
+  } },
   ["1.0.12"] = { title = "Known flights: the real fix", notes = {
     "On WoW Forever, the flight master's map also shows flights you haven't discovered yet. The addon read them as known (Bloodvenom Post, Everlook…). It now relies on the state the game gives each flight (undiscovered = ignored). Thanks for the diagnostic!",
     "Your known flights reset one last time: open a flight master's map to sync them again.",

@@ -248,17 +248,16 @@ function ns.NextItems()
   if not ns.NextOptions then return out end
   local st = ns.state
   for i, o in ipairs(ns.NextOptions(3)) do
-    local d = o.first and o.first.depart
-    if o.first and o.first.kind == "walk" and ns.WalkDepart then
-      d = ns.WalkDepart(o.first.from, o.first.to, st and st.mapID)
-      if d then d.name = (d.learned and T("au passage vers ") or T("vers la sortie vers ")) .. ZoneNameOf(o.first.to) end
+    local d = ns.DepartOnMap and ns.DepartOnMap(o.first, st and st.mapID)
+    if d and o.first.kind == "walk" then
+      d.name = (d.learned and T("au passage vers ") or T("vers la sortie vers ")) .. ZoneNameOf(o.first.to)
     end
     out[#out + 1] = {
       nextOpt = true, best = (i == 1), name = o.row.name, zone = o.zone,
       step = ns.FirstStepText(o.first, ZoneNameOf), hops = ns.HopsText(o.hops, ZoneNameOf), nhops = #o.hops,
       cost = math.max(1, math.floor(o.cost + 0.5)), tag = o.row.tag, focus = o.focus, left = o.row.total - o.row.done,
-      departName = d and d.name, x = d and d.x, y = d and d.y, map = st and st.mapID,
-      learned = d and d.learned, via = o.first and ns.PassVia and ns.PassVia(o.first.from, o.first.to),
+      departName = d and d.name, x = d and d.x, y = d and d.y, map = d and d.map or (st and st.mapID),
+      learned = d and d.learned, kind = o.first and o.first.kind, via = o.first and ns.PassVia and ns.PassVia(o.first.from, o.first.to),
     }
   end
   return out

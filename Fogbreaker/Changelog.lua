@@ -4,6 +4,14 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.13", date = "2026-12-02", title = "Départs dans les capitales",
+    notes = {
+      "Dans une capitale (Orgrimmar, Pitons-du-Tonnerre, Fossoyeuse, Hurlevent, Forgefer), le marqueur, la flèche et le trait visent le vrai maître de vol de la ville. Avant, ils utilisaient les coordonnées de la zone autour et tombaient au mauvais endroit.",
+      "Plus généralement, un départ (quai, tour, passage) est converti sur la carte où tu te trouves.",
+      "L'infobulle d'un départ en vol, en bateau ou en zeppelin n'affiche plus « Sortie estimée ».",
+    },
+  },
+  {
     v = "1.0.12", date = "2026-12-02", title = "Vols connus : la vraie correction",
     notes = {
       "Sur WoW Forever, la carte du maître de vol affiche aussi les vols que tu n'as pas encore découverts. L'addon les lisait comme connus (Poste de la Vénéneuse, Long-guet…). Il se fie maintenant à l'état que le jeu donne à chaque vol (non découvert = ignoré). Merci pour le diagnostic !",

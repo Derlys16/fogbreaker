@@ -126,7 +126,7 @@ end
 function ns.FlightDepart(zone, my)
   for _, f in ipairs((ns.FP or {})[zone] or {}) do
     if (f[4] == my or f[4] == "N") and ns.FPKnown(f) then
-      return { x = f[2], y = f[3], name = T("au maître de vol de ") .. ns.FPName(f) }
+      return { x = f[2], y = f[3], fp = f[1], name = T("au maître de vol de ") .. ns.FPName(f) }
     end
   end
 end
@@ -452,6 +452,45 @@ local function MapOfZone(zone)
   for _, a in ipairs(ns.achs or {}) do
     if a.data and a.data.name == zone and a.mapID then return a.mapID end
   end
+end
+
+-- Le point de départ d'une étape, exprimé sur la carte où tu te trouves. Les départs de la base
+-- (maîtres de vol, quais, passages) sont en coordonnées de leur zone : dans une capitale (carte à
+-- part, comme Orgrimmar), il faut les convertir, sinon le marqueur tombe n'importe où.
+local function ConvertPos(fromMap, x, y, toMap)
+  if fromMap == toMap then return x, y end
+  if not (C_Map.GetWorldPosFromMapPos and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return nil end
+  local ok, cont, wp = pcall(C_Map.GetWorldPosFromMapPos, fromMap, CreateVector2D(x / 100, y / 100))
+  if not (ok and wp) then return nil end
+  local ok2, _, pos = pcall(C_Map.GetMapPosFromWorldPos, cont, wp, toMap)
+  if not (ok2 and pos) then return nil end
+  local px, py = pos:GetXY()
+  if not px then return nil end
+  return px * 100, py * 100
+end
+
+-- Maîtres de vol des capitales, en coordonnées de la carte de la ville (guides Classic)
+local CITY_FP = {
+  ["Orgrimmar"] = { 1454, 45.2, 63.8 }, ["Thunder Bluff"] = { 1456, 47.0, 49.8 },
+  ["Undercity"] = { 1458, 63.2, 48.6 }, ["Stormwind"] = { 1453, 66.3, 62.1 }, ["Ironforge"] = { 1455, 55.5, 47.7 },
+}
+
+function ns.DepartOnMap(hop, curMap)
+  if not hop then return nil end
+  local cf = hop.depart and hop.depart.fp and CITY_FP[hop.depart.fp]
+  if cf and cf[1] == curMap then
+    return { x = cf[2], y = cf[3], map = curMap, name = hop.depart.name, kind = hop.kind }
+  end
+  local zoneMap = MapOfZone(hop.from)
+  local d = hop.depart
+  if hop.kind == "walk" then d = ns.WalkDepart(hop.from, hop.to, zoneMap or curMap) end
+  if not (d and d.x) then return nil end
+  local src = d.map or zoneMap or curMap
+  local out = { name = d.name, learned = d.learned, kind = hop.kind, map = curMap }
+  local x, y = ConvertPos(src, d.x, d.y, curMap)
+  if x then out.x, out.y = math.floor(x * 10 + 0.5) / 10, math.floor(y * 10 + 0.5) / 10
+  else out.x, out.y, out.map = d.x, d.y, src end      -- conversion impossible : on garde sa carte
+  return out
 end
 
 function ns.WalkDepart(fromZone, toZone, fromMap)

@@ -1062,6 +1062,13 @@ do
   C_Map.GetMapInfo = oldInfo; C_TaxiMap = nil; faction = oldFaction; taxi = {}; maps[1440] = hadMap
 end
 
+-- dans une capitale : le départ en vol vise le vrai maître de vol, sur la carte de la ville
+do
+  local d = ns.DepartOnMap({ kind = "fly", from = "Durotar", to = "Felwood",
+    depart = { x = 46.4, y = 4, fp = "Orgrimmar", name = "au maître de vol de Orgrimmar" } }, 1454)
+  check(d and d.map == 1454 and d.x == 45.2 and d.y == 63.8, "Orgrimmar : départ au maître de vol de la ville (45.2, 63.8)")
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

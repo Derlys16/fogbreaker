@@ -69,13 +69,12 @@ function ns.GoalTarget()
   local hop, hops = ns.FirstHopTo(goal.zone)
   if not hop then return nil end
   local mapID = ns.PlayerZone and ns.PlayerZone()
-  local d = hop.depart
-  if hop.kind == "walk" and ns.WalkDepart then d = ns.WalkDepart(hop.from, hop.to, mapID) end
+  local d = ns.DepartOnMap and ns.DepartOnMap(hop, mapID)
   if not (d and d.x) then return nil end
-  goalCache.it = { nextOpt = true, goal = true, x = d.x, y = d.y, map = mapID, key = "goal:" .. goal.zone,
+  goalCache.it = { nextOpt = true, goal = true, x = d.x, y = d.y, map = d.map or mapID, key = "goal:" .. goal.zone, kind = hop.kind,
     name = goal.name or goal.zone, hops = hops, learned = d.learned,
-    departName = (d.learned and T("au passage vers ") or T("vers la sortie vers "))
-      .. (ns.ZoneDisplayName and ns.ZoneDisplayName(hop.to) or hop.to),
+    departName = hop.kind == "walk" and ((d.learned and T("au passage vers ") or T("vers la sortie vers "))
+      .. (ns.ZoneDisplayName and ns.ZoneDisplayName(hop.to) or hop.to)) or d.name,
     via = ns.PassVia and ns.PassVia(hop.from, hop.to) }
   return goalCache.it
 end
