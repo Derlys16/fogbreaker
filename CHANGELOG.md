@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.4 — Passage Désolace - Serres-Rocheuses (2026-12-02)
+
+- Le marqueur « À pied vers les Serres-Rocheuses » vise maintenant le vrai passage : le col de la combe de Nijel au nord de Désolace, qui débouche au sud-ouest du Val calciné. Il visait avant un point au hasard dans les montagnes.
+
 ## v1.0.3 — Passage par Shen'dralas (2026-12-02)
 
 - Le nouveau passage de Forever est pris en compte : Shen'dralas relie Mulgore (par le plateau de Guette-ciel) et Désolace (par la vallée des Os). Les itinéraires et « Et ensuite ? » peuvent maintenant passer à pied de Mulgore à Désolace par là.

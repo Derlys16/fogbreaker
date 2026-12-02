@@ -951,6 +951,12 @@ do
   check(adj["Mulgore>Shen'dralas"] and adj["Desolace>Shen'dralas"], "passage Mulgore - Shen'dralas - Désolace connu")
 end
 
+-- passage Désolace > Serres-Rocheuses connu d'avance
+do
+  local w = ns.WalkDepart and ns.WalkDepart("Desolace", "Stonetalon Mountains")
+  check(w and w.x == 55 and w.y == 4, "sortie de Désolace vers les Serres-Rocheuses : col de la combe de Nijel")
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

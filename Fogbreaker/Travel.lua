@@ -69,6 +69,10 @@ local SEED_PASSES = {
   ["The Barrens>Durotar"] = { m = 1413, x = 72, y = 45 },
   ["The Barrens>Mulgore"] = { m = 1413, x = 38, y = 35 },
   ["The Barrens>Stonetalon Mountains"] = { m = 1413, x = 35, y = 28 },
+  -- Désolace <> Serres-Rocheuses : la piste au sud-ouest du Val calciné, col de la combe de Nijel
+  -- (relevé sur la carte, à affiner par les passages réels)
+  ["Desolace>Stonetalon Mountains"] = { m = 1443, x = 55, y = 4 },
+  ["Stonetalon Mountains>Desolace"] = { m = 1442, x = 28, y = 86 },
 }
 
 local SEED_SHORTCUTS = {

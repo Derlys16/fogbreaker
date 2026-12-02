@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.4"] = { title = "Desolace - Stonetalon pass", notes = {
+    "The \"On foot to Stonetalon Mountains\" waypoint now aims at the real pass: Nijel's Point pass north of Desolace, which comes out southwest of the Charred Vale. It used to aim at a random spot in the mountains.",
+  } },
   ["1.0.3"] = { title = "Path through Shen'dralas", notes = {
     "Forever's new path is now known: Shen'dralas links Mulgore (through Skywatch Plateau) and Desolace (through the Valley of Bones). Routes and \"What's next?\" can now go on foot from Mulgore to Desolace that way.",
     "The assumed link between Feralas and Shen'dralas is removed: no source confirms it.",
