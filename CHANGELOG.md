@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.17 — Vol d'abord vers un départ lointain (2026-12-02)
+
+- Quand le départ vers la zone suivante est loin dans ta zone (le quai de Baie-du-Butin depuis Grom'gol, par exemple), l'addon regarde si un vol interne t'y mène plus vite. Si oui, la flèche et le marqueur visent d'abord le maître de vol, et la carte montre le vol en bleu puis le reste du trajet. Fini le trait droit à travers la mer.
+
 ## v1.0.16 — Vols : un continent n'efface plus l'autre (2026-12-02)
 
 - Ouvrir un maître de vol des Royaumes de l'Est faisait oublier les vols non découverts de Kalimdor, qui redevenaient « connus » (35/36). L'état de chaque vol est maintenant gardé continent par continent, et lu sur les deux continents à chaque visite.

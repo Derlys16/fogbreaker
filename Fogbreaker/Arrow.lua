@@ -71,6 +71,21 @@ function ns.GoalTarget()
   local mapID = ns.PlayerZone and ns.PlayerZone()
   local d = ns.DepartOnMap and ns.DepartOnMap(hop, mapID)
   if not (d and d.x) then return nil end
+  -- départ loin dans la zone (quai de Baie-du-Butin depuis Grom'gol…) : un vol dans la zone peut
+  -- y mener plus vite. La flèche vise alors d'abord le maître de vol.
+  local viaHop
+  if hop.kind ~= "fly" and ns.FlyShortcut and ns.PlayerXY then
+    local px, py = ns.PlayerXY(d.map or mapID)
+    if px then
+      viaHop = ns.FlyShortcut({ route = { { x = d.x, y = d.y, name = goal.name } }, mapID = d.map or mapID }, here, px, py)
+    end
+  end
+  if viaHop then
+    goalCache.it = { nextOpt = true, goal = true, x = viaHop.x, y = viaHop.y, map = d.map or mapID, key = "goal:" .. goal.zone,
+      kind = "fly", name = goal.name or goal.zone, hops = hops, viaHop = viaHop, final = { x = d.x, y = d.y },
+      departName = viaHop.name .. " (" .. T("maître de vol de ") .. viaHop.depName .. ")" }
+    return goalCache.it
+  end
   goalCache.it = { nextOpt = true, goal = true, x = d.x, y = d.y, map = d.map or mapID, key = "goal:" .. goal.zone, kind = hop.kind,
     name = goal.name or goal.zone, hops = hops, learned = d.learned,
     departName = hop.kind == "walk" and ((d.learned and T("au passage vers ") or T("vers la sortie vers "))

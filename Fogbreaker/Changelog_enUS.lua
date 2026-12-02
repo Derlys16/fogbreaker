@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.17"] = { title = "Fly first to a far departure", notes = {
+    "When the departure toward the next zone is far away in your zone (the Booty Bay dock from Grom'gol, for example), the addon checks whether an in-zone flight gets you there faster. If so, the arrow and waypoint aim at the flight master first, and the map shows the flight in blue, then the rest of the way. No more straight line across the sea.",
+  } },
   ["1.0.16"] = { title = "Flights: one continent no longer erases the other", notes = {
     "Opening an Eastern Kingdoms flight master made the addon forget Kalimdor's undiscovered flights, which showed as \"known\" again (35/36). Each flight's state is now kept per continent, and read on both continents at every visit.",
   } },

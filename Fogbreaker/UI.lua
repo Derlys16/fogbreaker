@@ -276,7 +276,10 @@ function ns.ItemClick(it, button)
     if button == "RightButton" then return end
     -- la zone choisie devient la destination : la flèche guide zone après zone jusqu'à elle
     ns.travelGoal = it.zone and { zone = it.zone, name = it.name } or nil
-    if it.x and it.map and ns.Goto(it) then
+    local g = ns.GoalTarget and ns.GoalTarget()
+    if g and g.viaHop and ns.Goto(g) then
+      Sound("MAP_PING"); ns.Print(T("marqueur posé ") .. g.departName .. ".")
+    elseif it.x and it.map and ns.Goto(it) then
       Sound("MAP_PING"); ns.Print(T("marqueur posé ") .. it.departName .. ".")
     else
       ns.Print(it.step .. T(" : pas de position connue pour ce départ."))

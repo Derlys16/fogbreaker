@@ -211,6 +211,14 @@ function ns.DrawMapPins()
     route = { { x = target.x, y = target.y, map = mapID, index = "»", key = target.key or "next",
       name = target.name, departName = target.departName, learned = target.learned, via = target.via, kind = target.kind,
       nextOpt = true, depart = true } }
+    if target.viaHop and target.final then
+      -- vol dans la zone d'abord : joueur > maître de vol (vert), vol (bleu), puis le départ (or)
+      local h = target.viaHop
+      route = { { hop = true, x = h.x, y = h.y, toX = h.toX, toY = h.toY, map = mapID, name = h.name,
+          depName = h.depName, target = target.name, key = "goalhop" },
+        { x = target.final.x, y = target.final.y, map = mapID, index = "»", key = target.key or "next",
+          name = target.name, departName = target.departName, nextOpt = true, depart = true, kind = target.kind } }
+    end
   end
   if not route or #route == 0 then return end
 

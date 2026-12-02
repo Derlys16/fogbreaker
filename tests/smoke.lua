@@ -1080,6 +1080,23 @@ do
   check(d and d.map == 1454 and d.x == 45.2 and d.y == 63.8, "Orgrimmar : départ au maître de vol de la ville (45.2, 63.8)")
 end
 
+-- départ loin dans la zone : vol d'abord (Grom'gol > Baie-du-Butin, puis le quai)
+do
+  local oldF = ns.FlyShortcut
+  ns.FlyShortcut = function(st, zone, px, py)
+    return { hop = true, name = "Vol vers Baie-du-Butin", depName = "Grom'gol", arrName = "Baie-du-Butin", x = 32.5, y = 29.3, toX = 27.5, toY = 77.8 }
+  end
+  playerMap = 1; ppx, ppy = 0.40, 0.40
+  ns.travelGoal = { zone = "Badlands", name = "Terres ingrates" }
+  local oldWD = ns.WalkDepart
+  ns.WalkDepart = function(a, b, m) return { x = 90, y = 50, map = m, name = "vers la sortie" } end
+  clock = clock + 5
+  local g = ns.GoalTarget()
+  check(g and g.viaHop and g.x == 32.5 and g.final and g.final.x, "départ lointain : la flèche vise d'abord le maître de vol, puis le départ")
+  ns.DrawMapPins()
+  ns.FlyShortcut, ns.WalkDepart, ns.travelGoal = oldF, oldWD, nil
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

@@ -433,3 +433,4 @@ X["carte du maître de vol : %d point(s)."] = "mapa del maestro de vuelo: %d pun
 X["Départ vers "] = "Salida hacia "
 X["Passage relevé en jeu."] = "Paso registrado en el juego."
 X["Sortie estimée : la direction de la zone, pas un passage relevé. Il sera appris quand quelqu'un le franchira."] = "Salida estimada: la dirección de la zona, no un paso registrado. Se aprenderá cuando alguien lo cruce."
+X["maître de vol de "] = "maestro de vuelo de "
