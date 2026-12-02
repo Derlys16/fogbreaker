@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.14"] = { title = "Known flights, continued", notes = {
+    "A flight the game marks as undiscovered is never counted as known anymore, whatever the source (flight master map, world map, recognized name).",
+    "The flight master's map is read again half a second after it opens: flight path states can arrive a moment later.",
+    "/fog diag flights also shows how many flights the game reports as undiscovered.",
+  } },
   ["1.0.13"] = { title = "Departures in capital cities", notes = {
     "In a capital city (Orgrimmar, Thunder Bluff, Undercity, Stormwind, Ironforge), the waypoint, arrow and line aim at the city's real flight master. They used to take the surrounding zone's coordinates and land in the wrong place.",
     "More generally, a departure (dock, tower, pass) is converted onto the map you're on.",

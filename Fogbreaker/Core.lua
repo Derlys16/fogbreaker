@@ -620,6 +620,12 @@ local function ScanTaxi()
   -- Sur WoW Forever, la carte du maître de vol montre aussi les vols NON découverts. Le jeu les
   -- distingue par leur état (C_TaxiMap.GetAllTaxiNodes : state 2 = non découvert).
   local undiscovered = ns.UndiscoveredTaxiNames()
+  -- retenu pour la suite : la carte du monde ne doit pas les rendre « connus » non plus
+  fp.undiscovered = {}
+  for name in pairs(undiscovered) do
+    fp.undiscovered[norm(name)] = true
+    fp.known[norm(name)] = nil
+  end
   for i = 1, n do
     local name = TaxiNodeName(i)
     local kind = TaxiNodeGetType and TaxiNodeGetType(i)
@@ -639,6 +645,9 @@ function ns.DumpTaxi()
   local n = NumTaxiNodes and NumTaxiNodes() or 0
   if n == 0 then Print(T("ouvre d'abord la carte d'un maître de vol, puis retape /fog diag vols.")) return end
   Print(string.format(T("carte du maître de vol : %d point(s)."), n))
+  local und, nu = ns.UndiscoveredTaxiNames(), 0
+  for _ in pairs(und) do nu = nu + 1 end
+  print(string.format("  continent %s · non découverts selon le jeu : %d", tostring(ContinentMap()), nu))
   for i = 1, n do
     local name = TaxiNodeName and TaxiNodeName(i) or "?"
     local kind = TaxiNodeGetType and TaxiNodeGetType(i) or "?"
@@ -683,7 +692,7 @@ local function SyncFromMap(mapID)
     return false
   end
   for _, node in ipairs(nodes) do
-    local known = Discovered(node)
+    local known = Discovered(node) and not (fp.undiscovered and node.name and fp.undiscovered[norm(node.name)])
     if node.name and node.name ~= "" then
       LearnName(node.name)
       if known then fp.known[norm(node.name)] = true end
@@ -730,6 +739,9 @@ end
 
 local function FPKnown(f)
   local fp = CharFP()
+  if fp.undiscovered then
+    for name in pairs(fp.undiscovered) do if NameIsFlight(name, f) then return false end end
+  end
   if fp.knownKeys and fp.knownKeys[f[1]] then return true end
   for name in pairs(fp.known) do
     if NameIsFlight(name, f) then return true end
@@ -1855,6 +1867,8 @@ ev:SetScript("OnEvent", function(_, event, arg1, ...)
     ns.SaveChar()
   elseif event == "TAXIMAP_OPENED" then
     ScanTaxi()
+    -- l'état des points (découvert ou non) peut arriver un instant après l'ouverture : on relit
+    if C_Timer and C_Timer.After then C_Timer.After(0.5, function() ScanTaxi(); ns.Invalidate(); Soon() end) end
     Soon()
   elseif event == "ACHIEVEMENT_EARNED" then
     for _, a in ipairs(achs) do

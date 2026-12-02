@@ -4,6 +4,14 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.14", date = "2026-12-02", title = "Vols connus, suite",
+    notes = {
+      "Un vol que le jeu marque « non découvert » n'est plus jamais compté comme connu, quelle que soit la source (carte du maître de vol, carte du monde, nom reconnu).",
+      "La carte du maître de vol est relue une demi-seconde après son ouverture : l'état des points de vol peut arriver un instant plus tard.",
+      "/fog diag vols indique aussi combien de vols le jeu déclare non découverts.",
+    },
+  },
+  {
     v = "1.0.13", date = "2026-12-02", title = "Départs dans les capitales",
     notes = {
       "Dans une capitale (Orgrimmar, Pitons-du-Tonnerre, Fossoyeuse, Hurlevent, Forgefer), le marqueur, la flèche et le trait visent le vrai maître de vol de la ville. Avant, ils utilisaient les coordonnées de la zone autour et tombaient au mauvais endroit.",
