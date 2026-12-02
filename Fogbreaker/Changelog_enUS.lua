@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.30"] = { title = "The compact frame as a journal", notes = {
+    "The compact frame gets the travel journal style: aged page, engraved title underlined with a gold flourish, numbered steps in seals, zone and flight icons.",
+    "Alts: your records (positions, passes, terrain, paths) serve all your characters, but a shortcut learned aboard a transport is no longer suggested to a character of the other faction. Progress stays per character.",
+    "The \"native marker\" text under the title is gone: only \"TomTom\" is shown, when markers go through that addon.",
+  } },
   ["1.0.29"] = { title = "Journal touch-ups", notes = {
     "Fix: some lines of the Zone tab used the title font. Only section titles are engraved now.",
     "Fix: choosing another destination immediately updates the compact frame and the arrow.",

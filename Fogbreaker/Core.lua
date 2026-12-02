@@ -1342,6 +1342,9 @@ function ns.CheckShortcut(zone)
   local s = db.shortcuts[key] or { sum = 0, n = 0 }
   s.sum, s.n = s.sum + minutes, s.n + 1
   s.m, s.x, s.y = depart.m, math.floor(depart.x + 0.5), math.floor(depart.y + 0.5)
+  -- un raccourci appris à bord (zeppelin, bateau) peut être réservé à une faction : on la note,
+  -- pour ne pas le proposer à un reroll de l'autre camp
+  s.f = ns.MyFaction and ns.MyFaction() or s.f
   db.shortcuts[key] = s
   ns.Invalidate()
   history = {}

@@ -976,7 +976,12 @@ local function Take(pool, maker, height)
   return r
 end
 
-local function Head(text) local h = Take(headPool, NewHeadRow, HEAD_H); h.text:SetText(text); return h end
+local function Head(text)
+  local h = Take(headPool, NewHeadRow, HEAD_H)
+  h.text:SetFontObject("GameFontNormal"); JournalTitle(h.text, 14)   -- une ligne réutilisée peut avoir changé de police
+  h.text:SetText(text)
+  return h
+end
 
 local TAGS = {
   level = { GREEN, L("À ton niveau") },
@@ -1053,7 +1058,7 @@ local function ShowChars()
   if rem > 0 then
     Head(string.format(T("%sLe plus proche d'un point :|r %s%s|r"), GOLD, ClassColor(best.class), best.name))
     local h = Head(GREY .. string.format(T("encore %d zone(s) en %s"), rem, cont) .. "|r")
-    h.text:SetFontObject("GameFontHighlightSmall")
+    PlainFont(h.text, GameFontHighlightSmall)
   else
     Head(GREEN .. T("Un continent est déjà terminé sur ") .. best.name .. " !|r")
   end
@@ -1556,7 +1561,8 @@ end
 Refresh = function()
   UpdatePauseButtons()
   if not main:IsShown() then return end
-  headSub:SetText(GREY .. "v" .. ns.VERSION .. (ns.HasTomTom() and "  ·  TomTom" or T("  ·  repère natif")) .. "|r")
+  -- la version ; « TomTom » seulement si les marqueurs passent par cet addon (sinon, repère du jeu)
+  headSub:SetText(GREY .. "v" .. ns.VERSION .. (ns.HasTomTom() and "  ·  TomTom" or "") .. "|r")
   if currentTab == 1 then RefreshZone()
   elseif currentTab == 2 then RefreshAzeroth()
   elseif currentTab == 3 then ns.RefreshFlights()
@@ -1577,11 +1583,20 @@ mini:SetClampedToScreen(true)
 mini:Hide()
 if mini.SetBackdrop then
   mini:SetBackdrop({
-    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
     edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 },
   })
-  mini:SetBackdropColor(0, 0, 0, 0.75)
+  if mini.SetBackdropBorderColor then mini:SetBackdropBorderColor(0.72, 0.55, 0.3, 1) end
+end
+-- même carnet que la fenêtre principale : page vieillie, ornements aux angles
+local mPage = mini:CreateTexture(nil, "BACKGROUND")
+mPage:SetPoint("TOPLEFT", 3, -3); mPage:SetPoint("BOTTOMRIGHT", -3, 3)
+mPage:SetTexture(J .. "page"); mPage:SetTexCoord(0.15, 0.85, 0.1, 0.9); mPage:SetAlpha(0.96)
+for _, c in ipairs({ { "TOPLEFT", 0, 1, 0, 1, 3, -3 }, { "TOPRIGHT", 1, 0, 0, 1, -3, -3 },
+                     { "BOTTOMLEFT", 0, 1, 1, 0, 3, 3 }, { "BOTTOMRIGHT", 1, 0, 1, 0, -3, 3 } }) do
+  local t = mini:CreateTexture(nil, "BORDER")
+  t:SetSize(20, 20); t:SetPoint(c[1], c[6], c[7])
+  t:SetTexture(J .. "corner"); t:SetTexCoord(c[2], c[3], c[4], c[5]); t:SetAlpha(0.8)
 end
 mini:SetScript("OnDragStart", mini.StartMoving)
 mini:SetScript("OnDragStop", function(self)
@@ -1598,21 +1613,32 @@ local mPause = PauseButton(mini)
 mPause:SetPoint("RIGHT", mExpand, "LEFT", -2, 0)
 
 local mTitle = mini:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-mTitle:SetPoint("TOPLEFT", 10, -8); mTitle:SetPoint("RIGHT", mPause, "LEFT", -4, 0)
+mTitle:SetPoint("TOPLEFT", 10, -7); mTitle:SetPoint("RIGHT", mPause, "LEFT", -4, 0)
 mTitle:SetJustifyH("LEFT"); mTitle:SetWordWrap(false)
+JournalTitle(mTitle, 14)
+local mDiv = Divider(mini)
+mDiv:SetHeight(6); mDiv:SetPoint("TOPLEFT", 14, -24); mDiv:SetPoint("TOPRIGHT", -14, -24)
+local MINI_TOP = 16   -- les lignes commencent sous le titre et son filet
 
 local mLines = {}
 local function MiniLine(i)
   if mLines[i] then return mLines[i] end
   local b = CreateFrame("Button", nil, mini)
   b:SetHeight(LINE_H)
-  b:SetPoint("TOPLEFT", 10, -10 - i * LINE_H); b:SetPoint("RIGHT", -8, 0)
+  b:SetPoint("TOPLEFT", 10, -MINI_TOP - i * LINE_H); b:SetPoint("RIGHT", -8, 0)
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
   b.left = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.left:SetPoint("LEFT"); b.left:SetPoint("RIGHT", -58, 0); b.left:SetJustifyH("LEFT"); b.left:SetWordWrap(false)
   b.right = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.right:SetPoint("RIGHT"); b.right:SetWidth(56); b.right:SetJustifyH("RIGHT")
+  -- pastille numérotée (étapes) ou icône (zone, vol) devant le texte
+  b.seal = b:CreateTexture(nil, "ARTWORK"); b.seal:SetSize(15, 15); b.seal:SetPoint("LEFT", -1, 0)
+  b.seal:SetTexture(J .. "seal")
+  b.num = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  b.num:SetPoint("CENTER", b.seal, "CENTER", 0, 0)
+  if b.num.SetFont then local f = GameFontNormalSmall and GameFontNormalSmall.GetFont and GameFontNormalSmall:GetFont(); if f then b.num:SetFont(f, 9) end end
+  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(13, 13); b.icon:SetPoint("LEFT", 0, 0)
   b:SetScript("OnClick", function(self, button) ns.ItemClick(self.item, button) end)
   b:SetScript("OnEnter", function(self) ns.ItemTooltip(self, self.item) end)
   b:SetScript("OnLeave", GameTooltip_Hide)
@@ -1620,8 +1646,25 @@ local function MiniLine(i)
   return b
 end
 
-local function MiniMessage(n, text)
+-- Forme d'une ligne : nil (texte), "seal" (numéro d'étape), "icon", "head" (titre gravé)
+local function MiniStyle(l, mode, value)
+  l.seal:Hide(); l.num:Hide(); l.icon:Hide()
+  l.left:ClearAllPoints()
+  l.left:SetPoint("LEFT", (mode == "seal" or mode == "icon") and 18 or 0, 0); l.left:SetPoint("RIGHT", -58, 0)
+  if mode == "head" then
+    l.left:SetFontObject("GameFontNormal"); JournalTitle(l.left, 12)
+  else
+    PlainFont(l.left, GameFontHighlightSmall)
+  end
+  if mode == "seal" then l.seal:Show(); l.num:SetText(value); l.num:Show()
+  elseif mode == "icon" then
+    l.icon:SetTexture(value); l.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92); l.icon:Show()
+  end
+end
+
+local function MiniMessage(n, text, mode)
   local l = MiniLine(n); l.item = nil; l:Show()
+  MiniStyle(l, mode)
   l.left:SetText(text); l.right:SetText("")
 end
 
@@ -1634,25 +1677,29 @@ local function RefreshMini()
   local function MiniNext()
     local opts = ns.NextItems()
     if #opts == 0 then return end
-    n = n + 1; MiniMessage(n, GOLD .. T("Et ensuite ?|r"))
+    n = n + 1; MiniMessage(n, T("Et ensuite ?"), "head")
     for _, it in ipairs(opts) do
       n = n + 1
       local l = MiniLine(n); l.item = it; l:Show()
-      l.left:SetText((it.best and (GOLD .. "» " .. it.name .. "|r") or ("  " .. it.name)))
+      MiniStyle(l, "icon", it.icon or MAP_ICON)
+      l.icon:SetDesaturated(not (it.best or IsGoal(it)))
+      l.left:SetText(((it.best or IsGoal(it)) and GOLD or "") .. it.name .. "|r")
       l.right:SetText(GREY .. "~" .. it.cost .. T(" min|r"))
       n = n + 1
       local l2 = MiniLine(n); l2.item = it; l2:Show()
+      MiniStyle(l2, "icon")   -- aligné sous le nom
+      l2.icon:Hide()
       -- plusieurs zones à traverser : toutes les étapes (à pied > Orneval > Gangrebois)
-      l2.left:SetText(GREY .. "   " .. ((it.nhops or 0) > 1 and it.hops or it.step) .. "|r"); l2.right:SetText("")
+      l2.left:SetText(GREY .. ((it.nhops or 0) > 1 and it.hops or it.step) .. "|r"); l2.right:SetText("")
     end
   end
   -- destination en cours : rappel des étapes restantes
   local goal = ns.GoalTarget and ns.GoalTarget()
   if goal then
-    n = n + 1; MiniMessage(n, BLUE .. T("Cap sur ") .. goal.name .. "|r")
-    n = n + 1; MiniMessage(n, GREY .. "   " .. ns.HopsText(goal.hops or {}, ZoneNameOf) .. "|r")
+    n = n + 1; MiniMessage(n, T("Cap sur ") .. goal.name, "head")
+    n = n + 1; MiniMessage(n, GREY .. ns.HopsText(goal.hops or {}, ZoneNameOf) .. "|r")
     local via = goal.hops and goal.hops[1] and ns.PassVia(goal.hops[1].from, goal.hops[1].to)
-    if via then n = n + 1; MiniMessage(n, GREY .. "   " .. (via:match("^(.-) %(") or via) .. "|r") end   -- version courte
+    if via then n = n + 1; MiniMessage(n, GREY .. (via:match("^(.-) %(") or via) .. "|r") end   -- version courte
   end
   if not st.ach then
     mTitle:SetText(st.zoneName or T("Zone inconnue"))
@@ -1663,18 +1710,18 @@ local function RefreshMini()
     n = n + 1; MiniMessage(n, GREEN .. T("Tout est exploré !|r"))
     MiniNext()
   else
-    mTitle:SetText(string.format("%s  %s%d/%d|r", st.ach.mapName or st.zoneName or "", GREY, #st.done, st.total))
+    mTitle:SetText(string.format("%s  |cffc8b48a%d/%d|r", st.ach.mapName or st.zoneName or "", #st.done, st.total))
     local base = n
     for i, it in ipairs(st.route) do
       if i > MAX_LINES then break end
       n = base + i
       local l = MiniLine(n); l.item = it; l:Show()
       if it.hop then
-        l.left:SetText(FLY_ICON .. " " .. BLUE .. it.name .. "|r" .. GREY .. " (" .. it.depName .. ")|r")
-      elseif it.fp then
-        l.left:SetText(GOLD .. it.index .. ".|r" .. FLY_ICON .. BLUE .. T("Vol : ") .. it.name .. "|r")
+        MiniStyle(l, "icon", TAXI_TEX); l.icon:SetTexCoord(0, 1, 0, 1); l.icon:SetDesaturated(false)
+        l.left:SetText(BLUE .. it.name .. "|r" .. GREY .. " (" .. it.depName .. ")|r")
       else
-        l.left:SetText(GOLD .. it.index .. ".|r " .. it.name)
+        MiniStyle(l, "seal", GOLD .. it.index .. "|r")
+        l.left:SetText(it.fp and (BLUE .. T("Vol : ") .. it.name .. "|r") or it.name)
       end
       l.right:SetText(InfoText(it))
     end
@@ -1687,7 +1734,7 @@ local function RefreshMini()
       n = n + 1; MiniMessage(n, GREY .. T("Astuce : ouvre un maître de vol pour les conseils de vol.|r"))
     end
   end
-  mini:SetHeight(18 + (n + 1) * LINE_H)
+  mini:SetHeight(MINI_TOP + 12 + (n + 1) * LINE_H)
 end
 
 mini:SetScript("OnShow", RefreshMini)

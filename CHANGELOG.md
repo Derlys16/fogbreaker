@@ -1,5 +1,11 @@
 # Notes de version — Fogbreaker
 
+## v1.0.30 — Le cadre réduit en carnet (2026-12-02)
+
+- Le cadre réduit prend le style carnet de voyage : page vieillie, titre gravé souligné d'un filet doré, étapes numérotées dans des pastilles, icônes des zones et des vols.
+- Rerolls : tes relevés (positions, passages, relief, chemins) servent à tous tes personnages, mais un raccourci appris à bord d'un transport n'est plus proposé à un personnage de l'autre faction. La progression reste celle de chaque personnage.
+- Le texte « repère natif » sous le titre disparaît : seul « TomTom » s'affiche, quand les marqueurs passent par cet addon.
+
 ## v1.0.29 — Retouches du carnet (2026-12-02)
 
 - Correction : certaines lignes de l'onglet Zone prenaient la police des titres. Seuls les titres de section sont gravés.

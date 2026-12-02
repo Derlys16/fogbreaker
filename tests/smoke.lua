@@ -636,6 +636,12 @@ do
   local own = FogbreakerDB.shortcuts and FogbreakerDB.shortcuts["Stranglethorn Vale>Durotar"]
   check(own and own.x == 26 and own.y == 73, "départ du raccourci retenu au quai (là où le joueur a attendu)")
   check(own and math.abs(own.sum / own.n - 5.35) < 0.2, string.format("temps réel retenu, attente comprise (~%.1f min)", own.sum / own.n))
+  -- un reroll de l'autre faction ne reçoit pas ce raccourci (zeppelin, bateau réservés à un camp)
+  local fa = faction
+  check(own and own.f ~= nil, "raccourci appris : faction notée (" .. tostring(own and own.f) .. ")")
+  faction = (own.f == "H") and "Alliance" or "Horde"; ns.Invalidate()
+  check(not ns.Shortcuts()["Stranglethorn Vale>Durotar"], "raccourci d'un perso de l'autre faction : pas proposé")
+  faction = fa; ns.Invalidate()
   -- avec la pierre de foyer : rien n'est appris
   FogbreakerDB.shortcuts = nil
   playerMap = 1434; ppx, ppy = 0.30, 0.50

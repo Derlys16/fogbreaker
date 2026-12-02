@@ -107,8 +107,9 @@ function ns.Shortcuts()
   local out = {}
   for k, s in pairs(SEED_SHORTCUTS) do out[k] = s end
   if ns.NetShortcuts then for k, s in pairs(ns.NetShortcuts()) do out[k] = s end end
+  local my = ns.MyFaction and ns.MyFaction()
   for k, s in pairs(FogbreakerDB.shortcuts or {}) do
-    if s.n and s.n > 0 then
+    if s.n and s.n > 0 and (not s.f or not my or s.f == my) then
       out[k] = { min = s.sum / s.n, m = s.m, x = s.x, y = s.y, label = out[k] and out[k].label, own = true }
     end
   end
