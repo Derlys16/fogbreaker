@@ -1,6 +1,11 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.8.0"] = { title = "Shared paths and relay", notes = {
+    "Your paths are sent on the sharing channel in a very compact form (one letter per step). A received path is used as soon as 2 different players walked it.",
+    "Other players' paths show in white in the \"Paths\" layer, and are used for drawing and route planning just like yours.",
+    "Relay: every player also forwards what the network already confirmed (positions, passes, terrain, shortcuts, paths). Data spreads across the whole server, even between players who are never online at the same time.",
+  } },
   ["2.7.0"] = { title = "The real path", notes = {
     "On the world map, the route follows paths actually walked (roads, passes, detours) instead of a straight line, as soon as a known path links two steps.",
     "In a zone with known paths, legs that are still estimated (straight line) are thinner and paler: you can see at a glance what is certain.",

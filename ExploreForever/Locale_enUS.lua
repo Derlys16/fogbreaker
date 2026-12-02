@@ -410,3 +410,5 @@ E["Chemins"] = "Paths"
 E["Chemins connus sur la carte"] = "Known paths on the map"
 -- 2.6.1 : export des données reçues
 E["%d position(s), %d passage(s), et %d donnée(s) confirmée(s) reçue(s) des autres joueurs. Ctrl+C pour copier, puis envoie le texte au développeur : il l'intègre à l'addon pour tout le monde."] = "%d position(s), %d pass(es), and %d confirmed data item(s) received from other players. Ctrl+C to copy, then send the text to the developer: they'll add it to the addon for everyone."
+-- 2.8.0 : chemins partagés
+E["%d passage(s) confirmé(s) par d'autres joueurs dans %d zone(s) (en blanc)."] = "%d step(s) confirmed by other players in %d zone(s) (in white)."

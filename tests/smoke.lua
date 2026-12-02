@@ -715,6 +715,41 @@ do
   speed = 0
 end
 
+-- 2.8 : chemins partagés et relais
+do
+  ExploreForeverDB.paths = nil; ExploreForeverDB.net = nil; ExploreForeverDB.share = true
+  playerMap = 1418; speed = 7; onTaxi = false
+  ppx, ppy = 0.300, 0.300; ns.PathTick()
+  for k = 1, 20 do ppx = 0.300 + k * 0.005; ns.PathTick() end        -- 20 pas vers l'est
+  ppy = 0.305; ns.PathTick()                                           -- un pas vers le sud
+  local own = ns.PathOwnRecords()
+  check(#own == 1 and own[1]:match("^G,1418,") and #own[1] == #"G,1418," + 3 + 21, "tes chemins encodés en une chaîne compacte (1 lettre par pas) : " .. own[1])
+  local chain = own[1]:match("^G,1418,(.+)$")
+  -- un seul joueur : pas encore retenu ; deux joueurs : confirmé
+  ExploreForeverDB.paths = nil
+  ns.Receive("G,1418," .. chain, "Una-R")
+  check(select(1, ns.PathNetStats()) == 0, "chemin reçu d'un seul joueur : en attente")
+  ns.Receive("G,1418," .. chain, "Dos-R")
+  check(select(1, ns.PathNetStats()) == 21, "confirmé par 2 joueurs : 21 passages retenus")
+  local path = ns.PathBetween(1418, 30, 30, 40, 30.5)
+  check(path ~= nil, "les chemins des autres joueurs servent au tracé")
+  check(#ns.PathSegments(1418) == 21, "et s'affichent sur la carte (en blanc)")
+  ns.Receive("G,1418,@@@zz;G,abc,AAA;G,1418,AAA" .. string.rep("z", 5), "Tres-R")
+  check(select(1, ns.PathNetStats()) == 21, "chaînes invalides ignorées")
+  -- relais : ce qui est confirmé repart dans tes paquets
+  ExploreForeverDB.pos = {}; ExploreForeverDB.passes = {}; ExploreForeverDB.legs = {}; ExploreForeverDB.rugged = {}; ExploreForeverDB.shortcuts = {}
+  local relayed = false
+  for i = 1, 6 do local m = ns.PackForTest(); if m and m:find("G,1418,", 1, true) then relayed = true end end
+  check(relayed, "relais : les chemins confirmés repartent sur le canal")
+  for _, who in ipairs({ "A1-R", "A2-R", "A3-R" }) do ns.Receive("P,77001,22.0,33.0", who) end
+  clock = clock + 61
+  local packs = {}
+  for i = 1, 12 do packs[#packs + 1] = ns.PackForTest() or "" end
+  local all = table.concat(packs, ";")
+  check(all:find("P,77001,22.0,33.0", 1, true) ~= nil, "relais : une position confirmée par 3 joueurs repart aussi")
+  ExploreForeverDB.net = nil
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

@@ -102,11 +102,8 @@ end
 
 -- Segments à dessiner pour une carte : chaque passage une fois (« walk » ou « swim »).
 -- Le sens des passages (sauts de falaise) servira au calcul des chemins.
-function ns.PathSegments(mapID, limit)
-  local p = Store(mapID)
-  local out = {}
-  if not p then return out end
-  local seen = {}
+local function OwnSegments(p, limit)
+  local out, seen = {}, {}
   for k in pairs(p.e) do
     local a, b = math.floor(k / EDGE_MUL), k % EDGE_MUL
     local lo, hi = math.min(a, b), math.max(a, b)
@@ -117,10 +114,10 @@ function ns.PathSegments(mapID, limit)
       local ax, ay = ns.PathCellXY(a)
       local bx, by = ns.PathCellXY(b)
       out[#out + 1] = { ax, ay, bx, by, kind }
-      if limit and #out >= limit then break end
+      if limit and #out >= limit then return out, seen end
     end
   end
-  return out
+  return out, seen
 end
 
 ---------------------------------------------------------------- calcul de chemins sur la grille
@@ -134,20 +131,28 @@ local index = {}
 
 local function Index(mapID)
   local p = Store(mapID)
-  if not p or not p.n or p.n == 0 then return nil end
+  local g = ns.PathNetStore and ns.PathNetStore(mapID)
+  local own, net = p and p.n or 0, g and g.ok or 0
+  if own == 0 and net == 0 then return nil end
+  local ver = own .. "+" .. net
   local ix = index[mapID]
-  if ix and ix.n == p.n then return ix end
-  ix = { n = p.n, adj = {}, any = {} }
-  for k in pairs(p.e) do
+  if ix and ix.n == ver then return ix end
+  ix = { n = ver, adj = {}, any = {} }
+  local seen = {}
+  local function add(k, sw)
+    if seen[k] then return end
+    seen[k] = true
     local a, b = floor(k / EDGE_MUL), k % EDGE_MUL
     local diag = floor(a / GRID) ~= floor(b / GRID) and (a % GRID) ~= (b % GRID)
     local w = (diag and 1.4142 or 1) * CELL
-    if p.sw[a] and p.sw[b] then w = w * SWIM_COST end
+    if sw[a] and sw[b] then w = w * SWIM_COST end
     local l = ix.adj[a]
     if not l then l = {}; ix.adj[a] = l end
     l[#l + 1] = b; l[#l + 1] = w
     ix.any[a] = true; ix.any[b] = true
   end
+  if p then for k in pairs(p.e) do add(k, p.sw) end end
+  if g then for k, v in pairs(g.e) do if v == true then add(k, g.sw) end end end
   index[mapID] = ix
   return ix
 end
@@ -287,4 +292,158 @@ function ns.PathBetween(mapID, ax, ay, bx, by)
   pathCache.count = (pathCache.count or 0) + 1
   if pathCache.count > 400 then pathCache = {} end
   return res or nil
+end
+
+---------------------------------------------------------------- partage des chemins
+-- Les passages voyagent sur le canal sous forme de « chaînes » : une case de départ (3 caractères)
+-- puis une lettre par pas dans l'une des 8 directions (a-h à pied, i-p à la nage).
+-- Un passage reçu ne sert que si 2 joueurs différents l'ont envoyé.
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local DIRS = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 } }
+local DIR_OF = {}
+for i, d in ipairs(DIRS) do DIR_OF[d[1] .. "," .. d[2]] = i - 1 end
+local MAX_CHAIN = 170         -- caractères par chaîne (le message entier fait 240 au plus)
+
+local function EncCell(id)
+  local a, b, c = floor(id / 4096), floor(id / 64) % 64, id % 64
+  return B64:sub(a + 1, a + 1) .. B64:sub(b + 1, b + 1) .. B64:sub(c + 1, c + 1)
+end
+local DEC = {}
+for i = 1, 64 do DEC[B64:byte(i)] = i - 1 end
+local function DecCell(s)
+  local a, b, c = DEC[s:byte(1)], DEC[s:byte(2)], DEC[s:byte(3)]
+  if not (a and b and c) then return nil end
+  local id = a * 4096 + b * 64 + c
+  if id >= GRID * GRID then return nil end
+  return id
+end
+
+-- Chaînes couvrant un ensemble de passages ; `edges` = { [clé] = valeur }, `ok(valeur)` filtre
+local function Chains(edges, swim, ok)
+  local out, used, nexts = {}, {}, {}
+  for k, v in pairs(edges) do
+    if ok(v) then
+      local a = floor(k / EDGE_MUL)
+      local l = nexts[a]; if not l then l = {}; nexts[a] = l end
+      l[#l + 1] = k
+    end
+  end
+  local keys = {}
+  for k, v in pairs(edges) do if ok(v) then keys[#keys + 1] = k end end
+  table.sort(keys)
+  for _, k0 in ipairs(keys) do
+    if not used[k0] then
+      local cur = floor(k0 / EDGE_MUL)
+      local parts, len, k = { EncCell(cur) }, 3, k0
+      while k and len < MAX_CHAIN do
+        used[k] = true
+        local b = k % EDGE_MUL
+        local dx, dy = floor(b / GRID) - floor(cur / GRID), (b % GRID) - (cur % GRID)
+        local d = DIR_OF[dx .. "," .. dy]
+        if not d then break end
+        if swim[cur] and swim[b] then d = d + 8 end
+        parts[#parts + 1] = string.char(97 + d); len = len + 1
+        cur, k = b, nil
+        for _, nk in ipairs(nexts[cur] or {}) do if not used[nk] then k = nk; break end end
+      end
+      out[#out + 1] = table.concat(parts)
+    end
+  end
+  return out
+end
+
+local function NetStore(mapID, create)
+  local db = ExploreForeverDB
+  if create then db.net = db.net or {}; db.net.G = db.net.G or {} end
+  local g = db.net and db.net.G and db.net.G[mapID]
+  if not g and create then g = { e = {}, sw = {}, ok = 0 }; db.net.G[mapID] = g end
+  return g
+end
+ns.PathNetStore = NetStore
+
+-- Tes chemins, prêts à partir (mis en cache tant qu'ils ne changent pas)
+local ownChains = { key = nil, list = {} }
+function ns.PathOwnRecords()
+  local parts = {}
+  for m, p in pairs(ExploreForeverDB.paths or {}) do parts[#parts + 1] = m .. ":" .. (p.n or 0) end
+  table.sort(parts)
+  local key = table.concat(parts, "|")
+  if ownChains.key == key then return ownChains.list end
+  local list = {}
+  for m, p in pairs(ExploreForeverDB.paths or {}) do
+    for _, c in ipairs(Chains(p.e, p.sw, function() return true end)) do list[#list + 1] = "G," .. m .. "," .. c end
+  end
+  ownChains.key, ownChains.list = key, list
+  return list
+end
+
+-- Les chemins confirmés par d'autres joueurs, à relayer
+function ns.PathRelayRecords()
+  local list = {}
+  for m, g in pairs((ExploreForeverDB.net and ExploreForeverDB.net.G) or {}) do
+    if g.ok and g.ok > 0 then
+      for _, c in ipairs(Chains(g.e, g.sw, function(v) return v == true end)) do list[#list + 1] = "G," .. m .. "," .. c end
+    end
+  end
+  return list
+end
+
+-- Réception d'une chaîne ; `sender` est une empreinte (jamais un nom)
+function ns.PathReceive(sender, mapID, chain)
+  mapID = tonumber(mapID)
+  if not mapID or mapID < 1 or mapID > 100000 or type(chain) ~= "string" or #chain < 4 or #chain > 250 then return 0 end
+  local cur = DecCell(chain:sub(1, 3))
+  if not cur then return 0 end
+  local g = NetStore(mapID, true)
+  local n = 0
+  for i = 4, #chain do
+    local d = chain:byte(i) - 97
+    if d < 0 or d > 15 then break end
+    local swim = d >= 8
+    local dir = DIRS[(d % 8) + 1]
+    local cx, cy = floor(cur / GRID) + dir[1], (cur % GRID) + dir[2]
+    if cx < 0 or cy < 0 or cx >= GRID or cy >= GRID then break end
+    local nb = cx * GRID + cy
+    local k = cur * EDGE_MUL + nb
+    local v = g.e[k]
+    if v == nil then g.e[k] = sender
+    elseif v ~= true and v ~= sender then g.e[k] = true; g.ok = g.ok + 1 end
+    if swim then g.sw[cur] = true; g.sw[nb] = true end
+    cur = nb; n = n + 1
+  end
+  return n
+end
+
+-- Passages confirmés par le réseau (pour les statistiques)
+function ns.PathNetStats()
+  local edges, zones = 0, 0
+  for _, g in pairs((ExploreForeverDB.net and ExploreForeverDB.net.G) or {}) do
+    if g.ok and g.ok > 0 then edges = edges + g.ok; zones = zones + 1 end
+  end
+  return edges, zones
+end
+
+-- Segments à dessiner pour une carte : les tiens (« walk », « swim »), puis ceux confirmés
+-- par d'autres joueurs (« net »), chaque passage une seule fois.
+function ns.PathSegments(mapID, limit)
+  local p = Store(mapID)
+  local out, seen = {}, {}
+  if p then out, seen = OwnSegments(p, limit) end
+  local g = NetStore(mapID)
+  if g and g.ok and g.ok > 0 then
+    for k, v in pairs(g.e) do
+      if limit and #out >= limit then break end
+      if v == true then
+        local a, b = floor(k / EDGE_MUL), k % EDGE_MUL
+        local u = math.min(a, b) * EDGE_MUL + math.max(a, b)
+        if not seen[u] then
+          seen[u] = true
+          local ax, ay = ns.PathCellXY(a)
+          local bx, by = ns.PathCellXY(b)
+          out[#out + 1] = { ax, ay, bx, by, (g.sw[a] and g.sw[b]) and "swim" or "net" }
+        end
+      end
+    end
+  end
+  return out
 end

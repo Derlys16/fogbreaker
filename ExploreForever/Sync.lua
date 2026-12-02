@@ -76,12 +76,40 @@ local function OwnRecords()
   for k, w in pairs(db.passes or {}) do
     out[#out + 1] = string.format("W,%s,%s,%.1f,%.1f", k, tostring(w.m or 0), w.x, w.y)
   end
+  -- chemins parcourus (Paths.lua)
+  if ns.PathOwnRecords then for _, r in ipairs(ns.PathOwnRecords()) do out[#out + 1] = r end end
+  return out
+end
+
+-- Relais : on renvoie aussi ce que le réseau a confirmé (3 joueurs, 2 pour les passages et
+-- chemins). Les données circulent ainsi de proche en proche, même entre joueurs jamais
+-- connectés en même temps. Liste reconstruite au plus une fois par minute.
+local relay = { t = nil, list = {} }
+local function RelayRecords()
+  local now = GetTime and GetTime() or 0
+  if relay.t and (now - relay.t < 60 or (relay.v == ns.netVersion and now - relay.t < 300)) then return relay.list end
+  local out = {}
+  if ns.NetConsensus then
+    local net = ns.NetConsensus()
+    for k, v in pairs(net.P) do out[#out + 1] = string.format("P,%s,%.1f,%.1f", tostring(k), v.x, v.y) end
+    for k, v in pairs(net.W) do out[#out + 1] = string.format("W,%s,%s,%.1f,%.1f", k, tostring(v.m or 0), v.x, v.y) end
+    for k, v in pairs(net.L) do out[#out + 1] = string.format("L,%s,%.2f", (tostring(k):gsub("|", "~")), v.r) end
+    for k, v in pairs(net.R) do out[#out + 1] = string.format("R,%s,%.2f", k, v.r) end
+  end
+  if ns.NetShortcuts then
+    for k, v in pairs(ns.NetShortcuts()) do
+      if v.x then out[#out + 1] = string.format("S,%s,%.1f,%s,%d,%d", k, v.min, tostring(v.m or 0), v.x, v.y) end
+    end
+  end
+  if ns.PathRelayRecords then for _, r in ipairs(ns.PathRelayRecords()) do out[#out + 1] = r end end
+  relay.t, relay.list, relay.v = now, out, ns.netVersion
   return out
 end
 
 -- Une nouveauté (découverte) part au prochain envoi
 function ns.ShareSoon(record) if record then table.insert(queue, 1, record) end end
 
+local relayCursor, relayTurn = 1, false
 local function Pack()
   local parts, len = {}, 0
   while #queue > 0 do
@@ -89,18 +117,30 @@ local function Pack()
     if len + #r + 1 > MAX_LEN then break end
     parts[#parts + 1] = table.remove(queue, 1); len = len + #r + 1
   end
-  local own = OwnRecords()
-  local tries = 0
-  while #own > 0 and tries < #own do
-    if cursor > #own then cursor = 1 end
-    local r = own[cursor]
-    if len + #r + 1 > MAX_LEN then break end
-    parts[#parts + 1] = r; len = len + #r + 1
-    cursor, tries = cursor + 1, tries + 1
+  -- un paquet sur deux commence par le relais, l'autre par tes propres relevés
+  local function Fill(list, cur)
+    local tries = 0
+    while #list > 0 and tries < #list do
+      if cur > #list then cur = 1 end
+      local r = list[cur]
+      if len + #r + 1 > MAX_LEN then break end
+      parts[#parts + 1] = r; len = len + #r + 1
+      cur, tries = cur + 1, tries + 1
+    end
+    return cur
+  end
+  relayTurn = not relayTurn
+  if relayTurn then
+    relayCursor = Fill(RelayRecords(), relayCursor)
+    cursor = Fill(OwnRecords(), cursor)
+  else
+    cursor = Fill(OwnRecords(), cursor)
+    relayCursor = Fill(RelayRecords(), relayCursor)
   end
   if #parts == 0 then return nil end
   return table.concat(parts, ";")
 end
+ns.PackForTest = Pack
 
 local function Send()
   if not (Enabled() and channelId and C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
@@ -168,6 +208,8 @@ function ns.Receive(text, senderName)
     elseif kind == "W" then
       local x, y = Num(f[4], 0, 100), Num(f[5], 0, 100)
       if f[2] and x and y then Remember("W", f[2], sender, { m = tonumber(f[3]), x = x, y = y }); ns.net.received = ns.net.received + 1 end
+    elseif kind == "G" and ns.PathReceive then
+      if ns.PathReceive(sender, f[2], f[3]) > 0 then Dirty(); ns.net.received = ns.net.received + 1 end
     end
   end
 end

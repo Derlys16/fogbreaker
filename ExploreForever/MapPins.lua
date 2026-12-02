@@ -95,8 +95,8 @@ end
 local PATH_LIMIT = 4000
 local function DrawPaths(mapID, w, h, inv)
   if not (ExploreForeverDB.pathLayer and ns.PathSegments and mapID) then HidePaths(); return end
-  local store = ns.PathStore(mapID)
-  local sig = table.concat({ mapID, store and store.n or 0, math.floor(w), math.floor(h), math.floor(inv * 1000) }, ":")
+  local store, net = ns.PathStore(mapID), ns.PathNetStore and ns.PathNetStore(mapID)
+  local sig = table.concat({ mapID, store and store.n or 0, net and net.ok or 0, math.floor(w), math.floor(h), math.floor(inv * 1000) }, ":")
   if sig == pathSig then return end
   HidePaths()
   pathSig = sig
@@ -108,6 +108,7 @@ local function DrawPaths(mapID, w, h, inv)
     l:SetStartPoint("TOPLEFT", overlay, sg[1] / 100 * w, -sg[2] / 100 * h)
     l:SetEndPoint("TOPLEFT", overlay, sg[3] / 100 * w, -sg[4] / 100 * h)
     if sg[5] == "swim" then l:SetColorTexture(0.3, 0.6, 1, 0.7)
+    elseif sg[5] == "net" then l:SetColorTexture(0.85, 0.85, 1, 0.45)     -- chemins des autres joueurs
     else l:SetColorTexture(0.45, 1, 0.75, 0.6) end
     l:Show()
   end
@@ -186,7 +187,8 @@ function ns.DrawMapPins()
 
   -- tronçons : le vrai chemin quand il est connu (chemins appris), sinon la ligne droite,
   -- plus fine et plus pâle si la zone a déjà des chemins (c'est une estimation)
-  local hasPaths = ns.PathStore and ns.PathStore(mapID) and true or false
+  local netPaths = ns.PathNetStore and ns.PathNetStore(mapID)
+  local hasPaths = ns.PathStore and (ns.PathStore(mapID) or (netPaths and netPaths.ok > 0)) and true or false
   local nl = 0
   local function Seg(ax, ay, bx, by, r, g, b, a, thick)
     nl = nl + 1

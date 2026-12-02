@@ -1,5 +1,11 @@
 # Notes de version — Explore Forever
 
+## v2.8.0 — Chemins partagés et relais (2026-12-02)
+
+- Tes chemins partent sur le canal de partage, sous une forme très compacte (une lettre par pas). Un chemin reçu sert dès que 2 joueurs différents l'ont parcouru.
+- Les chemins des autres joueurs s'affichent en blanc dans la couche « Chemins », et servent au tracé et au calcul de l'itinéraire comme les tiens.
+- Relais : chaque joueur renvoie aussi ce que le réseau a déjà confirmé (positions, passages, relief, raccourcis, chemins). Les données se propagent de proche en proche sur tout le serveur, même entre joueurs jamais connectés en même temps.
+
 ## v2.7.0 — Le vrai chemin (2026-12-02)
 
 - Sur la carte du monde, le trajet suit les chemins réellement parcourus (routes, cols, contournements) au lieu de la ligne droite, dès qu'un chemin connu relie deux étapes.

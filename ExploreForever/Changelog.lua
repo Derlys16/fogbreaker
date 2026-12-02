@@ -4,6 +4,14 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.8.0", date = "2026-12-02", title = "Chemins partagés et relais",
+    notes = {
+      "Tes chemins partent sur le canal de partage, sous une forme très compacte (une lettre par pas). Un chemin reçu sert dès que 2 joueurs différents l'ont parcouru.",
+      "Les chemins des autres joueurs s'affichent en blanc dans la couche « Chemins », et servent au tracé et au calcul de l'itinéraire comme les tiens.",
+      "Relais : chaque joueur renvoie aussi ce que le réseau a déjà confirmé (positions, passages, relief, raccourcis, chemins). Les données se propagent de proche en proche sur tout le serveur, même entre joueurs jamais connectés en même temps.",
+    },
+  },
+  {
     v = "2.7.0", date = "2026-12-02", title = "Le vrai chemin",
     notes = {
       "Sur la carte du monde, le trajet suit les chemins réellement parcourus (routes, cols, contournements) au lieu de la ligne droite, dès qu'un chemin connu relie deux étapes.",
