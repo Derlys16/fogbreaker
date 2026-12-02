@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.15 — Noms de vols techniques (2026-12-02)
+
+- Les noms techniques que le jeu laisse traîner (« zzOLDPowderfuse Port ») ne sont plus utilisés pour afficher un vol : Port de Poudremèche reprend son nom.
+- /fog diag vols liste maintenant les points de vol des deux continents avec leur état, sans avoir besoin d'être chez un maître de vol.
+
 ## v1.0.14 — Vols connus, suite (2026-12-02)
 
 - Un vol que le jeu marque « non découvert » n'est plus jamais compté comme connu, quelle que soit la source (carte du maître de vol, carte du monde, nom reconnu).

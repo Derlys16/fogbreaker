@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.15"] = { title = "Technical flight names", notes = {
+    "Technical names the game leaves behind (\"zzOLDPowderfuse Port\") are no longer used to display a flight: Powderfuse Port gets its name back.",
+    "/fog diag flights now lists both continents' flight paths with their state, without needing to be at a flight master.",
+  } },
   ["1.0.14"] = { title = "Known flights, continued", notes = {
     "A flight the game marks as undiscovered is never counted as known anymore, whatever the source (flight master map, world map, recognized name).",
     "The flight master's map is read again half a second after it opens: flight path states can arrive a moment later.",

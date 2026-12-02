@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.15", date = "2026-12-02", title = "Noms de vols techniques",
+    notes = {
+      "Les noms techniques que le jeu laisse traîner (« zzOLDPowderfuse Port ») ne sont plus utilisés pour afficher un vol : Port de Poudremèche reprend son nom.",
+      "/fog diag vols liste maintenant les points de vol des deux continents avec leur état, sans avoir besoin d'être chez un maître de vol.",
+    },
+  },
+  {
     v = "1.0.14", date = "2026-12-02", title = "Vols connus, suite",
     notes = {
       "Un vol que le jeu marque « non découvert » n'est plus jamais compté comme connu, quelle que soit la source (carte du maître de vol, carte du monde, nom reconnu).",

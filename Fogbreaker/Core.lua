@@ -560,15 +560,16 @@ end
 -- Nom affiché d'un point de vol : celui vu en jeu, sinon le nom français de la base
 local function FPName(f)
   local learned = FogbreakerDB.fpNames and FogbreakerDB.fpNames[f[1]]
-  if learned then return learned end
+  if learned and not learned:lower():find("^zz") then return learned end
   if ns.lang == "fr" then return f[6] or f[1] end
   return f[1]           -- nom anglais de la base, faute d'avoir vu le nom dans ton jeu
 end
 ns.FPName = FPName
 
 -- « Colline des Sentinelles, Marche de l'Ouest » -> retient « Colline des Sentinelles »
+local IsTechnicalNode
 local function LearnName(gameName)
-  if not gameName or gameName == "" then return end
+  if not gameName or gameName == "" or (IsTechnicalNode and IsTechnicalNode(gameName)) then return end
   local short = gameName:match("^([^,]+)") or gameName
   local n = norm(short)
   FogbreakerDB.fpNames = FogbreakerDB.fpNames or {}
@@ -581,7 +582,7 @@ end
 
 -- Nœuds techniques renvoyés par le jeu, qui ne sont pas de vrais vols :
 -- « Générique, cible monde », anciens nœuds mis de côté (« zzOLD … »)
-local function IsTechnicalNode(name)
+IsTechnicalNode = function(name)
   local n = norm(name)
   return n:find("^zz") ~= nil or n:find("^generique") ~= nil or n:find("^generic") ~= nil
 end
@@ -642,6 +643,18 @@ end
 -- Détail brut de la carte du maître de vol (à ouvrir avant) : ce que le jeu dit de chaque
 -- point, pour comprendre comment ce client distingue les vols découverts des autres
 function ns.DumpTaxi()
+  -- les deux continents, lisibles partout (pas besoin d'être chez un maître de vol)
+  if C_TaxiMap and C_TaxiMap.GetAllTaxiNodes then
+    for _, cont in ipairs({ 1415, 1414 }) do
+      local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, cont)
+      if ok and nodes and #nodes > 0 then
+        print(string.format("  == carte %d : %d point(s)", cont, #nodes))
+        for _, nd in ipairs(nodes) do
+          print(string.format("  · %s · state=%s", tostring(nd.name), tostring(nd.state)))
+        end
+      end
+    end
+  end
   local n = NumTaxiNodes and NumTaxiNodes() or 0
   if n == 0 then Print(T("ouvre d'abord la carte d'un maître de vol, puis retape /fog diag vols.")) return end
   Print(string.format(T("carte du maître de vol : %d point(s)."), n))
@@ -1828,6 +1841,9 @@ ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 ev:SetScript("OnEvent", function(_, event, arg1, ...)
   if event == "ADDON_LOADED" and arg1 == ADDON then
     FogbreakerDB = FogbreakerDB or {}
+    for k, v in pairs(FogbreakerDB.fpNames or {}) do
+      if type(v) == "string" and v:lower():find("^zz") then FogbreakerDB.fpNames[k] = nil end
+    end
     local db = FogbreakerDB
     db.pos = db.pos or {}
     db.flags, db.resolved = nil, nil   -- anciens signalements « position erronée » (supprimés en 2.5.1)
