@@ -49,7 +49,8 @@ end
 local function Store()
   local db = ExploreForeverDB
   db.net = db.net or {}
-  for _, k in ipairs({ "P", "E", "L", "R", "W", "S" }) do db.net[k] = db.net[k] or {} end
+  db.net.E = nil
+  for _, k in ipairs({ "P", "L", "R", "W", "S" }) do db.net[k] = db.net[k] or {} end
   return db.net
 end
 
@@ -60,9 +61,6 @@ local function OwnRecords()
     if (p.src == "auto" or p.src == "manual") and p.x then
       out[#out + 1] = string.format("P,%s,%.1f,%.1f", tostring(k), p.x, p.y)
     end
-  end
-  for k, f in pairs(db.flags or {}) do
-    if f.src ~= "import" and f.x then out[#out + 1] = string.format("E,%s,%.1f,%.1f", tostring(k), f.x, f.y) end
   end
   for k, s in pairs(db.legs or {}) do
     if not s.imported and s.n > 0 then out[#out + 1] = string.format("L,%s,%.2f", (k:gsub("|", "~")), s.sum / s.n) end
@@ -81,7 +79,7 @@ local function OwnRecords()
   return out
 end
 
--- Une nouveauté (découverte, signalement) part au prochain envoi
+-- Une nouveauté (découverte) part au prochain envoi
 function ns.ShareSoon(record) if record then table.insert(queue, 1, record) end end
 
 local function Pack()
@@ -137,7 +135,7 @@ function ns.Receive(text, senderName)
     local f = {}
     for part in (rec .. ","):gmatch("([^,]*),") do f[#f + 1] = part end
     local kind = f[1]
-    if kind == "P" or kind == "E" then
+    if kind == "P" then   -- les « E » des anciennes versions sont ignorés
       local x, y = Num(f[3], 0, 100), Num(f[4], 0, 100)
       if f[2] and f[2] ~= "" and x and y then
         Remember(kind, tonumber(f[2]) or f[2], sender, { x = x, y = y }); ns.net.received = ns.net.received + 1
@@ -180,18 +178,6 @@ end
 function ns.NetPosition(key)
   if not Enabled() then return nil end
   return PointConsensus(Store().P[key], 2)
-end
-
--- Signalement communautaire : au moins QUORUM joueurs signalent la même position
-function ns.NetFlagged(key, x, y)
-  if not Enabled() then return false end
-  local entry = Store().E[key]
-  if not entry then return false end
-  local n = 0
-  for _, v in pairs(entry) do
-    if not x or (math.abs(v.x - x) <= 1 and math.abs(v.y - y) <= 1) then n = n + 1 end
-  end
-  return n >= QUORUM, n
 end
 
 local function RatioConsensus(entry)
@@ -311,7 +297,7 @@ function ns.DataStats()
   for _, p in pairs(db.pos or {}) do
     if p.src == "auto" then d.auto = d.auto + 1 elseif p.src ~= "import" then d.manual = d.manual + 1 end
   end
-  d.flags, d.passes = count(db.flags), count(db.passes)
+  d.passes = count(db.passes)
   d.legs, d.rugged = 0, 0
   for _, s in pairs(db.legs or {}) do if not s.imported then d.legs = d.legs + 1 end end
   for _, s in pairs(db.rugged or {}) do if not s.imported then d.rugged = d.rugged + 1 end end
@@ -330,13 +316,12 @@ function ns.DataStats()
   local was = db.share
   db.share = true          -- compter ce qui serait retenu, même partage coupé
   d.netP = kind("P", function(k) return ns.NetPosition(k) ~= nil end)
-  d.netE = kind("E", function(k) return (ns.NetFlagged(k)) end)
   d.netL = kind("L", function(k) return ns.NetLeg(k) ~= nil end)
   d.netR = kind("R", function(k) return ns.NetRugged(k) ~= nil end)
   d.netW = kind("W", function(k) return ns.NetPass(k) ~= nil end)
   db.share = was
-  d.netTotal = d.netP.total + d.netE.total + d.netL.total + d.netR.total + d.netW.total
-  d.netKept = d.netP.kept + d.netE.kept + d.netL.kept + d.netR.kept + d.netW.kept
+  d.netTotal = d.netP.total + d.netL.total + d.netR.total + d.netW.total
+  d.netKept = d.netP.kept + d.netL.kept + d.netR.kept + d.netW.kept
   return d
 end
 

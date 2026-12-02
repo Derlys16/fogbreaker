@@ -190,30 +190,14 @@ local function Criteria(a)
         item.src = (best[5] == "v" and "verified") or (best[5] == "c" and "community") or "estimate"
       end
     end
-    -- partage entre joueurs : une position confirmée par au moins 3 joueurs remplace les
-    -- estimations ; une position du guide signalée par au moins 3 joueurs ne guide plus le trajet
+    -- partage entre joueurs : une position confirmée par au moins 3 joueurs remplace les estimations
     if ns.NetPosition and not item.custom then
       local trusted = item.src == "guide" or item.src == "verified"
       local nx, ny, count = ns.NetPosition(item.key)
-      local communityFlag = item.x and ns.NetFlagged(item.key, item.x, item.y)
-      if nx and (not trusted or communityFlag) then
+      if nx and not trusted then
         item.x, item.y, item.map, item.src, item.netCount = nx, ny, item.map or a.mapID, "network", count
-      elseif communityFlag then
-        item.netFlagged = true
       end
     end
-    -- un signalement dont la position a été corrigée depuis (mise à jour, import) est levé
-    local flag = ExploreForeverDB.flags and ExploreForeverDB.flags[item.key]
-    if flag and flag.src ~= "import" and item.x and flag.x and not item.custom
-      and (math.abs(flag.x - item.x) > 0.5 or math.abs(flag.y - item.y) > 0.5) then
-      ExploreForeverDB.flags[item.key] = nil
-      ExploreForeverDB.resolved = ExploreForeverDB.resolved or {}
-      ExploreForeverDB.resolved[item.key] = { name = item.name, fromX = flag.x, fromY = flag.y, toX = item.x, toY = item.y }
-      ns.pendingResolved = ns.pendingResolved or {}
-      table.insert(ns.pendingResolved, ExploreForeverDB.resolved[item.key])
-      flag = nil
-    end
-    item.flagged = (flag or item.netFlagged) and true or nil
     out[#out + 1] = item
   end
   return out
@@ -265,6 +249,14 @@ local function LegKey(a, b)
 end
 ns.LegKey = LegKey
 
+-- Relief déjà relevé sur le terrain (premiers joueurs) : sert tant que ni toi ni le réseau n'avez mieux
+local SEED_LEGS = {
+  ["1331|1335"] = 1.644, ["1328|1331"] = 1.129, ["1333|1338"] = 2.081, ["1326|1330"] = 1.261,
+  ["1326|1327"] = 1.089, ["1327|1328"] = 1.220, ["1411|1429"] = 1.049,
+  ["822|824"] = 1.352, ["822|825"] = 1.068, ["825|826"] = 1.274, ["826|828"] = 1.035,
+}
+local SEED_RUGGED = { ["Ashenvale"] = 1.404, ["Durotar"] = 1.182, ["Azshara"] = 1.049 }
+
 function ns.Ratio(zone, ka, kb)
   local db = ExploreForeverDB
   if db.legs and ka and kb then
@@ -275,12 +267,14 @@ function ns.Ratio(zone, ka, kb)
     local nr = ns.NetLeg(LegKey(ka, kb))
     if nr then return nr, "pair" end
   end
+  if ka and kb and SEED_LEGS[LegKey(ka, kb)] then return SEED_LEGS[LegKey(ka, kb)], "pair" end
   local r = zone and db.rugged and db.rugged[zone]
   if r and r.n > 0 then return r.sum / r.n, "zone" end
   if zone and ns.NetRugged then
     local nr = ns.NetRugged(zone)
     if nr then return nr, "zone" end
   end
+  if zone and SEED_RUGGED[zone] then return SEED_RUGGED[zone], "zone" end
   return 1, nil
 end
 
@@ -325,27 +319,152 @@ local function TwoOpt(route, sx, sy, cost)
 end
 ns.TwoOpt = TwoOpt
 
--- Plus proche voisin depuis le joueur, puis 2-opt ; coûts corrigés par le relief appris de la zone
+---------------------------------------------------------------- optimiseur de trajet
+-- Chemin ouvert qui part du joueur. Coûts précalculés dans une matrice (indice 0 = départ).
+-- Plusieurs départs (plus proche voisin depuis le joueur, ou en commençant par l'un des
+-- points les plus proches, avec et sans le relief appris), chacun amélioré par 2-opt
+-- (décroiser) et or-opt (déplacer 1 à 3 étapes ailleurs) ; on garde le meilleur.
+local function PathCost(r, D)
+  local s, prev = 0, 0
+  for k = 1, #r do s = s + D[prev][r[k]]; prev = r[k] end
+  return s
+end
+
+local function NearestFrom(D, n, first)
+  local left, out, cur = {}, {}, 0
+  for k = 1, n do if k ~= first then left[#left + 1] = k end end
+  if first then out[1] = first; cur = first end
+  while #left > 0 do
+    local bi, bd = 1, math.huge
+    for li, k in ipairs(left) do if D[cur][k] < bd then bi, bd = li, D[cur][k] end end
+    cur = table.remove(left, bi)
+    out[#out + 1] = cur
+  end
+  return out
+end
+
+local function TwoOptIdx(r, D)
+  local n = #r
+  local improved, guard = true, 0
+  while improved and guard < 50 do
+    improved, guard = false, guard + 1
+    for i = 1, n - 1 do
+      for j = i + 1, n do
+        local a = i == 1 and 0 or r[i - 1]
+        local before, after
+        if j == n then before, after = D[a][r[i]], D[a][r[j]]
+        else before, after = D[a][r[i]] + D[r[j]][r[j + 1]], D[a][r[j]] + D[r[i]][r[j + 1]] end
+        if after < before - 0.01 then
+          local x, y = i, j
+          while x < y do r[x], r[y] = r[y], r[x]; x, y = x + 1, y - 1 end
+          improved = true
+        end
+      end
+    end
+  end
+  return r
+end
+
+-- Un déplacement or-opt qui raccourcit le chemin ; renvoie true s'il en a trouvé un.
+local function OrOptStep(r, D)
+  local n = #r
+  for len = 1, math.min(3, n - 1) do
+    for i = 1, n - len + 1 do
+      local a = i == 1 and 0 or r[i - 1]
+      local s1, sL, b = r[i], r[i + len - 1], r[i + len]
+      local gain = D[a][s1] + (b and (D[sL][b] - D[a][b]) or 0)
+      local rest = {}
+      for k = 1, n do if k < i or k >= i + len then rest[#rest + 1] = k end end
+      for pos = 0, #rest do
+        local p = pos == 0 and 0 or r[rest[pos]]
+        local q = rest[pos + 1] and r[rest[pos + 1]]
+        if pos ~= i - 1 then
+          for rev = 0, (len > 1 and 1 or 0) do
+            local h, t = s1, sL
+            if rev == 1 then h, t = sL, s1 end
+            local add = D[p][h] + (q and (D[t][q] - D[p][q]) or 0)
+            if add < gain - 0.01 then
+              local seg = {}
+              for k = i, i + len - 1 do seg[#seg + 1] = r[k] end
+              local out = {}
+              for k = 1, pos do out[#out + 1] = r[rest[k]] end
+              if rev == 1 then for k = len, 1, -1 do out[#out + 1] = seg[k] end
+              else for k = 1, len do out[#out + 1] = seg[k] end end
+              for k = pos + 1, #rest do out[#out + 1] = r[rest[k]] end
+              for k = 1, n do r[k] = out[k] end
+              return true
+            end
+          end
+        end
+      end
+    end
+  end
+  return false
+end
+
+local function Improve(r, D)
+  TwoOptIdx(r, D)
+  local guard = 0
+  while guard < 60 and OrOptStep(r, D) do guard = guard + 1 end
+  TwoOptIdx(r, D)
+  return r
+end
+
+-- nodes[0] = départ, nodes[1..n] = étapes ; renvoie l'ordre (indices) du meilleur chemin
+local function Solve(nodes, n, cost)
+  local D, E = {}, {}
+  for a = 0, n do
+    D[a], E[a] = {}, {}
+    for b = 1, n do
+      if a ~= b then D[a][b] = cost(nodes[a], nodes[b]); E[a][b] = Euclid(nodes[a], nodes[b])
+      else D[a][b], E[a][b] = 0, 0 end
+    end
+  end
+  if n <= 1 then return n == 1 and { 1 } or {} end
+  local firsts = {}
+  for k = 1, n do firsts[k] = k end
+  table.sort(firsts, function(x, y) return D[0][x] < D[0][y] end)
+  local seeds = { NearestFrom(D, n) }
+  for k = 1, math.min(5, n) do seeds[#seeds + 1] = NearestFrom(D, n, firsts[k]) end
+  -- graines sans le relief : le relief appris ne couvre que quelques paires et peut piéger le glouton
+  seeds[#seeds + 1] = Improve(NearestFrom(E, n), E)
+  table.sort(firsts, function(x, y) return E[0][x] < E[0][y] end)
+  for k = 1, math.min(3, n) do seeds[#seeds + 1] = Improve(NearestFrom(E, n, firsts[k]), E) end
+  local best, bestCost
+  for _, r in ipairs(seeds) do
+    Improve(r, D)
+    local c = PathCost(r, D)
+    if not bestCost or c < bestCost - 0.001 then best, bestCost = r, c end
+  end
+  return best
+end
+ns.SolvePath = Solve
+
+-- Coûts corrigés par le relief appris de la zone. Le point choisi au clic droit
+-- (« prochain point ») passe en tête, le reste est optimisé depuis lui.
 local function Order(items, px, py, zone)
   local cost = CostFn(zone)
   local known, unknown = {}, {}
-  -- une position signalée erronée ne guide plus le trajet : elle passe à la fin
   for _, it in ipairs(items) do
-    if it.x and not it.flagged then known[#known + 1] = it else unknown[#unknown + 1] = it end
+    it.forced = nil
+    if it.x then known[#known + 1] = it else unknown[#unknown + 1] = it end
   end
   local out = {}
-  local cur = { x = px or 50, y = py or 50 }
-  while #known > 0 do
-    local bi, bd = 1, math.huge
+  local start = { x = px or 50, y = py or 50 }
+  local forced = ExploreForeverDB.nextKey
+  if forced ~= nil then
     for i, it in ipairs(known) do
-      local d = cost(cur, it)
-      if d < bd then bi, bd = i, d end
+      if it.key == forced then
+        it.forced = true
+        out[1] = table.remove(known, i)
+        start = it
+        break
+      end
     end
-    local it = table.remove(known, bi)
-    out[#out + 1] = it
-    cur = it
   end
-  TwoOpt(out, px or 50, py or 50, cost)
+  local nodes = { [0] = start }
+  for k, it in ipairs(known) do nodes[k] = it end
+  for _, k in ipairs(Solve(nodes, #known, cost)) do out[#out + 1] = known[k] end
   for _, it in ipairs(unknown) do out[#out + 1] = it end
   return out
 end
@@ -476,7 +595,7 @@ function ns.MissingFlights(data, mapID, includeUnsure)
     if (f[4] == my or f[4] == "N") and not FPKnown(f) then
       local key = "fp:" .. f[1]
       out[#out + 1] = { name = FPName(f), key = key, fp = true, unsure = unsure,
-        x = f[2], y = f[3], map = mapID, flagged = ExploreForeverDB.flags and ExploreForeverDB.flags[key] and true or nil }
+        x = f[2], y = f[3], map = mapID }
     end
   end
   return out
@@ -501,7 +620,6 @@ function ns.AllFlights()
       if f[4] == my or f[4] == "N" then
         local known = FPKnown(f)
         out[#out + 1] = { name = FPName(f), key = "fp:" .. f[1], fp = true, known = known,
-          flagged = ExploreForeverDB.flags and ExploreForeverDB.flags["fp:" .. f[1]] and true or nil,
           unsure = unsure and not known, zone = zone, zoneName = nameOf[zone] or zone,
           cont = info and info[1], lmin = info and info[2] or 0, x = f[2], y = f[3], map = mapID }
       end
@@ -594,7 +712,7 @@ function ns.ZoneState()
   st.route = Order(all, px, py, zoneName)
   for i, it in ipairs(st.route) do
     it.index = i
-    if it.x and px and not it.flagged then it.dist = Distance(it.map or mapID, px, py, it.x, it.y) end
+    if it.x and px then it.dist = Distance(it.map or mapID, px, py, it.x, it.y) end
   end
   -- raccourci en vol vers la prochaine destination, si c'est nettement plus rapide
   local hop = ns.FlyShortcut(st, zoneName, px, py)
@@ -617,7 +735,7 @@ function ns.FlyShortcut(st, zone, px, py)
   if UnitOnTaxi and UnitOnTaxi("player") then return no(T("tu es déjà en vol")) end
   local target
   for _, it in ipairs(st.route) do
-    if it.x and not it.flagged then target = it; break end
+    if it.x then target = it; break end
   end
   if not target then return no(T("aucune sous-zone avec position à rejoindre")) end
   local my = MyFaction()
@@ -750,7 +868,7 @@ function ns.ClearMarkers()
 end
 
 local function AddOne(it, label)
-  if not (it and it.x and it.map) or it.flagged then return false end
+  if not (it and it.x and it.map) then return false end
   if ns.HasTomTom() then
     local uid = TomTom:AddWaypoint(it.map, it.x / 100, it.y / 100, {
       -- sur la carte du monde, nos propres repères numérotés remplacent ceux de TomTom
@@ -799,16 +917,14 @@ end
 
 function ns.Forget(it) ExploreForeverDB.pos[it.key] = nil end
 
--- Signalement d'une position erronée (pour remonter les corrections)
-function ns.IsFlagged(it) return ExploreForeverDB.flags and ExploreForeverDB.flags[it.key] end
+-- Clic droit : imposer le prochain point à visiter (le reste du trajet est recalculé depuis lui).
+-- Un second clic droit sur le même point rend la main à l'optimisation.
+function ns.IsNext(it) return it and ExploreForeverDB.nextKey ~= nil and ExploreForeverDB.nextKey == it.key end
 
-function ns.ToggleFlag(it, zone)
-  local db = ExploreForeverDB
-  db.flags = db.flags or {}
-  if db.flags[it.key] then db.flags[it.key] = nil; return false end
-  db.flags[it.key] = { name = it.name, zone = zone, x = it.x, y = it.y, src = it.src or (it.fp and "fp") or "estimate",
-    fp = it.fp or nil, t = time and time() or 0 }
-  if ns.ShareSoon and it.x then ns.ShareSoon(string.format("E,%s,%.1f,%.1f", tostring(it.key), it.x, it.y)) end
+function ns.SetNext(it)
+  if not (it and it.x) then return nil end
+  if ns.IsNext(it) then ExploreForeverDB.nextKey = nil; return false end
+  ExploreForeverDB.nextKey = it.key
   return true
 end
 
@@ -981,8 +1097,7 @@ function ns.RecordDiscovery(it, st)
     db.pos[it.key] = { m = st.mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5), src = "auto",
       name = it.name, zone = st.ach and st.ach.data and st.ach.data.name }
   end
-  local flag = db.flags and db.flags[it.key]
-  if flag and x then flag.realX, flag.realY = math.floor(x + 0.5), math.floor(y + 0.5) end
+  if db.nextKey == it.key then db.nextKey = nil end   -- le point imposé est atteint
   ns.CloseTrail(it.key, st.ach and st.ach.data and st.ach.data.name)
   ns.SampleDiscovery()
 end
@@ -1201,6 +1316,23 @@ end
 local lastMissing = {}   -- clés manquantes de la zone courante, au dernier passage
 local lastAchID
 
+-- Interrupteur général : en pause, plus de marqueurs automatiques ni d'affichage sur la carte
+-- du monde (trajet et vols). L'apprentissage (positions, relief, passages) continue en silence.
+function ns.IsPaused() return ExploreForeverDB and ExploreForeverDB.paused and true or false end
+
+function ns.SetPaused(paused)
+  ExploreForeverDB.paused = paused and true or nil
+  if paused then
+    ns.ClearMarkers()
+    Print(T("exploration |cffff7f7fen pause|r : plus rien sur la carte ni de marqueurs automatiques. L'addon continue d'apprendre en silence."))
+  else
+    Print(T("exploration |cff7fff7factivée|r."))
+    ns.Update(ExploreForeverDB.auto)
+  end
+  if ns.DrawMapPins then ns.DrawMapPins() end
+  if ns.RefreshAll then ns.RefreshAll() end
+end
+
 function ns.Update(autoPlace)
   local st = ns.ZoneState()
   ns.state = st
@@ -1222,16 +1354,8 @@ function ns.Update(autoPlace)
 
   if st.ach and #st.route == 0 then
     if ns.placed then ns.ClearMarkers() end
-  elseif autoPlace and st.ach then
+  elseif autoPlace and st.ach and not ns.IsPaused() then
     ns.PlaceMarkers(st.route)
-  end
-  -- prévenir des signalements levés par une correction
-  if ns.pendingResolved and #ns.pendingResolved > 0 then
-    for _, r in ipairs(ns.pendingResolved) do
-      Print(string.format(T("%s : position corrigée depuis ton signalement (%s > %s). Ton signalement est levé."),
-        r.name, ns.XY(r.fromX, r.fromY), ns.XY(r.toX, r.toY)))
-    end
-    ns.pendingResolved = nil
   end
   Fire("UPDATE", st)
   return st
@@ -1266,6 +1390,7 @@ local function Help()
     T("/explo oubli N — revenir à la position par défaut de la sous-zone n° N"),
     T("/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)"),
     T("/explo carte — trajet numéroté sur la carte du monde (on/off)"),
+    T("/explo pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"),
     T("/explo suite — la prochaine zone la plus rentable depuis ta position"),
     T("/explo pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone"),
     T("/explo export / import — partager tes relevés de positions"),
@@ -1344,6 +1469,10 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     if #unk > 0 then
       Print(T("vols connus que je ne reconnais pas (envoie-les au développeur) : ") .. table.concat(unk, " ; "))
     end
+  elseif cmd == "pause" or cmd == "off" then
+    ns.SetPaused(true)
+  elseif cmd == "on" or cmd == "reprise" or cmd == "resume" then
+    ns.SetPaused(false)
   elseif cmd == "carte" or cmd == "map" then
     ExploreForeverDB.mapPins = (ExploreForeverDB.mapPins == false)
     Print(T("trajet sur la carte du monde : ") .. (ExploreForeverDB.mapPins and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r")))
@@ -1428,6 +1557,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, ...)
     ExploreForeverDB = ExploreForeverDB or {}
     local db = ExploreForeverDB
     db.pos = db.pos or {}
+    db.flags, db.resolved = nil, nil   -- anciens signalements « position erronée » (supprimés en 2.5.1)
     db.minimap = db.minimap or { angle = 200, hide = false }
     if db.auto == nil then db.auto = true end
     if ns.ApplyLang then ns.ApplyLang() end    -- langue choisie (sinon celle du jeu)

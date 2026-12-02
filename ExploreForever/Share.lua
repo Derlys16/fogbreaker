@@ -41,16 +41,7 @@ function ns.ExportText()
   for z, s in pairs(db.rugged or {}) do
     if not s.imported and s.n > 0 then lines[#lines + 1] = table.concat({ "R", Clean(z), string.format("%.3f", s.sum / s.n), s.n }, ";") end
   end
-  -- positions signalées erronées (avec la vraie position si tu l'as découverte depuis)
-  local nflags = 0
-  for k, e in pairs(db.flags or {}) do
-    if e.src ~= "import" then
-      nflags = nflags + 1
-      lines[#lines + 1] = table.concat({ "E", Clean(k), Clean(e.zone), e.x or "", e.y or "", Clean(e.src), Clean(e.name),
-        e.realX or "", e.realY or "" }, ";")
-    end
-  end
-  return table.concat(lines, "\n"), #keys, #pk, nflags
+  return table.concat(lines, "\n"), #keys, #pk
 end
 
 -- Renvoie le nombre de positions, de passages et de noms ajoutés. N'écrase jamais tes propres relevés.
@@ -75,13 +66,6 @@ function ns.ImportText(text)
       if x and y and not db.passes[f[2]] then
         db.passes[f[2]] = { m = tonumber(f[3]), x = x, y = y }
         nw = nw + 1
-      end
-    elseif f[1] == "E" and #f >= 7 then
-      db.flags = db.flags or {}
-      local key = tonumber(f[2]) or f[2]
-      if not db.flags[key] then
-        db.flags[key] = { zone = f[3], x = tonumber(f[4]), y = tonumber(f[5]), src = "import", name = f[7],
-          realX = tonumber(f[8]), realY = tonumber(f[9]) }
       end
     elseif f[1] == "C" and #f >= 7 then
       db.shortcuts = db.shortcuts or {}
@@ -161,9 +145,9 @@ function ns.ShowShare(mode)
       ns.Update(ns.placed)
     end)
   else
-    local text, np, nw, nflags = ns.ExportText()
+    local text, np, nw = ns.ExportText()
     f.title:SetText(T("Exporter mes relevés"))
-    f.help:SetText(string.format(T("%d position(s), %d passage(s), %d signalement(s). Ctrl+C pour copier, puis partage le texte ou envoie-le au développeur pour corriger la base."), np, nw, nflags))
+    f.help:SetText(string.format(T("%d position(s), %d passage(s). Ctrl+C pour copier, puis partage le texte ou envoie-le au développeur pour corriger la base."), np, nw))
     f.edit:SetText(text)
     f.action:SetText(T("Tout sélectionner"))
     f.action:SetScript("OnClick", function() f.edit:SetFocus(); f.edit:HighlightText() end)

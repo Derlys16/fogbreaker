@@ -4,6 +4,16 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.5.1", date = "2026-12-02", title = "Prochain point au clic droit, trajets plus courts, interrupteur",
+    notes = {
+      "Clic droit sur une sous-zone : elle devient le prochain point à visiter, et le reste du trajet est recalculé depuis elle. Second clic droit : retour au trajet optimisé. Le choix s'efface une fois le point découvert.",
+      "Le signalement « position erronée » est supprimé (clic droit, export, partage).",
+      "Optimiseur de trajet renforcé : plusieurs points de départ essayés, et les étapes peuvent être déplacées par blocs. Sur Orneval complet, le trajet est 3 à 6 % plus court.",
+      "Relief relevé en Orneval, Durotar et Azshara intégré à la base (par exemple le Val Hurlant > L'Ombrage, 2 fois plus long que la ligne droite).",
+      "Bouton ON/OFF (fenêtre et petit cadre, ou /explo pause et /explo on) : en pause, plus rien sur la carte du monde ni de marqueurs automatiques. L'addon continue d'apprendre en silence.",
+    },
+  },
+  {
     v = "2.5.0", date = "2026-12-02", title = "English, autodiagnostic et raccourcis appris",
     notes = {
       "L'addon existe en anglais et en français. Par défaut : français si ton jeu est en français, anglais sinon. Ton choix (onglet Données ou /explo lang) est retenu.",

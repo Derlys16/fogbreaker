@@ -1,6 +1,13 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.5.1"] = { title = "Next point on right-click, shorter routes, on/off switch", notes = {
+    "Right-click a subzone: it becomes the next point to visit, and the rest of the route is recomputed from it. Right-click again: back to the optimized route. The choice is cleared once the point is discovered.",
+    "The \"wrong position\" report is removed (right-click, export, sharing).",
+    "Stronger route optimizer: several starting points are tried, and steps can be moved in blocks. On a full Ashenvale run, the route is 3 to 6% shorter.",
+    "Terrain measured in Ashenvale, Durotar and Azshara added to the base (e.g. Howling Vale > Bough Shadow, twice as long as a straight line).",
+    "ON/OFF button (window and small frame, or /explo pause and /explo on): when paused, nothing on the world map and no automatic waypoints. The addon keeps learning silently.",
+  } },
   ["2.5.0"] = { title = "English, self-diagnostic and learned shortcuts", notes = {
     "The addon is now available in English and French. Default: French if your game is in French, English otherwise. Your choice (Data tab or /explo lang) is remembered.",
     "Self-diagnostic: /explo diag (or the Data tab button) checks what works in your game. At login, a line warns you only if something is wrong.",

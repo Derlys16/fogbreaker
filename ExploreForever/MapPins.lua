@@ -56,7 +56,7 @@ local function Pin(i)
     GameTooltip:AddLine((it.fp and (BLUE .. T("Vol : ")) or (GOLD .. it.index .. ". ")) .. it.name .. "|r")
     GameTooltip:AddLine(ns.XY(it.x, it.y), 1, 1, 1)
     if not it.fp and ns.SourceLabel then GameTooltip:AddLine(T("Fiabilité : ") .. ns.SourceLabel(it.src), 0.8, 0.8, 0.8) end
-    if it.flagged then GameTooltip:AddLine(T("Signalée erronée par toi."), 1, 0.3, 0.3) end
+    if ns.IsNext and ns.IsNext(it) then GameTooltip:AddLine(T("Choisie comme prochain point."), 1, 0.82, 0) end
     GameTooltip:AddLine(T("Clic : un seul marqueur vers ce point"), 0.8, 0.8, 0.8)
     GameTooltip:Show()
   end)
@@ -129,6 +129,7 @@ function ns.DrawMapPins()
   if not (WorldMapFrame and WorldMapFrame:IsShown()) then return end
   if not Overlay() then return end
   HideAll()
+  if ns.IsPaused and ns.IsPaused() then return end
   if ExploreForeverDB.mapPins == false and not ExploreForeverDB.mapFlights then return end
 
   local mapID = WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
@@ -144,10 +145,8 @@ function ns.DrawMapPins()
   -- points : le joueur (s'il est sur cette carte), puis le trajet
   local pts = {}
   if px then pts[#pts + 1] = { x = px, y = py, player = true } end
-  local flagged = {}
   for _, it in ipairs(route) do
-    if it.x and it.flagged then flagged[#flagged + 1] = { x = it.x, y = it.y, item = it }
-    elseif it.hop then
+    if it.hop then
       pts[#pts + 1] = { x = it.x, y = it.y, item = it }
       pts[#pts + 1] = { x = it.toX, y = it.toY, arrival = true }     -- le vol : tracé en bleu
     elseif it.x then pts[#pts + 1] = { x = it.x, y = it.y, item = it } end
@@ -168,8 +167,6 @@ function ns.DrawMapPins()
     l:Show()
   end
 
-  -- les positions signalées erronées : en rouge, hors du trajet
-  for _, pt in ipairs(flagged) do pts[#pts + 1] = pt end
   local np = 0
   for _, pt in ipairs(pts) do
     if pt.item then
@@ -181,8 +178,6 @@ function ns.DrawMapPins()
       p:SetPoint("CENTER", overlay, "TOPLEFT", pt.x / 100 * w / inv, -pt.y / 100 * h / inv)
       if pt.item.hop then
         p.icon:SetTexture(FLY_TEX); p.num:SetText("")
-      elseif pt.item.flagged then
-        p.icon:SetTexture("Interface\\COMMON\\Indicator-Red"); p.num:SetText("")
       elseif pt.item.fp then
         p.icon:SetTexture(FLY_TEX); p.num:SetText(pt.item.index or "")   -- numéroté comme les autres étapes
       else

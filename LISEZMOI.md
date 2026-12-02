@@ -14,7 +14,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 - **Points de vol** : ceux de ta faction que ton personnage ne connaît pas s'ajoutent au trajet (icône de vol). L'addon apprend ceux que tu connais quand tu ouvres la carte d'un maître de vol.
 - **Onglet Zone** : progression, sous-zones manquantes dans l'ordre de parcours avec la distance.
   - Clic gauche sur une ligne : un seul marqueur, vers cette sous-zone.
-  - Clic droit : signale la position comme erronée (la vraie position est jointe à la découverte, et part dans l'export).
+  - Clic droit : en fait le prochain point à visiter, le reste du trajet est recalculé depuis lui (second clic droit : retour au trajet optimisé).
   - Maj + clic droit : revient à la position de la base après une correction.
 - **Et ensuite ?** : quand ta zone est finie, la prochaine zone la plus rentable depuis ta position (bateau, vol ou à pied), avec deux alternatives. Clic : marqueur vers le point de départ.
 - **Onglet Azeroth** : une carte par continent (clic pour filtrer), la liste des zones, et la vue **Itinéraire** : l'ordre le plus court pour finir un continent, selon ta faction, ton niveau et tes vols.
@@ -43,6 +43,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 | `/explo ici N` / `/explo oubli N` | corriger / rétablir la position de la sous-zone N |
 | `/explo notes` / `/explo version` | notes de version / version installée |
 | `/explo carte` | trajet numéroté sur la carte du monde (activer/désactiver) |
+| `/explo pause` / `/explo on` | tout mettre en pause (rien sur la carte, pas de marqueurs) / réactiver ; aussi le bouton ON/OFF |
 | `/explo minimap` | afficher/masquer le bouton de la minicarte |
 | `/explo lang` [`fr`/`en`] | langue de l'addon |
 | `/explo diag` | autodiagnostic : ce qui marche ou non dans ton jeu |

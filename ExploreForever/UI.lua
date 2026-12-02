@@ -134,6 +134,26 @@ end
 local collapse = TinyButton(main, "-", L("Réduire"))
 collapse:SetSize(20, 20); collapse:SetPoint("RIGHT", close, "LEFT", -2, 0)
 
+-- Interrupteur général de l'exploration (marqueurs automatiques + affichage sur la carte)
+local function PauseTip()
+  return ns.IsPaused() and T("Exploration en pause : clic pour la réactiver")
+    or T("Exploration active : clic pour la mettre en pause (plus rien sur la carte)")
+end
+local pauseButtons = {}
+local function PauseButton(parent)
+  local b = TinyButton(parent, "", PauseTip)
+  b:SetSize(30, 16)
+  b:SetScript("OnClick", function() ns.SetPaused(not ns.IsPaused()) end)
+  pauseButtons[#pauseButtons + 1] = b
+  return b
+end
+local function UpdatePauseButtons()
+  local label = ns.IsPaused() and "|cffff5f5fOFF|r" or "|cff7fff7fON|r"
+  for _, b in ipairs(pauseButtons) do b.t:SetText(label) end
+end
+local mainPause = PauseButton(main)
+mainPause:SetPoint("RIGHT", collapse, "LEFT", -2, 0)
+
 ---------------------------------------------------------------- onglets
 local tabs, pages = {}, {}
 local currentTab = 1
@@ -267,19 +287,20 @@ function ns.ItemClick(it, button)
     if IsShiftKeyDown() and it.custom then
       ns.Forget(it); ns.Print(it.name .. T(" : position de la base rétablie."))
     elseif it.x then
-      local zone = st and st.ach and st.ach.data and st.ach.data.name
-      if ns.ToggleFlag(it, zone) then
-        ns.Print(string.format(T("%s : position %s signalée erronée. Elle partira dans ton export (/explo export)."), it.name, ns.XY(it.x, it.y)))
-        Sound("IG_MAINMENU_OPTION_CHECKBOX_OFF", "MAP_PING")
+      local set = ns.SetNext(it)
+      if set then
+        ns.Print(string.format(T("%s : prochain point à visiter. Le reste du trajet part de là."), it.name))
+        Sound("MAP_PING")
       else
-        ns.Print(it.name .. T(" : signalement annulé."))
+        ns.Print(it.name .. T(" : retour au trajet optimisé."))
       end
+    else
+      ns.Print(it.name .. T(" : position inconnue, impossible d'en faire la prochaine étape."))
     end
     ns.Update(ns.placed)
   else
-    if it.flagged then ns.Print(it.name .. T(" : position signalée erronée, pas de marqueur. Clic droit pour annuler le signalement."))
-    elseif ns.Goto(it) then Sound("MAP_PING"); ns.Print(T("cap sur ") .. it.name .. " !")
-    else ns.Print(it.name .. T(" : position inconnue. Clic droit sur place pour l'enregistrer.")) end
+    if ns.Goto(it) then Sound("MAP_PING"); ns.Print(T("cap sur ") .. it.name .. " !")
+    else ns.Print(it.name .. T(" : position inconnue. Sur place, tape /explo ici N pour l'enregistrer.")) end
     if ns.RefreshAll then ns.RefreshAll() end
   end
 end
@@ -313,10 +334,9 @@ function ns.ItemTooltip(owner, it)
     GameTooltip:AddLine(T("Point de vol : ") .. it.name)
     GameTooltip:AddLine(T("Pas encore découvert") .. (my == "A" and T(" (Alliance).") or (my == "H" and T(" (Horde).") or ".")), 1, 1, 1)
     GameTooltip:AddLine(T("Parle au maître de vol sur place pour l'apprendre."), 0.8, 0.8, 0.8, true)
-    if it.flagged then GameTooltip:AddLine(T("Position signalée erronée par toi."), 1, 0.3, 0.3) end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(T("Clic gauche : y aller"), 0.8, 0.8, 0.8)
-    GameTooltip:AddLine(it.flagged and T("Clic droit : annuler le signalement") or T("Clic droit : signaler la position comme erronée"), 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(ns.IsNext(it) and T("Clic droit : rendre la main au trajet optimisé") or T("Clic droit : en faire le prochain point à visiter"), 0.8, 0.8, 0.8)
     GameTooltip:Show()
     return
   end
@@ -329,15 +349,16 @@ function ns.ItemTooltip(owner, it)
       local label, color = ns.SourceLabel(it.src)
       local c = color == "Green" and { 0.5, 1, 0.5 } or (color == "Yellow" and { 1, 0.82, 0 } or { 0.6, 0.6, 0.6 })
       GameTooltip:AddLine(T("Fiabilité : ") .. label, c[1], c[2], c[3])
-      if it.netFlagged then GameTooltip:AddLine(T("Signalée erronée par plusieurs joueurs."), 1, 0.3, 0.3)
-      elseif it.flagged then GameTooltip:AddLine(T("Signalée erronée par toi."), 1, 0.3, 0.3) end
+      if ns.IsNext(it) then GameTooltip:AddLine(T("Choisie comme prochain point."), 1, 0.82, 0) end
       if it.netCount then GameTooltip:AddLine(T("Confirmée par ") .. it.netCount .. T(" joueurs."), 0.5, 1, 0.5) end
     else
       GameTooltip:AddLine(T("Position inconnue."), 1, 0.5, 0.5)
     end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(T("Clic gauche : y aller (un seul marqueur)"), 0.8, 0.8, 0.8)
-    GameTooltip:AddLine(it.flagged and T("Clic droit : annuler le signalement") or T("Clic droit : signaler la position comme erronée"), 0.8, 0.8, 0.8)
+    if it.x then
+      GameTooltip:AddLine(ns.IsNext(it) and T("Clic droit : rendre la main au trajet optimisé") or T("Clic droit : en faire le prochain point à visiter"), 0.8, 0.8, 0.8)
+    end
     if it.custom then GameTooltip:AddLine(T("Maj + clic droit : revenir à la position de la base"), 0.8, 0.8, 0.8) end
   end
   GameTooltip:Show()
@@ -368,7 +389,6 @@ local function InfoText(it)
   if it.hop then
     return BLUE .. string.format("-%d min", math.max(1, math.floor(it.walkMin - it.flyMin + 0.5))) .. "|r"
   end
-  if it.flagged then return RED .. "signalée|r |TInterface\\COMMON\\Indicator-Red:10|t" end
   local star = it.fp and "" or (" " .. SourceDot(it.src))
   if not it.x then return RED .. T("position ?|r") end
   if it.dist then
@@ -494,7 +514,8 @@ local function RefreshZone()
   for _, it in ipairs(st.route) do
     i = i + 1
     local r = ZoneRow(i); r.item = it; r:Show()
-    r.num:SetText(it.hop and FLY_ICON or (it.fp and (GOLD .. it.index .. "|r" .. FLY_ICON)) or (GOLD .. it.index .. ".|r")); r.num:Show(); r.check:Hide()
+    r.num:SetText((it.hop and FLY_ICON or (it.fp and (GOLD .. it.index .. "|r" .. FLY_ICON)) or (GOLD .. it.index .. ".|r"))
+      .. (ns.IsNext(it) and "|TInterface\\COMMON\\Indicator-Yellow:10|t" or "")); r.num:Show(); r.check:Hide()
     if it.hop then
       r.name:SetText(BLUE .. it.name .. "|r" .. GREY .. T("  depuis ") .. it.depName .. "|r")
     else
@@ -995,11 +1016,7 @@ local function FlightRow(i)
   r:SetScript("OnClick", function(self, button)
     local it = self.item
     if not it then return end
-    if button == "RightButton" then
-      if ns.ToggleFlag(it, it.zone) then ns.Print(it.name .. T(" : position signalée erronée.")) else ns.Print(it.name .. T(" : signalement annulé.")) end
-      ns.RefreshFlights()
-      return
-    end
+    if button == "RightButton" then return end
     if it.known then return end
     if it.map and ns.Goto(it) then ns.Print(T("cap sur le point de vol ") .. it.name .. " !"); Sound("MAP_PING")
     else ns.Print(it.name .. T(" : impossible de poser un marqueur (carte de la zone inconnue).")) end
@@ -1010,11 +1027,9 @@ local function FlightRow(i)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(it.name)
     GameTooltip:AddLine(it.zoneName .. "  (" .. ns.XY(it.x, it.y) .. ")", 0.8, 0.8, 0.8)
-    if it.flagged then GameTooltip:AddLine(T("Position signalée erronée par toi."), 1, 0.3, 0.3) end
     if it.known then GameTooltip:AddLine(T("Déjà connu."), 0.5, 1, 0.5)
     elseif it.unsure then GameTooltip:AddLine(T("Pas encore vérifié : ouvre la carte d'un maître de vol."), 1, 0.82, 0, true)
     else GameTooltip:AddLine(T("À récupérer. Clic : poser un marqueur."), 0.55, 0.83, 1) end
-    GameTooltip:AddLine(it.flagged and T("Clic droit : annuler le signalement") or T("Clic droit : signaler la position comme erronée"), 0.8, 0.8, 0.8)
     GameTooltip:Show()
   end)
   r:SetScript("OnLeave", GameTooltip_Hide)
@@ -1052,7 +1067,7 @@ function ns.RefreshFlights()
   vBar:Set(known, total)
   vBar.text:SetText(known .. " / " .. total .. T(" connus"))
   if ns.FlightsSynced() then
-    vNote:SetText(GREY .. T("Référence : la carte du maître de vol. Clic : marqueur · clic droit : signaler.|r"))
+    vNote:SetText(GREY .. T("Référence : la carte du maître de vol. Clic : marqueur.|r"))
   else
     vNote:SetText(RED .. T("Pas encore vérifié : ouvre la carte d'un maître de vol pour savoir lesquels tu connais.|r"))
   end
@@ -1080,7 +1095,7 @@ function ns.RefreshFlights()
         r.icon:SetTexture("Interface\\TaxiFrame\\UI-Taxi-Icon-Green")
         r.name:SetText((f.unsure and "" or BLUE) .. f.name .. (f.unsure and (GREY .. "  ?|r") or "|r"))
       end
-      r.zone:SetText(GREY .. f.zoneName .. "|r" .. (f.flagged and " |TInterface\\COMMON\\Indicator-Red:10|t" or ""))
+      r.zone:SetText(GREY .. f.zoneName .. "|r" .. "")
       r:Show()
       y = y + VROW_H
     end
@@ -1215,16 +1230,16 @@ local function RefreshData()
     shareStatus:SetText(GREY .. T("Rien n'est envoyé ni utilisé.|r"))
   end
   mineText:SetText(string.format(
-    T("Positions relevées : %s%d|r   ·   corrections : %s%d|r   ·   signalements : %s%d|r\n") ..
+    T("Positions relevées : %s%d|r   ·   corrections : %s%d|r\n") ..
     T("Passages entre zones : %s%d|r   ·   relief : %s%d|r paire(s), %s%d|r zone(s)\n") ..
     T("Vols chronométrés : %s%d|r   ·   traversées mesurées : %s%d|r"),
-    GOLD, d.auto, GOLD, d.manual, GOLD, d.flags, GOLD, d.passes, GOLD, d.legs, GOLD, d.rugged, GOLD, d.flights, GOLD, d.crossings))
+    GOLD, d.auto, GOLD, d.manual, GOLD, d.passes, GOLD, d.legs, GOLD, d.rugged, GOLD, d.flights, GOLD, d.crossings))
   netText:SetText(string.format(
     T("Données reçues : %s%d|r, dont %s%d|r retenue(s) (confirmées par 3 joueurs ou plus)\n") ..
-    T("Positions : %s%d|r / %d   ·   signalements : %s%d|r / %d\n") ..
+    T("Positions : %s%d|r / %d\n") ..
     T("Relief : %s%d|r / %d   ·   passages : %s%d|r / %d"),
     GOLD, d.netTotal, GREEN, d.netKept,
-    GREEN, d.netP.kept, d.netP.total, GREEN, d.netE.kept, d.netE.total,
+    GREEN, d.netP.kept, d.netP.total,
     GREEN, d.netL.kept + d.netR.kept, d.netL.total + d.netR.total, GREEN, d.netW.kept, d.netW.total))
 end
 
@@ -1254,6 +1269,7 @@ end
 
 ---------------------------------------------------------------- rafraîchissement
 Refresh = function()
+  UpdatePauseButtons()
   if not main:IsShown() then return end
   headSub:SetText(GREY .. "v" .. ns.VERSION .. (ns.HasTomTom() and "  ·  TomTom" or T("  ·  repère natif")) .. "|r")
   if currentTab == 1 then RefreshZone()
@@ -1293,9 +1309,11 @@ local mClose = TinyButton(mini, "x", L("Fermer"))
 mClose:SetPoint("TOPRIGHT", -5, -5)
 local mExpand = TinyButton(mini, "+", L("Agrandir"))
 mExpand:SetPoint("RIGHT", mClose, "LEFT", -2, 0)
+local mPause = PauseButton(mini)
+mPause:SetPoint("RIGHT", mExpand, "LEFT", -2, 0)
 
 local mTitle = mini:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-mTitle:SetPoint("TOPLEFT", 10, -8); mTitle:SetPoint("RIGHT", mExpand, "LEFT", -4, 0)
+mTitle:SetPoint("TOPLEFT", 10, -8); mTitle:SetPoint("RIGHT", mPause, "LEFT", -4, 0)
 mTitle:SetJustifyH("LEFT"); mTitle:SetWordWrap(false)
 
 local mLines = {}
@@ -1323,6 +1341,7 @@ local function MiniMessage(n, text)
 end
 
 local function RefreshMini()
+  UpdatePauseButtons()
   if not mini:IsShown() then return end
   local st = ns.state or ns.ZoneState()
   for _, l in ipairs(mLines) do l:Hide(); l.item = nil end

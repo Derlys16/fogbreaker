@@ -330,62 +330,42 @@ for _, v in ipairs({ "zones", "route", "chars" }) do ExploreForeverDB.azView = v
 ns.SelectTab(1); ns.SelectTab(4)
 check(true, "vues Zones / Itinéraire (session) / Persos et partage affichés sans erreur")
 
--- signalement d'une position erronée (clic droit)
-playerMap = 1
-ns.Update(false)
-local lac
-for _, it in ipairs(ns.state.missing) do if it.name == "Lac Placide" then lac = it end end
-ns.ItemClick(lac, "RightButton")
-ns.Update(false)
-local flagged
-for _, it in ipairs(ns.state.missing) do if it.name == "Lac Placide" then flagged = it end end
-check(flagged.flagged and ExploreForeverDB.flags[flagged.key].x == 40, "clic droit : position signalée erronée (40, 58)")
-ns.ItemTooltip(nil, flagged)
-ACH[2].crit[2][2] = true                     -- puis on découvre le Lac Placide, joueur en 40, 65
-ns.Update(false)
-local fl = ExploreForeverDB.flags[flagged.key]
-check(fl.realX == 40 and fl.realY == 65, "à la découverte : la vraie position est jointe au signalement")
-local exp = ns.ExportText()
-check(exp:find("\nE;" .. flagged.key .. ";Redridge Mountains;40;58;", 1, true) and exp:find(";40;65", 1, true), "export : signalement avec position fausse et vraie")
--- une position signalée ne guide plus le trajet
+-- clic droit : imposer le prochain point à visiter
 playerMap = 1
 ACH[2].crit[1][2] = false
 ns.Update(false)
-local canyonIt
-for _, it in ipairs(ns.state.route) do if it.name == "Canyons des Carmines" then canyonIt = it end end
-local firstBefore = ns.state.route[1].name
-ns.ToggleFlag(canyonIt, "Redridge Mountains")
+local optimized = {}
+for i, it in ipairs(ns.state.route) do optimized[i] = it.name end
+local lastIt = ns.state.route[#ns.state.route]
+local lastName = lastIt.name
+ns.ItemClick(lastIt, "RightButton")
 ns.Update(false)
-local last = ns.state.route[#ns.state.route]
-check(last.name == "Canyons des Carmines" and last.flagged and not last.dist, "signalée : passe en fin de trajet, sans distance")
-check(ns.PlaceMarkers({ last }) == 0, "signalée : aucun marqueur posé dessus")
+check(ns.state.route[1].name == lastName and ns.state.route[1].forced, "clic droit : " .. lastName .. " devient le prochain point")
+check(#ns.state.route == #optimized, "le reste du trajet est conservé (recalculé depuis ce point)")
+ns.ItemTooltip(nil, ns.state.route[1])
 ns.DrawMapPins()
-ns.ToggleFlag(last, "Redridge Mountains")
+ns.SelectTab(1)
+ns.ItemClick(ns.state.route[1], "RightButton")
 ns.Update(false)
-check(ns.state.route[1].name == firstBefore, "signalement annulé : l'ordre d'origine revient")
+check(ns.state.route[1].name == optimized[1] and not ExploreForeverDB.nextKey, "second clic droit : retour au trajet optimisé")
+-- le point imposé est oublié une fois découvert
+local forcedIt = ns.state.route[#ns.state.route]
+ns.SetNext(forcedIt)
+for _, c in ipairs(ACH[2].crit) do if c[1] == forcedIt.name then c[2] = true end end
+ns.Update(false)
+check(not ExploreForeverDB.nextKey, "point imposé découvert : l'optimisation reprend la main")
+for _, c in ipairs(ACH[2].crit) do c[2] = false end
+ns.Update(false)
+check(not ExploreForeverDB.flags, "anciens signalements supprimés")
 
-local again = { key = "k-test", name = "Test", x = 1, y = 1 }
-ns.ToggleFlag(again); ns.ToggleFlag(again)
-check(not ExploreForeverDB.flags["k-test"], "second clic droit : signalement annulé")
-
--- positions exactes par critère (guide Forever) et signalement levé par la mise à jour
-ExploreForeverDB.flags = ExploreForeverDB.flags or {}
-ExploreForeverDB.flags[1015] = { name = "Camp Boff", zone = "Badlands", x = 51, y = 76, src = "estimate" }
+-- positions exactes par critère (guide Forever)
 playerMap = 1418
-local said = {}
-local oldAdd = DEFAULT_CHAT_FRAME.AddMessage
-DEFAULT_CHAT_FRAME.AddMessage = function(_, m) said[#said + 1] = m end
 ns.Update(false)
-DEFAULT_CHAT_FRAME.AddMessage = oldAdd
 local byName = {}
 for _, it in ipairs(ns.state.missing) do byName[it.name] = it end
 check(byName["Camp Boff"].x == 61.8 and byName["Camp Boff"].y == 70 and byName["Camp Boff"].src == "guide", "Camp Boff : position exacte 61.8, 70 (guide)")
 check(byName["Goulet de la Bourrasque"].x == 65.8, "nom français inconnu de la base, position trouvée par l'ID du critère")
 check(byName["La Terrasse du Faiseur"].x == 47.1 and byName["Site de fouilles de Martèlorteil"].x == 53.8, "Terrasse du Faiseur et Martèlorteil placés")
-check(not ExploreForeverDB.flags[1015] and not byName["Camp Boff"].flagged, "signalement de Camp Boff levé par la correction")
-local warned = false
-for _, m in ipairs(said) do if m:find("Camp Boff : position corrigée depuis ton signalement (51, 76 > 61.8, 70)", 1, true) then warned = true end end
-check(warned, "le joueur est prévenu : « position corrigée par la mise à jour »")
 check(ns.XY(61.8, 70) == "61.8, 70", "affichage lisible des coordonnées")
 
 -- relief appris : trajets réels entre deux découvertes, avec filtres
@@ -484,19 +464,17 @@ do
   local anyName = false
   for k in pairs(stored) do if k:find("Aria") then anyName = true end end
   check(not anyName, "aucun nom de joueur conservé (empreintes seulement)")
-  -- signalement communautaire de la position du guide
+  -- les signalements des anciennes versions (E) sont ignorés ; le guide n'est pas écrasé par le réseau
   playerMap = 1418
   for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("E,1015,61.8,70.0", who) end
+  check(not ExploreForeverDB.net.E, "anciens signalements reçus ignorés")
   ACH[5].crit[1][2] = false
   ExploreForeverDB.pos[1015] = nil              -- joueur qui n'y est jamais allé
+  for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("P,1015,63.0,68.0", who) end
   ns.Update(false)
   local boff
   for _, it in ipairs(ns.state.route) do if it.name == "Camp Boff" then boff = it end end
-  check(boff.netFlagged and boff.flagged and ns.state.route[#ns.state.route].name == "Camp Boff", "position du guide signalée par 3 joueurs : sortie du trajet")
-  for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("P,1015,63.0,68.0", who) end
-  ns.Update(false)
-  for _, it in ipairs(ns.state.route) do if it.name == "Camp Boff" then boff = it end end
-  check(boff.src == "network" and boff.x == 63 and not boff.flagged, "puis remplacée par la position confirmée par les joueurs")
+  check(boff.src == "guide" and boff.x == 61.8, "position du guide conservée face au réseau")
   -- relief et passages partagés
   for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("R,Searing Gorge,1.5", who) end
   check(math.abs(select(1, ns.Ratio("Searing Gorge")) - 1.5) < 0.01, "relief d'une zone appris par le partage")
@@ -585,6 +563,55 @@ do
   -- le raccourci sert dans le calcul : Strangleronce > Durotar
   local plan = ns.PlanRoute("K")
   check(true, "itinéraire avec raccourcis calculé sans erreur")
+end
+
+-- optimiseur : Orneval complet (18 sous-zones, relief relevé), meilleur que l'ancien glouton + 2-opt
+do
+  local P = { {2.6,30.1,1323},{18.8,39.6,1324},{26.9,37.9,1325},{36.1,34.4,1326},{19.9,51.8,1327},{25.1,62.2,1328},
+    {36.7,50.9,1329},{44.2,44.8,1330},{34.4,68.2,1331},{49.4,71.7,1332},{50.6,39.6,1333},{59.8,51.8,1334},
+    {63.9,83.8,1335},{72.5,63.9,1336},{80.6,50.0,1337},{93.9,36.1,1338},{88.2,57.0,1339},{81.8,68.2,1340} }
+  local legs = { ["1331|1335"]=1.644, ["1328|1331"]=1.129, ["1333|1338"]=2.081, ["1326|1330"]=1.261, ["1326|1327"]=1.089, ["1327|1328"]=1.220 }
+  local function cost(a, b)
+    local k = a.key and b.key and (math.min(a.key, b.key) .. "|" .. math.max(a.key, b.key))
+    return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) * ((k and legs[k]) or 1.404)
+  end
+  local function total(nodes, r) local s, prev = 0, nodes[0]; for _, k in ipairs(r) do s = s + cost(prev, nodes[k]); prev = nodes[k] end return s end
+  local cases = { { 66, 87, 340 }, { 12, 34, 350 }, { 73, 61, 359 } }
+  local t0 = os.clock()
+  for _, c in ipairs(cases) do
+    local nodes = { [0] = { x = c[1], y = c[2] } }
+    for i, p in ipairs(P) do nodes[i] = { x = p[1], y = p[2], key = p[3] } end
+    local r = ns.SolvePath(nodes, #P, cost)
+    local seen = {}
+    for _, k in ipairs(r) do seen[k] = true end
+    local all = #r == #P
+    for i = 1, #P do all = all and seen[i] end
+    check(all and total(nodes, r) <= c[3], string.format("Orneval depuis %d,%d : %.1f (ancien optimiseur : bien plus long)", c[1], c[2], total(nodes, r)))
+  end
+  local ms = (os.clock() - t0) * 1000 / #cases
+  check(ms < 150, string.format("optimiseur rapide : %.0f ms par calcul (18 étapes)", ms))
+end
+
+-- interrupteur général : pause / reprise
+do
+  playerMap = 1
+  for _, c in ipairs(ACH[2].crit) do c[2] = false end
+  ns.Update(false)
+  ns.placed = true                              -- marqueurs posés avant la pause
+  ns.SetPaused(true)
+  check(ns.IsPaused() and not ns.placed, "pause : marqueurs effacés")
+  local placedCalls = 0
+  local oldPlace = ns.PlaceMarkers
+  ns.PlaceMarkers = function(...) placedCalls = placedCalls + 1; return oldPlace(...) end
+  ns.Update(true)
+  ns.PlaceMarkers = oldPlace
+  check(placedCalls == 0, "pause : pas de marqueurs automatiques")
+  ns.DrawMapPins(); ns.RefreshAll()
+  SlashCmdList.EXPLOREFOREVER("on")
+  check(not ns.IsPaused(), "/explo on : exploration réactivée")
+  SlashCmdList.EXPLOREFOREVER("pause")
+  check(ns.IsPaused(), "/explo pause")
+  ns.SetPaused(false)
 end
 
 -- notes de version
