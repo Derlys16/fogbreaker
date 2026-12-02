@@ -304,7 +304,7 @@ PlanRouteCore = function(filter, budget)
     local hops = PathTo(prev, pick)
     total = total + dist[pick]
     local r = targets[pick]
-    local explore = (r.total - r.done) * perSub
+    local explore = (r.total - r.done) * perSub * (ns.Calibration and ns.Calibration() or 1)
     elapsed = elapsed + dist[pick] + explore
     steps[#steps + 1] = { row = r, zone = pick, hops = hops, cost = dist[pick], explore = explore, elapsed = elapsed }
     if budget and not cut and elapsed > budget then cut = #steps end

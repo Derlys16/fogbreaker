@@ -4,6 +4,15 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.12.0", date = "2026-12-02", title = "Bilans de zone",
+    notes = {
+      "À la fin d'une zone, un bilan dans le chat : sous-zones découvertes, temps de déplacement réel (les pauses et les vols ne comptent pas) et estimation de départ.",
+      "Après 2 bilans, l'écart moyen corrige les estimations de temps de l'itinéraire et du planning de session (entre ×0.5 et ×2).",
+      "/explo bilan : tes derniers bilans et la correction actuelle.",
+      "Le temps moyen par sous-zone ne peut plus tomber à presque zéro quand deux découvertes se suivent de très près.",
+    },
+  },
+  {
     v = "2.11.0", date = "2026-12-02", title = "Flèche intégrée",
     notes = {
       "Une flèche déplaçable indique la prochaine étape : direction, distance en mètres et temps restant à ta vitesse. Elle devient verte quand tu y es, et passe toute seule à l'étape suivante à chaque découverte.",

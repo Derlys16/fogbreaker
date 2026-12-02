@@ -1,6 +1,12 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.12.0"] = { title = "Zone recaps", notes = {
+    "When you finish a zone, a recap in chat: subzones discovered, real travel time (breaks and flights don't count) and the starting estimate.",
+    "After 2 recaps, the average gap adjusts the time estimates of the route and session planning (between ×0.5 and ×2).",
+    "/explo bilan: your latest recaps and the current adjustment.",
+    "The average time per subzone can no longer drop to almost zero when two discoveries happen very close together.",
+  } },
   ["2.11.0"] = { title = "Built-in arrow", notes = {
     "A movable arrow points to the next step: direction, distance in yards and time left at your speed. It turns green when you're there, and moves on to the next step by itself after each discovery.",
     "Click a step (list or map): the arrow follows it.",

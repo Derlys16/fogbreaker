@@ -1286,7 +1286,11 @@ function ns.MeasuredCross(zone)
   local v = Avg(Times().cross[zone])
   return v and v / ns.SpeedFactor()
 end
-function ns.ExploreMinutes() return (Avg(Times().disc) or 2) / ns.SpeedFactor() end
+function ns.ExploreMinutes()
+  local m = (Avg(Times().disc) or 2) / ns.SpeedFactor()
+  if m ~= m then m = 2 end
+  return math.max(0.5, math.min(10, m))    -- deux découvertes presque simultanées ne doivent pas tout fausser
+end
 
 ---------------------------------------------------------------- vitesse de déplacement
 -- Mesurée : on relève GetUnitSpeed toutes les 3 s en déplacement (hors vol, hors nage) et on garde
@@ -1494,6 +1498,7 @@ local function Help()
     T("/explo carte — trajet numéroté sur la carte du monde (on/off)"),
     T("/explo pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"),
     T("/explo fleche — afficher/masquer la flèche vers la prochaine étape"),
+    T("/explo bilan — tes derniers bilans de zone et la correction des estimations"),
     T("/explo chemins — afficher les chemins connus sur la carte (/explo chemins effacer : ceux de la zone)"),
     T("/explo suite — la prochaine zone la plus rentable depuis ta position"),
     T("/explo pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone"),
@@ -1578,6 +1583,8 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     local on = not (ns.ArrowShown and ns.ArrowShown())
     ns.SetArrow(on)
     Print(T("flèche : ") .. (on and T("|cff7fff7factivée|r") or T("|cffff7f7fdésactivée|r")))
+  elseif cmd == "bilan" or cmd == "bilans" or cmd == "recap" then
+    ns.PrintRecaps()
   elseif cmd == "pause" or cmd == "off" then
     ns.SetPaused(true)
   elseif cmd == "on" or cmd == "reprise" or cmd == "resume" then

@@ -116,7 +116,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "Arrow.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "Arrow.lua", "Recap.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -852,6 +852,38 @@ do
   ns.SetPaused(false)
   SlashCmdList.EXPLOREFOREVER("fleche"); check(not ns.ArrowShown() and ExploreForeverDB.arrow == false, "/explo fleche : masquée")
   ns.arrowTarget = nil
+end
+
+-- 2.12 : bilans de zone et calibration
+do
+  ExploreForeverDB.calib = nil; ExploreForeverDB.recaps = nil
+  playerMap = 1; for _, c in ipairs(ACH[2].crit) do c[2] = false end
+  ns.Update(false)
+  local st = ns.state
+  ns.RecapTrack(st)
+  speed = 7
+  for i = 1, 600 do clock = clock + 1; ns.RecapTick() end            -- 10 min en mouvement
+  speed = 0
+  for i = 1, 300 do clock = clock + 1; ns.RecapTick() end            -- 5 min immobile : seules les 20 premières s comptent
+  local said = {}
+  local oldAdd = DEFAULT_CHAT_FRAME.AddMessage
+  DEFAULT_CHAT_FRAME.AddMessage = function(_, m) said[#said + 1] = m end
+  local mins, est = ns.RecapComplete(st.ach.id)
+  DEFAULT_CHAT_FRAME.AddMessage = oldAdd
+  check(mins and math.abs(mins - 620 / 60) < 0.05, string.format("bilan : %.1f min de déplacement, pauses exclues", mins or -1))
+  check(said[1] and said[1]:find("bilan Les Carmines", 1, true), "bilan affiché dans le chat : " .. (said[1] or ""))
+  check(ns.Calibration() == 1, "un seul bilan : pas encore de correction")
+  -- deuxième zone : on va 2 fois moins vite que l'estimation
+  ns.RecapTrack(st)
+  speed = 7
+  for i = 1, 900 do clock = clock + 1; ns.RecapTick() end
+  ns.RecapComplete(st.ach.id)
+  check(ns.Calibration() > 1, string.format("deux bilans : estimations corrigées ×%.2f", ns.Calibration()))
+  local plan = ns.PlanRoute(nil, nil)
+  check(plan and plan.steps, "itinéraire calculé avec la correction")
+  SlashCmdList.EXPLOREFOREVER("bilan")
+  ExploreForeverDB.calib = nil; ExploreForeverDB.recaps = nil; speed = 0
+  ns.Invalidate()
 end
 
 -- notes de version
