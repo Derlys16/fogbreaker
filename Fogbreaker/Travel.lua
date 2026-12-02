@@ -8,6 +8,7 @@ local L = function(s) return s end                     -- texte à traduire plus
 local COST = { walk = 5, fly = 7, boat = 8, zep = 8, tram = 4, hearth = 2 }
 local DANGER_PENALTY = 12   -- traverser à pied une zone trop haute pour ton niveau
 local ENEMY_PENALTY = 15     -- passer par une ville ou un transport de l'autre faction
+local AFTER_SHORTCUT = 4     -- rejoindre le maître de vol après un raccourci appris
 
 ---------------------------------------------------------------- données
 -- Zones voisines (on passe à pied de l'une à l'autre). Noms = clés de la base (Data.lua).
@@ -245,6 +246,9 @@ local function Dijkstra(E, start)
     done[u] = true
     for _, e in ipairs(E[u] or {}) do
       local nd = best + e.cost
+      -- un raccourci appris arrive rarement au maître de vol (saut du bateau sur la côte, sortie de
+      -- tunnel…) : un vol juste après compte le trajet jusqu'à lui
+      if e.kind == "fly" and prev[u] and prev[u].edge.kind == "learned" then nd = nd + AFTER_SHORTCUT end
       if not dist[e.to] or nd < dist[e.to] then dist[e.to] = nd; prev[e.to] = { from = u, edge = e } end
     end
   end

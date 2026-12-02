@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.26"] = { title = "More sensible routes after a shortcut", notes = {
+    "Fix: to reach Tanaris from Stranglethorn, the addon suggested jumping off the boat toward Durotar and then taking a flight. It now suggests the boat to Ratchet, then the flight. A learned shortcut (jumping off a boat, a tunnel…) rarely ends at a flight master: a flight right after it now counts the walk to reach one.",
+  } },
   ["1.0.25"] = { title = "Choose your destination", notes = {
     "\"What next?\": new \"Choose another destination…\" line. It lists every zone you have left, nearest first, by continent, with travel time and levels. One click and the arrow guides you there zone by zone.",
     "Azeroth tab: clicking a zone also makes it your destination.",

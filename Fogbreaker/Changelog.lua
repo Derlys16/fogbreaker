@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.26", date = "2026-12-02", title = "Trajets plus logiques après un raccourci",
+    notes = {
+      "Correction : pour aller vers Tanaris depuis Strangleronce, l'addon proposait de sauter du bateau vers Durotar puis de prendre un vol. Il propose maintenant le bateau jusqu'à Cabestan puis le vol. Un raccourci appris (saut du bateau, tunnel…) arrive rarement au maître de vol : un vol juste après compte désormais le trajet pour le rejoindre.",
+    },
+  },
+  {
     v = "1.0.25", date = "2026-12-02", title = "Choisis ta destination",
     notes = {
       "« Et ensuite ? » : nouvelle ligne « Choisir une autre destination… ». Elle liste toutes les zones qui te restent, de la plus proche à la plus lointaine, par continent, avec le temps de trajet et les niveaux. Un clic et la flèche t'y guide zone après zone.",

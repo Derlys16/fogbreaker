@@ -448,6 +448,18 @@ do
   SlashCmdList.FOGBREAKER("pourquoi")
   FogbreakerDB.fp = nil; ns.Update(false)
   check(ns.hopReason and ns.hopReason:find("Ouvre la carte d'un maître de vol", 1, true), "diagnostic : vols non synchronisés détectés")
+  -- Strangleronce > Tanaris : bateau jusqu'à Cabestan puis vol, pas « saute du bateau vers Durotar » puis vol
+  local oldKnown = ns.FPKnown
+  local KN = { ["Orgrimmar"] = true, ["Ratchet"] = true, ["Gadgetzan"] = true, ["Booty Bay"] = true, ["Grom'gol"] = true }
+  ns.FPKnown = function(f) return KN[f[1]] or false end
+  playerMap = 1434; ppx, ppy = 0.319, 0.286; ns.Invalidate(); ns.Update(false)
+  local h1, hs = ns.FirstHopTo("Tanaris")
+  local kinds = {}
+  for _, h in ipairs(hs or {}) do kinds[#kinds + 1] = h.kind .. ">" .. h.to end
+  check(h1 and h1.kind == "boat" and h1.to == "The Barrens", "Strangleronce > Tanaris : bateau pour Cabestan puis vol (" .. table.concat(kinds, ", ") .. ")")
+  local hd = ns.FirstHopTo("Durotar")
+  check(hd and hd.kind == "learned", "Strangleronce > Durotar : le saut du bateau reste le plus court")
+  ns.FPKnown = oldKnown; ns.Invalidate()
   C_Map.GetWorldPosFromMapPos = oldW
   faction = "Alliance"
 end
