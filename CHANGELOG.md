@@ -1,5 +1,11 @@
 # Notes de version — Fogbreaker
 
+## v1.0.28 — Le départ le plus proche compte (2026-12-02)
+
+- Les trajets comptent maintenant le temps pour rejoindre le départ de la première étape depuis ta position (tour du zeppelin, quai, maître de vol, sortie de zone), et depuis l'auberge après la pierre de foyer.
+- Exemple : pierre de foyer à Grom'gol pour aller à Féralas, c'est maintenant foyer, zeppelin pour Orgrimmar (juste à côté de l'auberge), puis vol. Avant, le bateau de Baie-du-Butin, à l'autre bout de la zone, comptait autant.
+- Ton saut du bateau vers Durotar, s'il est appris, ne sert plus que pour aller à Durotar depuis le quai.
+
 ## v1.0.27 — Le carnet de voyage (2026-12-02)
 
 - Nouvelle apparence de la fenêtre principale, façon carnet de voyage : page vieillie, ornements dorés aux angles, rose des vents en filigrane, onglets de cuir avec icônes, titres de section gravés soulignés d'un filet d'encre.

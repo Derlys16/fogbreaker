@@ -225,7 +225,7 @@ local function Edges(knownFP, my, hearth)
     for zone in pairs(ns.ZONE_INFO or {}) do
       if zone ~= hearth.zone then
         E[zone] = E[zone] or {}
-        table.insert(E[zone], { to = hearth.zone, kind = "hearth", cost = COST.hearth,
+        table.insert(E[zone], { to = hearth.zone, kind = "hearth", cost = COST.hearth, at = hearth.x and { x = hearth.x, y = hearth.y },
           label = T("Pierre de foyer (") .. hearth.name .. ")" })
       end
     end
@@ -233,8 +233,40 @@ local function Edges(knownFP, my, hearth)
   return E
 end
 
-local function Dijkstra(E, start)
+-- Depuis ta position : le temps pour rejoindre le départ de chaque première étape (tour du zeppelin,
+-- quai, maître de vol, sortie de zone). Sans ça, depuis Grom'gol, le bateau de Baie-du-Butin
+-- (à l'autre bout de la zone) valait le zeppelin qui est juste à côté.
+local MapOfZone   -- plus bas
+local function WalkFrom(E, start, mapID, px, py)
+  if not (mapID and px and ns.WorldPos and ns.DepartOnMap) then return nil end
+  local _, ax, ay = ns.WorldPos(mapID, px, py)
+  if not ax then return nil end
+  local speed = 7 * (ns.SpeedFactor and ns.SpeedFactor() or 1)
+  local rugged = ns.Ratio and select(1, ns.Ratio(start)) or 1
+  local extra = {}
+  for _, e in ipairs(E[start] or {}) do
+    if e.kind ~= "hearth" then
+      local d = ns.DepartOnMap({ from = start, to = e.to, kind = e.kind, label = e.label, depart = e.depart }, mapID)
+      if d and d.x and d.map == mapID then
+        local _, bx, by = ns.WorldPos(mapID, d.x, d.y)
+        if bx then extra[e] = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2) * rugged / speed / 60 end
+      end
+    end
+  end
+  return extra
+end
+local function StartWalk(E, start)
+  local mapID = ns.PlayerZone and ns.PlayerZone()
+  if not (mapID and ns.PlayerXY) then return nil end
+  if ns.CurrentDataZone and ns.CurrentDataZone() ~= start then return nil end
+  local px, py = ns.PlayerXY(mapID)
+  return WalkFrom(E, start, mapID, px, py)
+end
+
+local function Dijkstra(E, start, fromHere)
   local dist, prev, done = { [start] = 0 }, {}, {}
+  local extra = fromHere and StartWalk(E, start) or nil
+  local hearthExtra   -- après la pierre de foyer : on repart de l'auberge
   while true do
     local u, best = nil, math.huge
     for n, d in pairs(dist) do
@@ -243,7 +275,16 @@ local function Dijkstra(E, start)
     if not u then break end
     done[u] = true
     for _, e in ipairs(E[u] or {}) do
-      local nd = best + e.cost
+      local add = 0
+      if u == start then add = extra and extra[e] or 0
+      elseif prev[u] and prev[u].edge.kind == "hearth" and prev[u].edge.at then
+        if hearthExtra == nil then
+          local m = MapOfZone(u)
+          hearthExtra = (m and WalkFrom(E, u, m, prev[u].edge.at.x, prev[u].edge.at.y)) or false
+        end
+        add = hearthExtra and hearthExtra[e] or 0
+      end
+      local nd = best + e.cost + add
       -- un raccourci appris arrive rarement au maître de vol (saut du bateau sur la côte, sortie de
       -- tunnel…) : un vol juste après compte le trajet jusqu'à lui
       if e.kind == "fly" and prev[u] and prev[u].edge.kind == "learned" then nd = nd + AFTER_SHORTCUT end
@@ -273,7 +314,7 @@ function ns.FirstHopTo(goal)
   local here = ns.CurrentDataZone and ns.CurrentDataZone()
   if not (here and goal) or here == goal then return nil end
   local E = Edges(KnownFlightZones(), ns.MyFaction(), ns.Hearth and ns.Hearth())
-  local dist, prev = Dijkstra(E, here)
+  local dist, prev = Dijkstra(E, here, true)
   if not dist[goal] then return nil end
   local hops = PathTo(prev, goal)
   return hops[1], hops, dist[goal]
@@ -332,7 +373,7 @@ PlanRouteCore = function(filter, budget)
   local elapsed, cut = 0, nil
   while next(targets) do
     local E = Edges(knownFP, my, hearth)
-    local dist, prev = Dijkstra(E, cur)
+    local dist, prev = Dijkstra(E, cur, cur == start)
     local pick, pd = nil, math.huge
     for zone, r in pairs(targets) do
       local d = dist[zone]
@@ -410,7 +451,7 @@ NextOptionsCore = function(max)
   if not here then return {} end
   local filter = FogbreakerDB.azFilter
   local E = Edges(KnownFlightZones(), my, ns.Hearth and ns.Hearth())
-  local dist, prev = Dijkstra(E, here)
+  local dist, prev = Dijkstra(E, here, true)
   local cands = {}
   for _, r in ipairs(rows) do
     local zone = r.ach.data and r.ach.data.name
@@ -448,7 +489,7 @@ local function AllDestinationsCore()
   if not here and st then here = ns.CityZone(st.mapID, st.zoneName) end
   if not here then return {} end
   local E = Edges(KnownFlightZones(), my, ns.Hearth and ns.Hearth())
-  local dist, prev = Dijkstra(E, here)
+  local dist, prev = Dijkstra(E, here, true)
   local out = {}
   for _, r in ipairs(rows) do
     local zone = r.ach.data and r.ach.data.name
@@ -496,7 +537,7 @@ end
 ---------------------------------------------------------------- passage à pied vers une zone voisine
 -- 1) le passage appris en jeu (là où tu as réellement changé de zone) ;
 -- 2) sinon le bord de la carte en direction de la zone visée (coordonnées du monde).
-local function MapOfZone(zone)
+MapOfZone = function(zone)
   for _, a in ipairs(ns.achs or {}) do
     if a.data and a.data.name == zone and a.mapID then return a.mapID end
   end

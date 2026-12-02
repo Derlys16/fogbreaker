@@ -1549,18 +1549,25 @@ function ns.Hearth()
   local bind = GetBindLocation and GetBindLocation()
   if not bind or bind == "" then return nil end
   local zone
-  if hearthZone and hearthZone.bind == bind then zone = hearthZone.zone
-  else
+  if not (hearthZone and hearthZone.bind == bind) then
+    -- l'auberge : la zone, et si possible l'endroit (sous-zone ou maître de vol du même nom)
     local n = norm(bind)
-    local best = 0
+    local best, bx, by = 0, nil, nil
     for _, z in ipairs(ns.Z) do
-      local s = score(n, z.alts)
-      for _, p in ipairs(z.pts) do s = math.max(s, score(n, p.alts)) end
-      for _, f in ipairs((ns.FP or {})[z.name] or {}) do s = math.max(s, score(n, f.alts)) end
-      if s > best then zone, best = z.name, s end
+      local zs = score(n, z.alts)
+      if zs > best then zone, best, bx, by = z.name, zs, nil, nil end
+      for _, p in ipairs(z.pts) do
+        local s = score(n, p.alts)
+        if s > best then zone, best, bx, by = z.name, s, p[2], p[3] end
+      end
+      for _, f in ipairs((ns.FP or {})[z.name] or {}) do
+        local s = score(n, f.alts)
+        if s > best then zone, best, bx, by = z.name, s, f[2], f[3] end
+      end
     end
-    hearthZone = { bind = bind, zone = zone }
+    hearthZone = { bind = bind, zone = zone, x = bx, y = by }
   end
+  zone = hearthZone.zone
   if not zone then return nil end
   local getCD = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
   local remain = 0
@@ -1568,7 +1575,7 @@ function ns.Hearth()
     local ok, start, dur = pcall(getCD, HEARTHSTONE)
     if ok and start and start > 0 and dur then remain = math.max(0, start + dur - Now()) end
   end
-  return { zone = zone, name = bind, ready = remain <= 0, remain = math.ceil(remain / 60) }
+  return { zone = zone, name = bind, ready = remain <= 0, remain = math.ceil(remain / 60), x = hearthZone.x, y = hearthZone.y }
 end
 
 ---------------------------------------------------------------- 7. progression de chaque personnage

@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.28"] = { title = "The nearest departure counts", notes = {
+    "Routes now count the time to reach the first step's departure from where you are (zeppelin tower, dock, flight master, zone exit), and from the inn after using your hearthstone.",
+    "Example: hearthstone set in Grom'gol, heading to Feralas: it is now hearth, zeppelin to Orgrimmar (right next to the inn), then flight. Before, the Booty Bay boat, at the other end of the zone, counted just as much.",
+    "Your jump off the boat toward Durotar, if learned, is now only used to reach Durotar from the dock.",
+  } },
   ["1.0.27"] = { title = "The travel journal", notes = {
     "New look for the main window, like a travel journal: aged page, gold corner ornaments, a faint compass rose, leather tabs with icons, engraved section titles underlined with an ink flourish.",
     "Zone tab: numbered steps in seals, ink ticks for explored subzones, each zone's icon in \"What next?\".",

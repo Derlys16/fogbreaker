@@ -462,6 +462,32 @@ do
     "Strangleronce > Tanaris : un transport puis le vol, sans saut du bateau (" .. table.concat(kinds, ", ") .. ")")
   local hd = ns.FirstHopTo("Durotar")
   check(hd and hd.kind ~= "learned", "Strangleronce > Durotar : plus de saut du bateau (" .. tostring(hd and hd.kind) .. ")")
+  -- même avec ton propre saut appris vers Durotar : vers Féralas, zeppelin puis vol d'Orgrimmar
+  KN["Camp Mojache"] = true
+  FogbreakerDB.shortcuts = { ["Stranglethorn Vale>Durotar"] = { sum = 5.35, n = 1, m = 1434, x = 26, y = 73 } }
+  ns.Invalidate()
+  local _, hf = ns.FirstHopTo("Feralas")
+  local kf = {}
+  for _, h in ipairs(hf or {}) do kf[#kf + 1] = h.kind .. ">" .. h.to end
+  check(hf and hf[1].kind == "zep" and hf[#hf].kind == "fly" and #hf == 2,
+    "Strangleronce > Féralas : zeppelin pour Orgrimmar puis vol (" .. table.concat(kf, ", ") .. ")")
+  check(ns.FirstHopTo("Durotar").kind == "zep", "depuis Grom'gol, pour Durotar : le zeppelin juste à côté")
+  ppx, ppy = 0.26, 0.73; ns.Invalidate()
+  check(ns.FirstHopTo("Durotar").kind == "learned", "depuis le quai de Baie-du-Butin : ton saut appris reste le plus court")
+  ppx, ppy = 0.319, 0.286
+  FogbreakerDB.shortcuts = nil
+  -- pierre de foyer à Grom'gol, joueur dans les Terres ingrates : foyer, zeppelin (à côté de l'auberge), vol
+  local oldBind = GetBindLocation
+  GetBindLocation = function() return "Camp de base de Grom'gol" end
+  local hh = ns.Hearth()
+  check(hh and hh.zone == "Stranglethorn Vale" and hh.x, "auberge de Grom'gol : zone et position connues")
+  playerMap = 1418; ppx, ppy = 0.50, 0.50; ns.Invalidate()
+  local _, hg = ns.FirstHopTo("Feralas")
+  local kg = {}
+  for _, h in ipairs(hg or {}) do kg[#kg + 1] = h.kind .. ">" .. h.to end
+  check(hg and hg[1].kind == "hearth" and hg[2] and hg[2].kind == "zep",
+    "Terres ingrates > Féralas : foyer, zeppelin d'Orgrimmar, vol (" .. table.concat(kg, ", ") .. ")")
+  GetBindLocation = oldBind; playerMap = 1434; ppx, ppy = 0.319, 0.286
   ns.FPKnown = oldKnown; ns.Invalidate()
   C_Map.GetWorldPosFromMapPos = oldW
   faction = "Alliance"
