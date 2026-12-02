@@ -944,6 +944,13 @@ do
   maps[1456] = nil
 end
 
+-- Forever : Mulgore <> Shen'dralas <> Désolace à pied
+do
+  local adj = {}
+  for _, e in ipairs(ns.TRAVEL.ADJ) do adj[e[1] .. ">" .. e[2]] = true; adj[e[2] .. ">" .. e[1]] = true end
+  check(adj["Mulgore>Shen'dralas"] and adj["Desolace>Shen'dralas"], "passage Mulgore - Shen'dralas - Désolace connu")
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

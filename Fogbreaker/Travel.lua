@@ -32,7 +32,10 @@ local ADJ = {
   { "The Barrens", "Dustwallow Marsh" }, { "Ashenvale", "Stonetalon Mountains" },
   { "Ashenvale", "Darkshore" }, { "Ashenvale", "Felwood" }, { "Ashenvale", "Azshara" },
   { "Stonetalon Mountains", "Desolace" }, { "Desolace", "Feralas" },
-  { "Feralas", "Thousand Needles" }, { "Feralas", "Shen'dralas" },
+  { "Feralas", "Thousand Needles" },
+  -- Shen'dralas (Forever) : entre Mulgore et Désolace. On y entre par le sud de Désolace (vallée
+  -- des Os) et depuis Mulgore par le plateau de Guette-ciel : c'est aussi un passage Mulgore <> Désolace.
+  { "Desolace", "Shen'dralas" }, { "Mulgore", "Shen'dralas" },
   { "Thousand Needles", "Tanaris" }, { "Tanaris", "Un'Goro Crater" },
   { "Un'Goro Crater", "Silithus" }, { "Felwood", "Winterspring" }, { "Felwood", "Moonglade" },
   { "Winterspring", "Moonglade" }, { "Felwood", "Mount Hyjal" }, { "Winterspring", "Mount Hyjal" },

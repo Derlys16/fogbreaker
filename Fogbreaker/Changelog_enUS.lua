@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.3"] = { title = "Path through Shen'dralas", notes = {
+    "Forever's new path is now known: Shen'dralas links Mulgore (through Skywatch Plateau) and Desolace (through the Valley of Bones). Routes and \"What's next?\" can now go on foot from Mulgore to Desolace that way.",
+    "The assumed link between Feralas and Shen'dralas is removed: no source confirms it.",
+  } },
   ["1.0.2"] = { title = "What's next? from capitals", notes = {
     "In a capital city (Orgrimmar, Thunder Bluff, Undercity, Stormwind, Ironforge, Darnassus), the small frame now suggests the most worthwhile next zone, starting from the zone around the city.",
   } },

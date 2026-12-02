@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.3 — Passage par Shen'dralas (2026-12-02)
+
+- Le nouveau passage de Forever est pris en compte : Shen'dralas relie Mulgore (par le plateau de Guette-ciel) et Désolace (par la vallée des Os). Les itinéraires et « Et ensuite ? » peuvent maintenant passer à pied de Mulgore à Désolace par là.
+- Le lien supposé entre Féralas et Shen'dralas est retiré : aucune source ne le confirme.
+
 ## v1.0.2 — Et ensuite ? depuis les capitales (2026-12-02)
 
 - Dans une capitale (Orgrimmar, Pitons-du-Tonnerre, Fossoyeuse, Hurlevent, Forgefer, Darnassus), le petit cadre propose maintenant la zone suivante la plus rentable, en partant de la zone qui entoure la ville.
