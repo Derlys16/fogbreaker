@@ -116,7 +116,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -612,6 +612,41 @@ do
   SlashCmdList.EXPLOREFOREVER("pause")
   check(ns.IsPaused(), "/explo pause")
   ns.SetPaused(false)
+end
+
+-- chemins connus : grille des passages réellement empruntés
+do
+  ExploreForeverDB.paths = nil
+  playerMap = 1418; speed = 7; onTaxi = false
+  ppx, ppy = 0.500, 0.500; ns.PathTick()
+  for k = 1, 10 do ppx = 0.500 + k * 0.005; ns.PathTick() end     -- 10 s vers l'est, une case par seconde
+  local edges, zones = ns.PathStats()
+  check(edges == 10 and zones == 1, string.format("chemins : 10 passages appris en marchant (%d)", edges))
+  ppx = 0.530; ns.PathTick()                                          -- demi-tour sur 4 cases
+  check(ns.PathStats() == 14, "le retour compte comme des passages dans l'autre sens")
+  ppx = 0.700; ns.PathTick()                                          -- saut de 34 cases : téléportation, ignoré
+  ppx = 0.705; ns.PathTick()
+  check(ns.PathStats() == 15, "saut de position ignoré, la marche reprend ensuite")
+  speed = 0; ppx = 0.720; ns.PathTick()                               -- à bord d'un bateau : tu ne bouges pas toi-même
+  check(ns.PathStats() == 15, "passager d'un transport : ignoré")
+  speed = 7; onTaxi = true; ppx = 0.725; ns.PathTick(); ppx = 0.730; ns.PathTick()
+  check(ns.PathStats() == 15, "en vol : ignoré")
+  onTaxi = false
+  ppx, ppy = 0.300, 0.300; ns.PathTick(); ppx, ppy = 0.315, 0.315; ns.PathTick()   -- diagonale de 3 cases
+  check(ns.PathStats() == 18, "diagonale reliée case par case")
+  local segs = ns.PathSegments(1418)
+  check(#segs == 14, string.format("segments à dessiner : chaque passage une fois (%d)", #segs))
+  ExploreForeverDB.pathLayer = true
+  ns.DrawMapPins()
+  SlashCmdList.EXPLOREFOREVER("chemins")
+  check(not ExploreForeverDB.pathLayer, "/explo chemins : couche masquée")
+  SlashCmdList.EXPLOREFOREVER("chemins effacer")
+  check(ns.PathStats() == 0, "/explo chemins effacer : chemins de la zone effacés")
+  ExploreForeverDB.pathRecord = false
+  ppx = 0.50; ns.PathTick(); ppx = 0.51; ns.PathTick()
+  check(ns.PathStats() == 0, "enregistrement désactivable")
+  ExploreForeverDB.pathRecord = nil
+  speed = 0
 end
 
 -- notes de version

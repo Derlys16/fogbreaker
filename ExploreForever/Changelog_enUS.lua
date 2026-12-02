@@ -1,6 +1,12 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.6.0"] = { title = "Known paths", notes = {
+    "The addon records the paths you actually take: each zone is split into small cells (a few yards), and every step from one cell to the next is remembered, with its direction (you can jump off a cliff without being able to climb back).",
+    "Ignored: flights, death and ghost, boats, zeppelins and the tram (you're not moving yourself), teleports. Swimming is tracked separately.",
+    "New \"Paths\" layer on the world map (checkbox in the Data tab, or /explo chemins): green where you walked, blue where you swam. /explo chemins effacer forgets the current zone's paths.",
+    "First step toward drawing the real path (roads, passes) instead of a straight line, then a route computed on these real distances.",
+  } },
   ["2.5.1"] = { title = "Next point on right-click, shorter routes, on/off switch", notes = {
     "Right-click a subzone: it becomes the next point to visit, and the rest of the route is recomputed from it. Right-click again: back to the optimized route. The choice is cleared once the point is discovered.",
     "The \"wrong position\" report is removed (right-click, export, sharing).",

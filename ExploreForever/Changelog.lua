@@ -4,6 +4,15 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.6.0", date = "2026-12-02", title = "Chemins connus",
+    notes = {
+      "L'addon enregistre les chemins que tu empruntes vraiment : chaque zone est découpée en petites cases (quelques mètres), et chaque passage d'une case à sa voisine est retenu, dans son sens (on saute d'une falaise sans pouvoir la remonter).",
+      "Ignorés : vols, mort et fantôme, bateaux, zeppelins et tram (tu ne bouges pas toi-même), téléportations. La nage est repérée à part.",
+      "Nouvelle couche « Chemins » sur la carte du monde (case à cocher dans l'onglet Données, ou /explo chemins) : en vert ce que tu as parcouru, en bleu à la nage. /explo chemins effacer oublie ceux de la zone actuelle.",
+      "Première étape vers le tracé du vrai chemin (routes, cols) à la place de la ligne droite, puis vers un trajet calculé sur ces distances réelles.",
+    },
+  },
+  {
     v = "2.5.1", date = "2026-12-02", title = "Prochain point au clic droit, trajets plus courts, interrupteur",
     notes = {
       "Clic droit sur une sous-zone : elle devient le prochain point à visiter, et le reste du trajet est recalculé depuis elle. Second clic droit : retour au trajet optimisé. Le choix s'efface une fois le point découvert.",

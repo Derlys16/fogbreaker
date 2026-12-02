@@ -43,6 +43,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 | `/explo ici N` / `/explo oubli N` | corriger / rétablir la position de la sous-zone N |
 | `/explo notes` / `/explo version` | notes de version / version installée |
 | `/explo carte` | trajet numéroté sur la carte du monde (activer/désactiver) |
+| `/explo chemins` [`effacer`] | chemins réellement parcourus sur la carte (vert, bleu à la nage) / oublier ceux de la zone |
 | `/explo pause` / `/explo on` | tout mettre en pause (rien sur la carte, pas de marqueurs) / réactiver ; aussi le bouton ON/OFF |
 | `/explo minimap` | afficher/masquer le bouton de la minicarte |
 | `/explo lang` [`fr`/`en`] | langue de l'addon |

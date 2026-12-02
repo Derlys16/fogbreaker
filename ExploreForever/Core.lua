@@ -224,6 +224,7 @@ local function PlayerXY(mapID)
   return x * 100, y * 100
 end
 ns.PlayerXY = PlayerXY
+ns.PlayerZone = PlayerZone
 
 -- Distance en mètres (via les coordonnées monde), nil si indisponible
 local function WorldPos(mapID, x, y)
@@ -962,6 +963,7 @@ end
 ns.ResetTrail = ResetTrail
 
 function ns.TrailTick()
+  if ns.PathTick then pcall(ns.PathTick) end     -- chemins connus (Paths.lua)
   local cont, wx, wy = PlayerWorld()
   if not wx then lastW = nil; return end
   if (UnitOnTaxi and UnitOnTaxi("player")) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then
@@ -1391,6 +1393,7 @@ local function Help()
     T("/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)"),
     T("/explo carte — trajet numéroté sur la carte du monde (on/off)"),
     T("/explo pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"),
+    T("/explo chemins — afficher les chemins connus sur la carte (/explo chemins effacer : ceux de la zone)"),
     T("/explo suite — la prochaine zone la plus rentable depuis ta position"),
     T("/explo pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone"),
     T("/explo export / import — partager tes relevés de positions"),
@@ -1473,6 +1476,18 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     ns.SetPaused(true)
   elseif cmd == "on" or cmd == "reprise" or cmd == "resume" then
     ns.SetPaused(false)
+  elseif cmd == "chemins" or cmd == "paths" then
+    if arg == "effacer" or arg == "clear" then
+      local mapID = ns.PlayerZone()
+      if mapID then ns.PathForget(mapID); Print(T("chemins de cette zone effacés.")) end
+    else
+      ExploreForeverDB.pathLayer = not ExploreForeverDB.pathLayer or nil
+      local edges, zones = ns.PathStats()
+      Print(T("chemins connus sur la carte : ") .. (ExploreForeverDB.pathLayer and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r"))
+        .. string.format(T(" (%d passage(s), %d zone(s))"), edges, zones))
+    end
+    if ns.DrawMapPins then ns.DrawMapPins() end
+    if ns.RefreshAll then ns.RefreshAll() end
   elseif cmd == "carte" or cmd == "map" then
     ExploreForeverDB.mapPins = (ExploreForeverDB.mapPins == false)
     Print(T("trajet sur la carte du monde : ") .. (ExploreForeverDB.mapPins and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r")))

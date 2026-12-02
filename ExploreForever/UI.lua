@@ -1173,6 +1173,24 @@ bExport:SetScript("OnLeave", GameTooltip_Hide)
 local bImport = CreateFrame("Button", nil, dp, "UIPanelButtonTemplate")
 bImport:SetSize(110, 22); bImport:SetPoint("LEFT", bExport, "RIGHT", 6, 0); ns.TS(bImport, "Importer")
 bImport:SetScript("OnClick", function() ns.ShowShare("import") end)
+-- chemins connus : les passages réellement empruntés, affichés sur la carte du monde
+local cbPaths = CreateFrame("CheckButton", nil, dp, "UICheckButtonTemplate")
+cbPaths:SetSize(22, 22); cbPaths:SetPoint("LEFT", bImport, "RIGHT", 6, 0)
+local cbPathsText = cbPaths:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+cbPathsText:SetPoint("LEFT", cbPaths, "RIGHT", 0, 1); ns.TS(cbPathsText, "Chemins")
+cbPaths:SetScript("OnClick", function(self)
+  ExploreForeverDB.pathLayer = self:GetChecked() and true or nil
+  if ns.DrawMapPins then ns.DrawMapPins() end
+end)
+cbPaths:SetScript("OnEnter", function(self)
+  local edges, zones = ns.PathStats()
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(T("Chemins connus sur la carte"))
+  GameTooltip:AddLine(T("Affiche sur la carte du monde les passages que tu as réellement empruntés (en vert, en bleu à la nage). Ils serviront à tracer le vrai chemin plutôt que la ligne droite."), 1, 1, 1, true)
+  GameTooltip:AddLine(string.format(T("%d passage(s) appris dans %d zone(s)."), edges, zones), 1, 0.82, 0)
+  GameTooltip:Show()
+end)
+cbPaths:SetScript("OnLeave", GameTooltip_Hide)
 
 -- reçu des autres
 Section(L("Reçu des autres joueurs"), -214)
@@ -1221,6 +1239,7 @@ local function RefreshData()
   local s = ns.NetStatus()
   local d = ns.DataStats()
   cbShare:SetChecked(s.enabled)
+  cbPaths:SetChecked(ExploreForeverDB.pathLayer and true or false)
   shareHelp:SetText(GREY .. T("Tes relevés circulent en arrière-plan entre les joueurs qui ont l'addon (ton royaume, ta faction). Une donnée reçue ne sert que si au moins 3 joueurs la confirment. Aucun nom n'est conservé.") .. "|r")
   shareLabel:SetText(s.enabled and (GREEN .. T("Activé|r")) or (RED .. T("Désactivé|r")))
   if s.enabled then

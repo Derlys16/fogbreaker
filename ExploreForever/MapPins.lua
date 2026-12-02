@@ -9,7 +9,7 @@ local DOT_TEX = "Interface\\COMMON\\Indicator-Yellow"
 local FLY_TEX = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green"
 local PLAYER_TEX = "Interface\\COMMON\\Indicator-Green"
 
-local overlay, pins, lines, fpPins = nil, {}, {}, {}
+local overlay, pins, lines, fpPins, pathLines = nil, {}, {}, {}, {}
 
 -- Le « canevas » de la carte du monde : ce qui défile et zoome
 local function Canvas()
@@ -80,6 +80,24 @@ local function HideAll()
   for _, p in ipairs(pins) do p:Hide(); p.item = nil end
   for _, l in ipairs(lines) do l:Hide() end
   for _, p in ipairs(fpPins) do p:Hide(); p.item = nil end
+  for _, l in ipairs(pathLines) do l:Hide() end
+end
+
+-- Couche « chemins connus » : les passages réellement empruntés, sous le trajet
+local PATH_LIMIT = 4000
+local function DrawPaths(mapID, w, h, inv)
+  if not (ExploreForeverDB.pathLayer and ns.PathSegments and mapID) then return end
+  local segs = ns.PathSegments(mapID, PATH_LIMIT)
+  for i, sg in ipairs(segs) do
+    local l = pathLines[i]
+    if not l then l = overlay:CreateLine(nil, "BACKGROUND", nil, -1); pathLines[i] = l end
+    l:SetThickness(2 * inv)
+    l:SetStartPoint("TOPLEFT", overlay, sg[1] / 100 * w, -sg[2] / 100 * h)
+    l:SetEndPoint("TOPLEFT", overlay, sg[3] / 100 * w, -sg[4] / 100 * h)
+    if sg[5] == "swim" then l:SetColorTexture(0.3, 0.6, 1, 0.7)
+    else l:SetColorTexture(0.45, 1, 0.75, 0.6) end
+    l:Show()
+  end
 end
 
 -- Couche « vols » : les points de vol de ta faction, en rouge ceux que tu ne connais pas
@@ -130,12 +148,13 @@ function ns.DrawMapPins()
   if not Overlay() then return end
   HideAll()
   if ns.IsPaused and ns.IsPaused() then return end
-  if ExploreForeverDB.mapPins == false and not ExploreForeverDB.mapFlights then return end
+  if ExploreForeverDB.mapPins == false and not ExploreForeverDB.mapFlights and not ExploreForeverDB.pathLayer then return end
 
   local mapID = WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
   local w, h = overlay:GetWidth(), overlay:GetHeight()
   if not w or w == 0 then return end
   local inv = 1 / CanvasScale()     -- taille constante quel que soit le zoom
+  DrawPaths(mapID, w, h, inv)
   DrawFlights(mapID, w, h, inv)
   if ExploreForeverDB.mapPins == false then return end
 

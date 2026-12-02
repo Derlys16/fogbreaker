@@ -399,3 +399,12 @@ E["Exploration active : clic pour la mettre en pause (plus rien sur la carte)"] 
 E["exploration |cffff7f7fen pause|r : plus rien sur la carte ni de marqueurs automatiques. L'addon continue d'apprendre en silence."] = "exploration |cffff7f7fpaused|r: nothing on the map and no automatic waypoints. The addon keeps learning silently."
 E["exploration |cff7fff7factivée|r."] = "exploration |cff7fff7fon|r."
 E["/explo pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"] = "/explo pause / on — pause exploration (nothing on the map) or turn it back on"
+-- 2.6.0 : chemins connus
+E[" (%d passage(s), %d zone(s))"] = " (%d step(s), %d zone(s))"
+E["/explo chemins — afficher les chemins connus sur la carte (/explo chemins effacer : ceux de la zone)"] = "/explo chemins — show known paths on the map (/explo chemins effacer: clear this zone's)"
+E["chemins connus sur la carte : "] = "known paths on the map: "
+E["chemins de cette zone effacés."] = "this zone's paths cleared."
+E["%d passage(s) appris dans %d zone(s)."] = "%d step(s) learned in %d zone(s)."
+E["Affiche sur la carte du monde les passages que tu as réellement empruntés (en vert, en bleu à la nage). Ils serviront à tracer le vrai chemin plutôt que la ligne droite."] = "Shows on the world map the ground you actually walked (green, blue when swimming). It will be used to draw the real path instead of a straight line."
+E["Chemins"] = "Paths"
+E["Chemins connus sur la carte"] = "Known paths on the map"
