@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.25"] = { title = "Choose your destination", notes = {
+    "\"What next?\": new \"Choose another destination…\" line. It lists every zone you have left, nearest first, by continent, with travel time and levels. One click and the arrow guides you there zone by zone.",
+    "Azeroth tab: clicking a zone also makes it your destination.",
+    "Clearer Zone tab: \"To explore\", \"Before leaving\" and \"What next?\" sections, with already explored subzones collapsed in their own section (click to expand).",
+  } },
   ["1.0.24"] = { title = "Readable Data tab, new zones in the base", notes = {
     "Data tab: the sharing texts no longer overlap. The detailed explanation is in the tooltip of the \"Enabled\" checkbox.",
     "Your records and your friend's added to the base: Silverpine Forest, Tirisfal Glades, Western and Eastern Plaguelands, Hillsbrad Foothills, Deadwind Pass, Stranglethorn Vale, Swamp of Sorrows (entry points, terrain, passes between zones).",

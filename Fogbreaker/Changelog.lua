@@ -4,6 +4,14 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.25", date = "2026-12-02", title = "Choisis ta destination",
+    notes = {
+      "« Et ensuite ? » : nouvelle ligne « Choisir une autre destination… ». Elle liste toutes les zones qui te restent, de la plus proche à la plus lointaine, par continent, avec le temps de trajet et les niveaux. Un clic et la flèche t'y guide zone après zone.",
+      "Onglet Azeroth : un clic sur une zone en fait aussi ta destination.",
+      "Onglet Zone plus clair : sections « À explorer », « Avant de partir », « Et ensuite ? », et les sous-zones déjà explorées repliées dans leur propre section (clic pour déplier).",
+    },
+  },
+  {
     v = "1.0.24", date = "2026-12-02", title = "Onglet Données lisible, nouvelles zones dans la base",
     notes = {
       "Onglet Données : les textes du partage ne se chevauchent plus. L'explication détaillée est dans l'infobulle de la case « Activé ».",

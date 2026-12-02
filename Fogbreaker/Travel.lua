@@ -436,6 +436,39 @@ NextOptionsCore = function(max)
   return out
 end
 
+-- Toutes les zones encore à explorer, du plus proche au plus loin (choix libre de la destination,
+-- même hors des suggestions : zone d'un niveau plus élevé, autre continent…)
+local function AllDestinationsCore()
+  local my = ns.MyFaction()
+  local rows = ns.AllProgress()
+  local here = ns.CurrentDataZone and ns.CurrentDataZone()
+  local st = ns.state
+  if not here and st then here = ns.CityZone(st.mapID, st.zoneName) end
+  if not here then return {} end
+  local E = Edges(KnownFlightZones(), my, ns.Hearth and ns.Hearth())
+  local dist, prev = Dijkstra(E, here)
+  local out = {}
+  for _, r in ipairs(rows) do
+    local zone = r.ach.data and r.ach.data.name
+    if zone and zone ~= here and r.info and r.done < r.total and dist[zone] then
+      local hops = PathTo(prev, zone)
+      out[#out + 1] = { zone = zone, row = r, cost = dist[zone], hops = hops, first = hops[1],
+        focus = r.info[1] == (st and st.focus), mapID = st and st.mapID }
+    end
+  end
+  table.sort(out, function(a, b) return a.cost < b.cost end)
+  return out
+end
+function ns.AllDestinations()
+  return ns.Cached("dest", HereKey(), 10, function()
+    planMemo = {}
+    local ok, res = pcall(AllDestinationsCore)
+    planMemo = nil
+    if not ok then error(res, 0) end
+    return res
+  end)
+end
+
 -- Phrase pour la première étape : « Prends le bateau au quai de Port de Poudremèche »
 -- Un passage qui n'est pas évident (tunnel, col, piste) : on le nomme dans les consignes
 function ns.PassVia(from, to)

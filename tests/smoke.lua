@@ -262,6 +262,20 @@ print("    > " .. opts[1].name .. " : " .. opts[1].step .. " (~" .. opts[1].cost
 ns.SelectTab(1); SlashCmdList.FOGBREAKER("suite")
 ns.ItemClick(opts[1], "LeftButton"); ns.ItemTooltip(nil, opts[1])
 check(true, "panneau « Et ensuite ? » : affichage, clic et infobulle sans erreur")
+-- choix libre de la destination
+local dests = ns.DestinationItems()
+check(#dests >= #opts, "choix libre : au moins autant de destinations que de suggestions (" .. #dests .. ")")
+local sorted = true
+for k = 2, #dests do if dests[k].cost < dests[k - 1].cost then sorted = false end end
+check(sorted, "choix libre : de la plus proche à la plus lointaine")
+local last = dests[#dests]
+ns.ItemClick(last, "LeftButton")
+check(ns.travelGoal and ns.travelGoal.zone == last.zone, "choix libre : la zone choisie devient la destination")
+ns.OpenPicker(); ns.SelectTab(1); ns.ItemTooltip(nil, last)
+check(true, "liste des destinations : affichage sans erreur")
+ns.ClosePicker(); FogbreakerDB.showDone = true; ns.SelectTab(1); FogbreakerDB.showDone = nil; ns.SelectTab(1)
+check(true, "sous-zones explorées : dépliées et repliées sans erreur")
+ns.travelGoal = nil
 
 -- 6. 2-opt : un trajet qui se croise est démêlé
 local pts = { { x = 10, y = 10 }, { x = 90, y = 90 }, { x = 90, y = 10 }, { x = 10, y = 90 } }

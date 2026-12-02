@@ -245,29 +245,58 @@ local function ZoneNameOf(zone)
   return zone
 end
 
+local function DestItem(o, best)
+  local st = ns.state
+  local d = o.first and ns.DepartOnMap and ns.DepartOnMap(o.first, st and st.mapID)
+  if d and o.first.kind == "walk" then
+    d.name = (d.learned and T("au passage vers ") or T("vers la sortie vers ")) .. ZoneNameOf(o.first.to)
+  end
+  return {
+    nextOpt = true, best = best, name = o.row.name, zone = o.zone,
+    step = ns.FirstStepText(o.first, ZoneNameOf), hops = ns.HopsText(o.hops, ZoneNameOf), nhops = #o.hops,
+    cost = math.max(1, math.floor(o.cost + 0.5)), tag = o.row.tag, focus = o.focus, left = o.row.total - o.row.done,
+    cont = o.row.info and o.row.info[1], lmin = o.row.info and o.row.info[2], lmax = o.row.info and o.row.info[3],
+    hostile = o.row.hostile,
+    departName = d and d.name, x = d and d.x, y = d and d.y, map = d and d.map or (st and st.mapID),
+    learned = d and d.learned, kind = o.first and o.first.kind, via = o.first and ns.PassVia and ns.PassVia(o.first.from, o.first.to),
+  }
+end
+
 function ns.NextItems()
   local out = {}
   if not ns.NextOptions then return out end
-  local st = ns.state
-  for i, o in ipairs(ns.NextOptions(3)) do
-    local d = ns.DepartOnMap and ns.DepartOnMap(o.first, st and st.mapID)
-    if d and o.first.kind == "walk" then
-      d.name = (d.learned and T("au passage vers ") or T("vers la sortie vers ")) .. ZoneNameOf(o.first.to)
-    end
-    out[#out + 1] = {
-      nextOpt = true, best = (i == 1), name = o.row.name, zone = o.zone,
-      step = ns.FirstStepText(o.first, ZoneNameOf), hops = ns.HopsText(o.hops, ZoneNameOf), nhops = #o.hops,
-      cost = math.max(1, math.floor(o.cost + 0.5)), tag = o.row.tag, focus = o.focus, left = o.row.total - o.row.done,
-      departName = d and d.name, x = d and d.x, y = d and d.y, map = d and d.map or (st and st.mapID),
-      learned = d and d.learned, kind = o.first and o.first.kind, via = o.first and ns.PassVia and ns.PassVia(o.first.from, o.first.to),
-    }
-  end
+  for i, o in ipairs(ns.NextOptions(3)) do out[#out + 1] = DestItem(o, i == 1) end
   return out
+end
+
+-- Toutes les destinations possibles (choix libre), de la plus proche à la plus lointaine
+function ns.DestinationItems()
+  local out = {}
+  if not ns.AllDestinations then return out end
+  for _, o in ipairs(ns.AllDestinations()) do out[#out + 1] = DestItem(o, false) end
+  return out
+end
+
+-- La zone choisie devient la destination : la flèche guide zone après zone jusqu'à elle
+function ns.SetDestination(zone, name, it)
+  ns.travelGoal = zone and { zone = zone, name = name } or nil
+  local g = ns.GoalTarget and ns.GoalTarget()
+  if g and g.viaHop and ns.Goto(g) then
+    Sound("MAP_PING"); ns.Print(string.format(T("destination : %s. Marqueur posé %s."), name, g.departName))
+  elseif g and g.x and ns.Goto(g) then
+    Sound("MAP_PING"); ns.Print(string.format(T("destination : %s. Marqueur posé %s."), name, g.departName or ""))
+  elseif it and it.x and it.map and ns.Goto(it) then
+    Sound("MAP_PING"); ns.Print(string.format(T("destination : %s. Marqueur posé %s."), name, it.departName or ""))
+  else
+    ns.Print(string.format(T("destination : %s. Pas de position connue pour le départ : suis les consignes."), name))
+  end
+  if ns.RefreshAll then ns.RefreshAll() end
 end
 
 -- Clic sur une sous-zone (fenêtre complète ou cadre réduit)
 function ns.ItemClick(it, button)
   if not it or it.done then return end
+  if it.action then it.action(button); return end
   if it.hop then
     if button ~= "RightButton" and ns.Goto(it) then
       Sound("MAP_PING"); ns.Print(T("cap sur le maître de vol de ") .. it.depName .. T(", puis vol vers ") .. it.arrName .. ".")
@@ -276,17 +305,8 @@ function ns.ItemClick(it, button)
   end
   if it.nextOpt then
     if button == "RightButton" then return end
-    -- la zone choisie devient la destination : la flèche guide zone après zone jusqu'à elle
-    ns.travelGoal = it.zone and { zone = it.zone, name = it.name } or nil
-    local g = ns.GoalTarget and ns.GoalTarget()
-    if g and g.viaHop and ns.Goto(g) then
-      Sound("MAP_PING"); ns.Print(T("marqueur posé ") .. g.departName .. ".")
-    elseif it.x and it.map and ns.Goto(it) then
-      Sound("MAP_PING"); ns.Print(T("marqueur posé ") .. it.departName .. ".")
-    else
-      ns.Print(it.step .. T(" : pas de position connue pour ce départ."))
-    end
-    if ns.RefreshAll then ns.RefreshAll() end
+    ns.SetDestination(it.zone, it.name, it)
+    if ns.ClosePicker then ns.ClosePicker() end
     return
   end
   local st = ns.state
@@ -315,6 +335,13 @@ end
 function ns.ItemTooltip(owner, it)
   if not it then return end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  if it.action then
+    if not it.tip then GameTooltip:Hide(); return end
+    GameTooltip:AddLine(it.tip[1])
+    if it.tip[2] then GameTooltip:AddLine(it.tip[2], 1, 1, 1, true) end
+    GameTooltip:Show()
+    return
+  end
   if it.hop then
     GameTooltip:AddLine(T("Plus rapide en vol"))
     GameTooltip:AddLine(string.format(T("Prends le vol de %s vers %s, puis rejoins %s."), it.depName, it.arrName, it.target), 1, 1, 1, true)
@@ -326,6 +353,10 @@ function ns.ItemTooltip(owner, it)
   end
   if it.nextOpt then
     GameTooltip:AddLine((it.best and T("Recommandé : ") or T("Option : ")) .. it.name)
+    if it.lmin then
+      GameTooltip:AddLine(string.format(T("Niveaux %d-%d"), it.lmin, it.lmax) .. (it.tag == "high" and T(" · plus haut que toi") or ""),
+        it.tag == "high" and 1 or 0.8, it.tag == "high" and 0.5 or 0.8, it.tag == "high" and 0.4 or 0.8)
+    end
     GameTooltip:AddLine(it.left .. T(" sous-zone(s) à explorer · ~") .. it.cost .. T(" min de trajet"), 1, 1, 1)
     if it.tag == "level" then GameTooltip:AddLine(T("À ton niveau."), 0.5, 1, 0.5) end
     if it.focus then GameTooltip:AddLine(T("Sur le continent le plus proche de son point d'Héritage."), 1, 0.82, 0, true) end
@@ -333,7 +364,7 @@ function ns.ItemTooltip(owner, it)
     GameTooltip:AddLine(T("Trajet : ") .. it.hops, 0.55, 0.83, 1, true)
     GameTooltip:AddLine(T("Première étape : ") .. it.step, 0.55, 0.83, 1, true)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(it.x and T("Clic : marqueur vers le point de départ") or T("Départ à pied : suis la route."), 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(T("Clic : en faire ta destination (la flèche te guide zone après zone)"), 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
     return
   end
@@ -382,7 +413,7 @@ end
 local SOURCES = {
   verified = { "Green", L("Vérifiée en jeu") },
   guide = { "Green", L("Position exacte du critère (guide Forever de Wowhead)") },
-  network = { "Green", L("Confirmée par plusieurs joueurs (partage automatique)") },
+  network = { "Green", L("Reçue d'autres joueurs (partage automatique)") },
   auto = { "Green", L("Relevée automatiquement à ta découverte") },
   manual = { "Green", L("Ta correction") },
   import = { "Yellow", L("Importée") },
@@ -419,16 +450,21 @@ local function ZoneRow(i)
   r:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H); r:SetPoint("RIGHT", zContent, "RIGHT", 0, 0)
   r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
-  local stripe = r:CreateTexture(nil, "BACKGROUND"); stripe:SetAllPoints()
-  stripe:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.03 or 0)
+  r.stripe = r:CreateTexture(nil, "BACKGROUND"); r.stripe:SetAllPoints()
+  r.stripe:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.03 or 0)
+  -- en-tête de section : un filet doré sous le titre
+  r.line = r:CreateTexture(nil, "ARTWORK")
+  r.line:SetHeight(1); r.line:SetPoint("BOTTOMLEFT", 0, 3); r.line:SetPoint("RIGHT", 0, 0)
+  r.line:SetColorTexture(1, 0.82, 0, 0.3)
+  r.icon = r:CreateTexture(nil, "OVERLAY")
+  r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 18, 0)
 
   r.num = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   r.num:SetPoint("LEFT", 2, 0); r.num:SetWidth(36); r.num:SetJustifyH("RIGHT")
   r.check = r:CreateTexture(nil, "OVERLAY")
   r.check:SetSize(16, 16); r.check:SetPoint("LEFT", 10, 0); r.check:SetTexture(CHECK_TEX)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  r.name:SetPoint("LEFT", 42, 0); r.name:SetPoint("RIGHT", -110, 0); r.name:SetJustifyH("LEFT")
-  r.name:SetWordWrap(false)
+  r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
   r.info = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.info:SetPoint("RIGHT", -4, 0); r.info:SetWidth(106); r.info:SetJustifyH("RIGHT")
 
@@ -436,6 +472,27 @@ local function ZoneRow(i)
   r:SetScript("OnEnter", function(self) ns.ItemTooltip(self, self.item) end)
   r:SetScript("OnLeave", GameTooltip_Hide)
   zRows[i] = r
+  return r
+end
+
+-- Une ligne, sous l'une de ses formes : "item" (par défaut), "head" (titre de section), "link" (action)
+local function UseRow(i, it, kind)
+  local r = ZoneRow(i)
+  r.item = it; r:Show()
+  r.num:Hide(); r.check:Hide(); r.icon:Hide(); r.line:Hide(); r.info:SetText("")
+  r.stripe:SetShown(kind == nil)
+  r.name:ClearAllPoints()
+  if kind == "head" then
+    r.line:Show()
+    r.name:SetFontObject("GameFontNormal")
+    r.name:SetPoint("LEFT", 2, 0); r.name:SetPoint("RIGHT", -110, 0)
+  elseif kind == "link" then
+    r.name:SetFontObject("GameFontHighlightSmall")
+    r.name:SetPoint("LEFT", 42, 0); r.name:SetPoint("RIGHT", -110, 0)
+  else
+    r.name:SetFontObject("GameFontHighlight")
+    r.name:SetPoint("LEFT", 42, 0); r.name:SetPoint("RIGHT", -110, 0)
+  end
   return r
 end
 
@@ -447,33 +504,111 @@ local MOODS = {
   { 0.99, L("Plus qu'une ! Tu la sens, celle-là ?") },
 }
 
+-- Choix libre de la destination : la liste de toutes les zones remplace les suggestions
+local picker = false
+function ns.ClosePicker() if picker then picker = false; if ns.RefreshAll then ns.RefreshAll() end end end
+local function OpenPicker() picker = true; if ns.RefreshAll then ns.RefreshAll() end end
+ns.OpenPicker = OpenPicker
+
+local NOOP = { action = function() end }
+local PLUS = "|TInterface\\Buttons\\UI-PlusButton-Up:14|t "
+local MINUS = "|TInterface\\Buttons\\UI-MinusButton-Up:14|t "
+local PICK_ICON = "Interface\\Icons\\INV_Misc_Map02"
+
+local function IsGoal(it) return ns.travelGoal and it.zone and ns.travelGoal.zone == it.zone end
+
 local function RefreshZone()
   local st = ns.state or ns.ZoneState()
   for _, r in ipairs(zRows) do r:Hide(); r.item = nil end
   cbAuto:SetChecked(FogbreakerDB.auto)
   headIcon:SetTexture(LOGO)
+  local i = 0
 
-  local function ShowNext(startIndex)
-    local i = startIndex
-    for _, it in ipairs(ns.NextItems()) do
-      i = i + 1
-      local r = ZoneRow(i); r.item = it; r:Show()
-      r.num:SetText(it.best and (GOLD .. "»|r") or (GREY .. "·|r")); r.num:Show(); r.check:Hide()
-      r.name:SetText((it.best and GOLD or "") .. it.name .. "|r" .. GREY .. "  " .. ((it.nhops or 0) > 1 and it.hops or it.step) .. "|r")
-      r.info:SetText("~" .. it.cost .. T(" min"))
+  local function Head(text, it)
+    i = i + 1
+    local r = UseRow(i, it or NOOP, "head")
+    r.name:SetText(text)
+    return r
+  end
+
+  local function DestRow(it, mark)
+    i = i + 1
+    local r = UseRow(i, it)
+    local goal = IsGoal(it)
+    r.num:SetText(goal and (GREEN .. "»|r") or mark); r.num:Show()
+    local detail
+    if mark then detail = (it.nhops or 0) > 1 and it.hops or it.step
+    else
+      detail = string.format(T("%d à explorer · niv. %d-%d"), it.left or 0, it.lmin or 0, it.lmax or 0)
     end
-    return i
+    local color = goal and GOLD or (it.best and GOLD) or (it.tag == "high" and GREY) or ""
+    r.name:SetText(color .. it.name .. "|r" .. GREY .. "  " .. detail .. "|r")
+    r.info:SetText((goal and (GREEN .. T("cap  ") .. "|r") or "") .. "~" .. it.cost .. T(" min"))
+  end
+
+  -- « Et ensuite ? » : les suggestions, puis le choix libre
+  local function ShowNext()
+    local items = ns.NextItems()
+    Head(GOLD .. T("Et ensuite ?") .. "|r")
+    for _, it in ipairs(items) do DestRow(it, it.best and (GOLD .. "»|r") or (GREY .. "·|r")) end
+    i = i + 1
+    local r = UseRow(i, { action = OpenPicker, tip = { T("Choisir une autre destination"),
+      T("Toutes les zones qui te restent à explorer, de la plus proche à la plus lointaine, même hors des suggestions (autre continent, zone de plus haut niveau…).") } }, "link")
+    r.icon:SetTexture(PICK_ICON); r.icon:Show()
+    r.name:SetText(BLUE .. T("Choisir une autre destination…") .. "|r")
+  end
+
+  local function ShowPicker()
+    i = i + 1
+    local back = UseRow(i, { action = ns.ClosePicker }, "link")
+    back.name:SetText(GREY .. T("‹ Retour aux suggestions") .. "|r")
+    local items = ns.DestinationItems()
+    local order = { "EK", "K" }
+    if items[1] and items[1].cont == "K" then order = { "K", "EK" } end
+    for _, cont in ipairs(order) do
+      local any = false
+      for _, it in ipairs(items) do
+        if it.cont == cont then
+          if not any then Head(GOLD .. (cont == "EK" and T("Royaumes de l'Est") or T("Kalimdor")) .. "|r"); any = true end
+          DestRow(it, nil)
+        end
+      end
+    end
+    if #items == 0 then Head(GREY .. T("Aucune autre zone à explorer n'est accessible d'ici.") .. "|r") end
+  end
+
+  -- sous-zones déjà explorées : repliées par défaut, pour ne pas noyer la suite
+  local function ShowDone()
+    if #st.done == 0 then return end
+    local open = FogbreakerDB.showDone
+    Head((open and MINUS or PLUS) .. GREY .. string.format(T("Déjà explorées (%d)"), #st.done) .. "|r",
+      { action = function() FogbreakerDB.showDone = not FogbreakerDB.showDone or nil; if ns.RefreshAll then ns.RefreshAll() end end,
+        tip = { open and T("Replier") or T("Déplier") } })
+    if not open then return end
+    for _, it in ipairs(st.done) do
+      i = i + 1
+      local r = UseRow(i, it)
+      r.check:Show()
+      r.name:SetText(GREY .. it.name .. "|r")
+    end
+  end
+
+  local function Finish()
+    zEmpty:Hide(); zScroll:Show()
+    zContent:SetHeight(math.max(1, i * ROW_H))
   end
 
   if not st.ach then
     zName:SetText(st.zoneName or T("Zone inconnue"))
     zBar:Hide()
     bPlace:Disable(); bClear:Disable()
-    local n = ShowNext(0)
-    if n > 0 then
-      zMood:SetText(GOLD .. T("Et ensuite ?|r  Le plus rentable depuis ici :"))
-      zEmpty:Hide(); zScroll:Show()
-      zContent:SetHeight(n * ROW_H)
+    if picker then
+      zMood:SetText(GOLD .. T("Choisis ta destination|r"))
+      ShowPicker(); Finish(); return
+    end
+    if #ns.NextItems() > 0 then
+      zMood:SetText(GREY .. T("Le plus rentable depuis ici :") .. "|r")
+      ShowNext(); Finish()
     else
       zMood:SetText("")
       zEmpty:SetText(GREY .. T("Pas de haut fait d'exploration ici.|r"))
@@ -488,63 +623,54 @@ local function RefreshZone()
   zBar.text:SetText(string.format("%d / %d  —  %d %%", done, total, math.floor(done / math.max(total, 1) * 100 + 0.5)))
   bClear:Enable()
 
-  if #st.missing == 0 then
-    zMood:SetText(GREEN .. T("Zone explorée !|r ") ..
-      (#st.flights > 0 and (BLUE .. T("Prends le vol, puis :|r ")) or "") .. GOLD .. T("Et ensuite ?|r"))
-    if #st.route > 0 then bPlace:Enable() else bPlace:Disable() end
-  else
-    local pct, mood = done / math.max(total, 1), MOODS[1][2]
-    for _, m in ipairs(MOODS) do if pct >= m[1] then mood = m[2] end end
-    mood = T(mood)
-    local relief = ""
-    local r, kind = ns.Ratio(st.ach.data and st.ach.data.name)
-    if kind then relief = GREY .. string.format(T("  · relief ×%.1f (appris)"), r) .. "|r" end
-    zMood:SetText(mood .. (ns.placed and (GREEN .. T("  Marqueurs posés.|r")) or "") .. relief)
-    bPlace:Enable()
+  if picker then
+    zMood:SetText(GOLD .. T("Choisis ta destination|r"))
+    ShowPicker(); Finish(); return
   end
-  zEmpty:Hide(); zScroll:Show()
 
-  -- manquantes d'abord (dans l'ordre de parcours), puis les explorées
-  local i = 0
   if #st.missing == 0 then
-    for _, it in ipairs(st.route) do   -- points de vol à prendre avant de partir
-      i = i + 1
-      local r = ZoneRow(i); r.item = it; r:Show()
-      r.num:SetText(FLY_ICON); r.num:Show(); r.check:Hide()
-      r.name:SetText(BLUE .. T("Vol : ") .. it.name .. "|r")
-      r.info:SetText(InfoText(it))
+    zMood:SetText(GREEN .. T("Zone explorée !|r") .. (#st.flights > 0 and (BLUE .. T("  Prends le vol avant de partir.|r")) or ""))
+    if #st.route > 0 then bPlace:Enable() else bPlace:Disable() end
+    if #st.route > 0 then
+      Head(BLUE .. T("Avant de partir") .. "|r")
+      for _, it in ipairs(st.route) do   -- points de vol à prendre avant de partir
+        i = i + 1
+        local r = UseRow(i, it)
+        r.num:SetText(FLY_ICON); r.num:Show()
+        r.name:SetText(BLUE .. T("Vol : ") .. it.name .. "|r")
+        r.info:SetText(InfoText(it))
+      end
     end
-    i = ShowNext(i)
-    for _, it in ipairs(st.done) do
-      i = i + 1
-      local r = ZoneRow(i); r.item = it; r:Show()
-      r.num:Hide(); r.check:Show()
-      r.name:SetText(GREY .. it.name .. "|r")
-      r.info:SetText("")
-    end
-    zContent:SetHeight(math.max(1, i * ROW_H))
+    ShowNext()
+    ShowDone()
+    Finish()
     return
   end
+
+  local pct, mood = done / math.max(total, 1), MOODS[1][2]
+  for _, m in ipairs(MOODS) do if pct >= m[1] then mood = m[2] end end
+  mood = T(mood)
+  local relief = ""
+  local r, kind = ns.Ratio(st.ach.data and st.ach.data.name)
+  if kind then relief = GREY .. string.format(T("  · relief ×%.1f (appris)"), r) .. "|r" end
+  zMood:SetText(mood .. (ns.placed and (GREEN .. T("  Marqueurs posés.|r")) or "") .. relief)
+  bPlace:Enable()
+
+  Head(GOLD .. string.format(T("À explorer (%d)"), #st.missing) .. "|r")
   for _, it in ipairs(st.route) do
     i = i + 1
-    local r = ZoneRow(i); r.item = it; r:Show()
-    r.num:SetText((it.hop and FLY_ICON or (it.fp and (GOLD .. it.index .. "|r" .. FLY_ICON)) or (GOLD .. it.index .. ".|r"))
-      .. (ns.IsNext(it) and "|TInterface\\COMMON\\Indicator-Yellow:10|t" or "")); r.num:Show(); r.check:Hide()
+    local row = UseRow(i, it)
+    row.num:SetText((it.hop and FLY_ICON or (it.fp and (GOLD .. it.index .. "|r" .. FLY_ICON)) or (GOLD .. it.index .. ".|r"))
+      .. (ns.IsNext(it) and "|TInterface\\COMMON\\Indicator-Yellow:10|t" or "")); row.num:Show()
     if it.hop then
-      r.name:SetText(BLUE .. it.name .. "|r" .. GREY .. T("  depuis ") .. it.depName .. "|r")
+      row.name:SetText(BLUE .. it.name .. "|r" .. GREY .. T("  depuis ") .. it.depName .. "|r")
     else
-      r.name:SetText(it.fp and (BLUE .. T("Vol : ") .. it.name .. "|r") or it.name)
+      row.name:SetText(it.fp and (BLUE .. T("Vol : ") .. it.name .. "|r") or it.name)
     end
-    r.info:SetText(InfoText(it))
+    row.info:SetText(InfoText(it))
   end
-  for _, it in ipairs(st.done) do
-    i = i + 1
-    local r = ZoneRow(i); r.item = it; r:Show()
-    r.num:Hide(); r.check:Show()
-    r.name:SetText(GREY .. it.name .. "|r")
-    r.info:SetText("")
-  end
-  zContent:SetHeight(math.max(1, i * ROW_H))
+  ShowDone()
+  Finish()
 end
 
 ---------------------------------------------------------------- page 2 : Azeroth
@@ -684,6 +810,10 @@ local function ZoneTooltip(self)
       GameTooltip:AddLine("• " .. n, 0.8, 0.8, 0.8)
     end
     if row.unknown > 0 then GameTooltip:AddLine(row.unknown .. T(" sans position connue."), 1, 0.5, 0.5) end
+    if row.ach and row.ach.data then
+      GameTooltip:AddLine(" ")
+      GameTooltip:AddLine(T("Clic : en faire ta destination (la flèche te guide zone après zone)"), 0.8, 0.8, 0.8, true)
+    end
   end
   GameTooltip:Show()
 end
@@ -704,6 +834,13 @@ local function NewZoneRow()
   r.bar:SetPoint("RIGHT", -4, 0); r.bar:SetWidth(106)
   r:SetScript("OnEnter", ZoneTooltip)
   r:SetScript("OnLeave", GameTooltip_Hide)
+  -- clic : cette zone devient ta destination
+  r:SetScript("OnMouseUp", function(self, button)
+    local row = self.row
+    if button == "LeftButton" and row and row.ach and row.ach.data and row.done < row.total then
+      ns.SetDestination(row.ach.data.name, row.name)
+    end
+  end)
   return r
 end
 
