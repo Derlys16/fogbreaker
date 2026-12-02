@@ -103,6 +103,12 @@ function ns.ArrowTarget()
   local chosen = ns.arrowTarget
   if chosen then
     for _, it in ipairs(route) do if it.key == chosen.key and it.x then return it end end
+    -- une sous-zone déjà découverte n'est plus une cible, même si tu n'as pas touché son marqueur
+    for _, it in ipairs(st and st.done or {}) do
+      if it.key == chosen.key then ns.arrowTarget = nil; chosen = nil; break end
+    end
+  end
+  if chosen then
     -- un point hors du trajet de la zone (« Et ensuite ? » : sortie à pied, quai, maître de vol) :
     -- la flèche le suit tant que tu es sur sa carte et que tu ne l'as pas atteint
     local here = ns.PlayerZone and ns.PlayerZone()

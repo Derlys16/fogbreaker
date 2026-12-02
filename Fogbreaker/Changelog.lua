@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.23", date = "2026-12-02", title = "La flèche suit la bonne étape",
+    notes = {
+      "Correction : après avoir découvert l'étape suivie par la flèche (sans passer sur son marqueur exact), la flèche continuait de la montrer au lieu de passer à l'étape suivante du trajet.",
+    },
+  },
+  {
     v = "1.0.22", date = "2026-12-02", title = "Confiance pondérée entre joueurs",
     notes = {
       "Fini le seuil fixe de 3 joueurs : chaque donnée reçue a une confiance. Un seul joueur suffit quand on n'a rien de mieux (ton relevé et le guide passent toujours avant), deux joueurs d'accord la confirment.",

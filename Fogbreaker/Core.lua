@@ -1356,6 +1356,7 @@ function ns.RecordDiscovery(it, st)
       name = it.name, zone = st.ach and st.ach.data and st.ach.data.name }
   end
   if db.nextKey == it.key then db.nextKey = nil end   -- le point imposé est atteint
+  if ns.arrowTarget and ns.arrowTarget.key == it.key then ns.arrowTarget = nil end   -- la flèche passe au suivant
   if x and ns.AddEntry then ns.AddEntry(it.key, st.mapID, x, y) end
   if x and ns.VerifyPosition then ns.VerifyPosition(it.key, x, y, st.mapID) end   -- crédit des joueurs
   ns.Invalidate()

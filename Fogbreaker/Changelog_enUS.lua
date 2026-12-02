@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.23"] = { title = "The arrow follows the right step", notes = {
+    "Fix: after discovering the step the arrow was following (without reaching its exact marker), the arrow kept pointing at it instead of moving on to the next step of the route.",
+  } },
   ["1.0.22"] = { title = "Weighted trust between players", notes = {
     "No more fixed 3-player threshold: each piece of received data has a confidence score. A single player is enough when nothing better exists (your own records and the guide still come first); two players agreeing confirm it.",
     "Your game checks the others: when you discover a subzone or cross a pass, players who had it right earn trust, those who were wrong lose it. Three mistakes with nothing correct and the player is ignored.",

@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.23 — La flèche suit la bonne étape (2026-12-02)
+
+- Correction : après avoir découvert l'étape suivie par la flèche (sans passer sur son marqueur exact), la flèche continuait de la montrer au lieu de passer à l'étape suivante du trajet.
+
 ## v1.0.22 — Confiance pondérée entre joueurs (2026-12-02)
 
 - Fini le seuil fixe de 3 joueurs : chaque donnée reçue a une confiance. Un seul joueur suffit quand on n'a rien de mieux (ton relevé et le guide passent toujours avant), deux joueurs d'accord la confirment.

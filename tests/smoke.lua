@@ -879,6 +879,21 @@ do
   check(ns.ArrowVector({ x = 30, y = 65, map = 999, name = "ailleurs" }) == nil, "cible sur une autre carte : pas de direction")
   ns.Goto(ns.state.route[#ns.state.route])
   check(ns.ArrowTarget() == ns.state.route[#ns.state.route], "après un clic sur une étape, la flèche la suit")
+  -- l'étape suivie est découverte sans toucher son marqueur : la flèche passe à la suivante
+  local suivie = ns.state.route[#ns.state.route]
+  for _, c in ipairs(ACH[2].crit) do c[2] = true end
+  for _, c in ipairs(ACH[2].crit) do
+    c[2] = false; ns.Update(false)
+    local still = false
+    for _, it in ipairs(ns.state.route) do if it.key == suivie.key then still = true end end
+    if not still then break end
+    c[2] = true
+  end
+  ns.arrowTarget = suivie
+  local t2 = ns.ArrowTarget()
+  check(t2 ~= suivie and ns.arrowTarget == nil, "étape suivie déjà découverte : la flèche l'abandonne")
+  for _, c in ipairs(ACH[2].crit) do c[2] = false end
+  ns.Update(false)
   ns.SetArrow(true); check(ns.ArrowShown(), "flèche affichée")
   ns.ArrowTick()
   ns.SetPaused(true); check(not ns.ArrowShown(), "en pause : flèche masquée")
