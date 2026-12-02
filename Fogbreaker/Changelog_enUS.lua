@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.8"] = { title = "Named passes", notes = {
+    "When the way into the next zone isn't obvious, the instruction names it: \"On foot to Ashenvale, through the Talondeep Path tunnel (cave northeast of Windshear Crag)\", \"through the pass north of Nijel's Point\", \"by the trail southwest of the Charred Vale\". No more waypoint that looks like a bug.",
+    "The \"What's next?\" tooltip details the first step, and the small frame reminds you of the pass to take while guiding.",
+    "\"Flight\", \"Boat\", \"Zeppelin\" and \"Tram\" are now translated in instructions.",
+  } },
   ["1.0.7"] = { title = "Zone-by-zone guidance", notes = {
     "Picking a zone in \"What's next?\" makes it your destination: the arrow, the line and the waypoint lead you zone by zone (e.g. Stonetalon > Ashenvale > Felwood). In each new zone, the waypoint moves to the next departure by itself.",
     "The small frame shows the destination and the remaining steps. \"What's next?\" lists every zone to cross, not only the first one.",

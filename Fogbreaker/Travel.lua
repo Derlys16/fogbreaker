@@ -73,10 +73,11 @@ local SEED_PASSES = {
   -- (relevé en jeu)
   -- Serres-Rocheuses <> Orneval : le tunnel du Sentier des Serres (Talondeep Path), au nord-est
   -- de la combe des Cisailles
-  ["Stonetalon Mountains>Ashenvale"] = { m = 1442, x = 78, y = 42 },
-  ["Ashenvale>Stonetalon Mountains"] = { m = 1440, x = 42, y = 71 },
-  ["Desolace>Stonetalon Mountains"] = { m = 1443, x = 54, y = 3 },
-  ["Stonetalon Mountains>Desolace"] = { m = 1442, x = 30, y = 78 },
+  ["Stonetalon Mountains>Ashenvale"] = { m = 1442, x = 78, y = 42,
+    via = L("par le tunnel du Sentier des Serres (grotte au nord-est de la combe des Cisailles)") },
+  ["Ashenvale>Stonetalon Mountains"] = { m = 1440, x = 42, y = 71, via = L("par le tunnel du Sentier des Serres") },
+  ["Desolace>Stonetalon Mountains"] = { m = 1443, x = 54, y = 3, via = L("par le col au nord de la combe de Nijel") },
+  ["Stonetalon Mountains>Desolace"] = { m = 1442, x = 30, y = 78, via = L("par la piste au sud-ouest du Val calciné") },
 }
 
 local SEED_SHORTCUTS = {
@@ -423,15 +424,24 @@ NextOptionsCore = function(max)
 end
 
 -- Phrase pour la première étape : « Prends le bateau au quai de Port de Poudremèche »
+-- Un passage qui n'est pas évident (tunnel, col, piste) : on le nomme dans les consignes
+function ns.PassVia(from, to)
+  local s = from and to and SEED_PASSES[from .. ">" .. to]
+  return s and s.via and T(s.via) or nil
+end
+
 function ns.FirstStepText(h, nameOf)
   if not h then return T("Tu y es.") end
-  if h.kind == "walk" then return T("À pied vers ") .. nameOf(h.to) end
+  if h.kind == "walk" then
+    local via = ns.PassVia(h.from, h.to)
+    return T("À pied vers ") .. nameOf(h.to) .. (via and (", " .. via) or "")
+  end
   if h.kind == "hearth" then return T("Pierre de foyer vers ") .. nameOf(h.to) end
   if h.kind == "learned" then return T("Raccourci : %s", h.label or "") end
   if h.kind == "fly" then
-    return "Vol" .. (h.depart and (" " .. h.depart.name) or "") .. T(" vers ") .. nameOf(h.to)
+    return T("Vol") .. (h.depart and (" " .. h.depart.name) or "") .. T(" vers ") .. nameOf(h.to)
   end
-  local verb = h.kind == "boat" and "Bateau" or (h.kind == "zep" and "Zeppelin" or "Tram")
+  local verb = h.kind == "boat" and T("Bateau") or (h.kind == "zep" and T("Zeppelin") or T("Tram"))
   return verb .. (h.depart and (" " .. h.depart.name) or "") .. T(" vers ") .. nameOf(h.to)
 end
 

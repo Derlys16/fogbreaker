@@ -4,6 +4,14 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.8", date = "2026-12-02", title = "Passages nommés",
+    notes = {
+      "Quand le passage vers la zone suivante n'est pas évident, la consigne le nomme : « À pied vers Orneval, par le tunnel du Sentier des Serres (grotte au nord-est de la combe des Cisailles) », « par le col au nord de la combe de Nijel », « par la piste au sud-ouest du Val calciné ». Fini le marqueur qui a l'air d'un bug.",
+      "L'infobulle de « Et ensuite ? » détaille la première étape, et le petit cadre rappelle le passage à prendre pendant le guidage.",
+      "« Vol », « Bateau », « Zeppelin » et « Tram » sont maintenant traduits dans les consignes.",
+    },
+  },
+  {
     v = "1.0.7", date = "2026-12-02", title = "Guidage zone après zone",
     notes = {
       "Choisir une zone dans « Et ensuite ? » en fait ta destination : la flèche, le trait et le marqueur te mènent de zone en zone (par exemple Serres-Rocheuses > Orneval > Gangrebois). À chaque nouvelle zone, le marqueur passe tout seul au départ suivant.",

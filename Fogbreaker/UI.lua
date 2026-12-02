@@ -326,6 +326,7 @@ function ns.ItemTooltip(owner, it)
     if it.focus then GameTooltip:AddLine(T("Sur le continent le plus proche de son point d'Héritage."), 1, 0.82, 0, true) end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(T("Trajet : ") .. it.hops, 0.55, 0.83, 1, true)
+    GameTooltip:AddLine(T("Première étape : ") .. it.step, 0.55, 0.83, 1, true)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(it.x and T("Clic : marqueur vers le point de départ") or T("Départ à pied : suis la route."), 0.8, 0.8, 0.8)
     GameTooltip:Show()
@@ -1408,6 +1409,8 @@ local function RefreshMini()
   if goal then
     n = n + 1; MiniMessage(n, BLUE .. T("Cap sur ") .. goal.name .. "|r")
     n = n + 1; MiniMessage(n, GREY .. "   " .. ns.HopsText(goal.hops or {}, ZoneNameOf) .. "|r")
+    local via = goal.hops and goal.hops[1] and ns.PassVia(goal.hops[1].from, goal.hops[1].to)
+    if via then n = n + 1; MiniMessage(n, GREY .. "   " .. (via:match("^(.-) %(") or via) .. "|r") end   -- version courte
   end
   if not st.ach then
     mTitle:SetText(st.zoneName or T("Zone inconnue"))

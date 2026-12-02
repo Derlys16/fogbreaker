@@ -1001,6 +1001,12 @@ do
   check(not ns.GoalTarget() and not ns.travelGoal, "arrivé à destination : guidage terminé")
 end
 
+-- passage peu évident : nommé dans la consigne
+do
+  local txt = ns.FirstStepText({ kind = "walk", from = "Stonetalon Mountains", to = "Ashenvale" }, function(z) return z end)
+  check(txt:find("Sentier des Serres", 1, true) ~= nil, "consigne : " .. txt)
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")
