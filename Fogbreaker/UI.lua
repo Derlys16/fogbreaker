@@ -258,6 +258,7 @@ function ns.NextItems()
       step = ns.FirstStepText(o.first, ZoneNameOf), hops = ns.HopsText(o.hops, ZoneNameOf), nhops = #o.hops,
       cost = math.max(1, math.floor(o.cost + 0.5)), tag = o.row.tag, focus = o.focus, left = o.row.total - o.row.done,
       departName = d and d.name, x = d and d.x, y = d and d.y, map = st and st.mapID,
+      learned = d and d.learned, via = o.first and ns.PassVia and ns.PassVia(o.first.from, o.first.to),
     }
   end
   return out

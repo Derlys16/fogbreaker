@@ -53,6 +53,18 @@ local function Pin(i)
       GameTooltip:Show()
       return
     end
+    if it.depart then
+      -- départ vers la zone suivante (« Et ensuite ? » ou destination)
+      GameTooltip:AddLine(GOLD .. T("Départ vers ") .. (it.name or "?") .. "|r")
+      if it.via then GameTooltip:AddLine(it.via, 0.55, 0.83, 1, true)
+      elseif it.departName then GameTooltip:AddLine(it.departName, 0.55, 0.83, 1, true) end
+      GameTooltip:AddLine(ns.XY(it.x, it.y), 1, 1, 1)
+      if it.learned then GameTooltip:AddLine(T("Passage relevé en jeu."), 0.5, 1, 0.5)
+      else GameTooltip:AddLine(T("Sortie estimée : la direction de la zone, pas un passage relevé. Il sera appris quand quelqu'un le franchira."), 1, 0.6, 0.2, true) end
+      GameTooltip:AddLine(T("Clic : un seul marqueur vers ce point"), 0.8, 0.8, 0.8)
+      GameTooltip:Show()
+      return
+    end
     GameTooltip:AddLine((it.fp and (BLUE .. T("Vol : ")) or (GOLD .. it.index .. ". ")) .. it.name .. "|r")
     GameTooltip:AddLine(ns.XY(it.x, it.y), 1, 1, 1)
     if not it.fp and ns.SourceLabel then GameTooltip:AddLine(T("Fiabilité : ") .. ns.SourceLabel(it.src), 0.8, 0.8, 0.8) end
@@ -196,7 +208,8 @@ function ns.DrawMapPins()
   if target and not inRoute and target.x and target.map == mapID then
     if not px and ns.PlayerZone and ns.PlayerZone() == mapID then px, py = ns.PlayerXY(mapID) end
     route = { { x = target.x, y = target.y, map = mapID, index = "»", key = target.key or "next",
-      name = target.departName or target.name, nextOpt = true } }
+      name = target.name, departName = target.departName, learned = target.learned, via = target.via,
+      nextOpt = true, depart = true } }
   end
   if not route or #route == 0 then return end
 

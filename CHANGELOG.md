@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.11 — Infobulle des départs (2026-12-02)
+
+- Sur la carte du monde, le point de départ vers la zone suivante a sa propre infobulle : « Départ vers Gangrebois », le passage à prendre, ses coordonnées, et s'il a été relevé en jeu ou seulement estimé. Fini le « ». au passage » avec une fiabilité sans rapport.
+
 ## v1.0.10 — Diagnostic des vols (2026-12-02)
 
 - Nouvelle commande /fog diag vols, à taper avec la carte d'un maître de vol ouverte : elle liste ce que le jeu dit de chaque point de vol, pour corriger la détection des vols connus sur WoW Forever.

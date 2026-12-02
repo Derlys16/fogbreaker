@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.11"] = { title = "Departure tooltip", notes = {
+    "On the world map, the departure point toward the next zone has its own tooltip: \"Departure to Felwood\", the pass to take, its coordinates, and whether it was recorded in game or only estimated. No more \"». at the pass\" with an unrelated reliability line.",
+  } },
   ["1.0.10"] = { title = "Flight diagnostic", notes = {
     "New command /fog diag flights, to type with a flight master's map open: it lists what the game says about each flight path, to fix known-flight detection on WoW Forever.",
   } },

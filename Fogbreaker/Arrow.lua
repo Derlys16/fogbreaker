@@ -73,7 +73,10 @@ function ns.GoalTarget()
   if hop.kind == "walk" and ns.WalkDepart then d = ns.WalkDepart(hop.from, hop.to, mapID) end
   if not (d and d.x) then return nil end
   goalCache.it = { nextOpt = true, goal = true, x = d.x, y = d.y, map = mapID, key = "goal:" .. goal.zone,
-    name = goal.name or goal.zone, departName = d.name, hops = hops }
+    name = goal.name or goal.zone, hops = hops, learned = d.learned,
+    departName = (d.learned and T("au passage vers ") or T("vers la sortie vers "))
+      .. (ns.ZoneDisplayName and ns.ZoneDisplayName(hop.to) or hop.to),
+    via = ns.PassVia and ns.PassVia(hop.from, hop.to) }
   return goalCache.it
 end
 
