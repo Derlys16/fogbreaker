@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.1 — Correctif de la flèche (2026-12-02)
+
+- Une erreur de la flèche pouvait se répéter des centaines de fois : elle est maintenant arrêtée net, la flèche se masque et le message d'erreur s'affiche une seule fois dans le chat.
+
 ## v1.0.0 — Première version (2026-12-02)
 
 - Les sous-zones qu'il te reste à découvrir, dans l'ordre le plus court, avec la distance et le temps estimé à ta vitesse (monture, formes de voyage, mesures réelles).

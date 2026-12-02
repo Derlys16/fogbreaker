@@ -96,7 +96,17 @@ local function Tick(self, dt)
   self.info:SetText(string.format(T("%d m · ~%s"), math.floor(dist + 0.5),
     mins < 1 and T("moins d'1 min") or string.format(T("%d min"), math.floor(mins + 0.5))))
 end
-f:SetScript("OnUpdate", Tick)
+-- Une erreur dans la flèche ne doit jamais inonder le jeu : on la masque et on le dit une fois
+local failed = false
+f:SetScript("OnUpdate", function(self, dt)
+  if failed then return end
+  local ok, err = pcall(Tick, self, dt)
+  if not ok then
+    failed = true
+    self:Hide()
+    ns.Print(T("la flèche a rencontré une erreur et a été masquée. Envoie ce message au développeur : ") .. tostring(err))
+  end
+end)
 ns.ArrowTick = function() Tick(f, 1) end
 
 function ns.ArrowShown() return f:IsShown() end

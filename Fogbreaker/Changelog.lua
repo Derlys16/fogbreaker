@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.1", date = "2026-12-02", title = "Correctif de la flèche",
+    notes = {
+      "Une erreur de la flèche pouvait se répéter des centaines de fois : elle est maintenant arrêtée net, la flèche se masque et le message d'erreur s'affiche une seule fois dans le chat.",
+    },
+  },
+  {
     v = "1.0.0", date = "2026-12-02", title = "Première version",
     notes = {
       "Les sous-zones qu'il te reste à découvrir, dans l'ordre le plus court, avec la distance et le temps estimé à ta vitesse (monture, formes de voyage, mesures réelles).",

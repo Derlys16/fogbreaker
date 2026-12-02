@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.1"] = { title = "Arrow fix", notes = {
+    "An arrow error could repeat hundreds of times: it is now stopped right away, the arrow hides itself and the error message is shown once in chat.",
+  } },
   ["1.0.0"] = { title = "First release", notes = {
     "The subzones you still have to discover, in the shortest order, with distance and estimated time at your speed (mount, travel forms, real measurements).",
     "Exact position of every subzone from Wowhead's Forever guide, plus learned entry points: the route aims at the edge of the subzone nearest to where you arrive.",
