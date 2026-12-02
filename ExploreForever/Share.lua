@@ -32,6 +32,10 @@ function ns.ExportText()
   for k, list in pairs(db.entries or {}) do
     for _, e in ipairs(list) do lines[#lines + 1] = table.concat({ "T", Clean(k), Clean(e.m), string.format("%.1f", e.x), string.format("%.1f", e.y) }, ";") end
   end
+  -- dangers relevés (morts, combats difficiles)
+  for m, t in pairs(db.danger or {}) do
+    for id, c in pairs(t) do lines[#lines + 1] = table.concat({ "D", m, id, c.d, c.c, c.lv }, ";") end
+  end
   -- raccourcis appris
   for k, s in pairs(db.shortcuts or {}) do
     if s.n and s.n > 0 and not s.imported then
@@ -127,6 +131,12 @@ function ns.ImportText(text)
       local mn = tonumber(f[3])
       if mn and not db.shortcuts[f[2]] then
         db.shortcuts[f[2]] = { sum = mn, n = 1, m = tonumber(f[4]), x = tonumber(f[5]), y = tonumber(f[6]), imported = true }
+      end
+    elseif f[1] == "D" and #f >= 6 then
+      local m, id = tonumber(f[2]), tonumber(f[3])
+      if m and id then
+        db.danger = db.danger or {}; db.danger[m] = db.danger[m] or {}
+        if not db.danger[m][id] then db.danger[m][id] = { d = tonumber(f[4]) or 0, c = tonumber(f[5]) or 0, lv = tonumber(f[6]) or 60 } end
       end
     elseif f[1] == "T" and #f >= 5 then
       local x, y, m = tonumber(f[4]), tonumber(f[5]), tonumber(f[3])

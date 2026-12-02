@@ -413,3 +413,5 @@ E["%d position(s), %d passage(s), et %d donnée(s) confirmée(s) reçue(s) des a
 -- 2.8.0 : chemins partagés
 E["%d passage(s) confirmé(s) par d'autres joueurs dans %d zone(s) (en blanc)."] = "%d step(s) confirmed by other players in %d zone(s) (in white)."
 E["Vise le bord de la sous-zone le plus proche (point d'entrée appris), pas son centre."] = "Aims at the nearest edge of the subzone (learned entry point), not its center."
+-- 2.10.0 : dangers
+E["%d endroit(s) dangereux relevé(s) (morts, combats difficiles), en rouge."] = "%d dangerous spot(s) recorded (deaths, hard fights), in red."

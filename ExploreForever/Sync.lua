@@ -78,6 +78,7 @@ local function OwnRecords()
   end
   -- chemins parcourus (Paths.lua)
   if ns.EntryOwnRecords then for _, r in ipairs(ns.EntryOwnRecords()) do out[#out + 1] = r end end
+  if ns.DangerOwnRecords then for _, r in ipairs(ns.DangerOwnRecords()) do out[#out + 1] = r end end
   if ns.PathOwnRecords then for _, r in ipairs(ns.PathOwnRecords()) do out[#out + 1] = r end end
   return out
 end
@@ -103,6 +104,7 @@ local function RelayRecords()
     end
   end
   if ns.EntryRelayRecords then for _, r in ipairs(ns.EntryRelayRecords()) do out[#out + 1] = r end end
+  if ns.DangerRelayRecords then for _, r in ipairs(ns.DangerRelayRecords()) do out[#out + 1] = r end end
   if ns.PathRelayRecords then for _, r in ipairs(ns.PathRelayRecords()) do out[#out + 1] = r end end
   relay.t, relay.list, relay.v = now, out, ns.netVersion
   return out
@@ -210,6 +212,8 @@ function ns.Receive(text, senderName)
     elseif kind == "W" then
       local x, y = Num(f[4], 0, 100), Num(f[5], 0, 100)
       if f[2] and x and y then Remember("W", f[2], sender, { m = tonumber(f[3]), x = x, y = y }); ns.net.received = ns.net.received + 1 end
+    elseif kind == "D" and ns.DangerReceive then
+      if ns.DangerReceive(sender, f[2], f[3], f[4], f[5], f[6]) then Dirty(); ns.net.received = ns.net.received + 1 end
     elseif kind == "T" and ns.EntryReceive then
       if ns.EntryReceive(sender, f[2], f[3], f[4], f[5]) then Dirty(); ns.net.received = ns.net.received + 1 end
     elseif kind == "G" and ns.PathReceive then

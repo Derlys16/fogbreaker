@@ -497,8 +497,11 @@ local function Order(items, px, py, zone)
       local est = cost(a, b)
       local g = M[pos[a]] and M[pos[a]][pos[b]]
       if g and g <= est * 1.5 then return g end
-      return est
+      return est + (ns.DangerAlong and ns.DangerAlong(mapID, a.x, a.y, b.x, b.y) or 0)
     end
+  elseif ns.DangerAlong and mapID and next(ns.DangerCells(mapID)) then
+    -- pas de chemins connus, mais des dangers : la ligne droite qui les traverse coûte plus cher
+    solveCost = function(a, b) return cost(a, b) + ns.DangerAlong(mapID, a.x, a.y, b.x, b.y) end
   end
   -- points d'entrée appris (Entries.lua) : chaque étape vise le bord le plus proche
   local withCands = false

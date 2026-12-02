@@ -1,5 +1,12 @@
 # Notes de version — Explore Forever
 
+## v2.10.0 — Carte des dangers (2026-12-02)
+
+- L'addon retient où tu meurs et où tu passes un combat difficile (descendu sous la moitié de ta vie) : camps d'élites, villes adverses, gardes. Les combats ordinaires ne comptent pas.
+- Le trajet contourne ces endroits : une ligne droite qui les traverse coûte plus cher, et le vrai chemin les évite quand c'est possible. La sous-zone visée elle-même n'est jamais pénalisée.
+- Un danger ne compte que s'il a touché un joueur de ton niveau ou plus : là où un niveau 20 est mort, un niveau 50 passe tranquille.
+- Dangers affichés en rouge dans la couche « Chemins », partagés (2 joueurs pour être retenus), relayés et exportés.
+
 ## v2.9.0 — Viser le bord, pas le centre (2026-12-02)
 
 - Chaque découverte enregistre l'endroit exact où elle s'est déclenchée : un point d'entrée de la sous-zone. Avec les points venus de directions différentes, le trajet vise le bord le plus proche de ton arrivée (en tenant compte de l'étape suivante), au lieu du centre.

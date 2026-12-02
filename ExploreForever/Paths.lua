@@ -125,6 +125,7 @@ end
 -- reconstruit seulement quand de nouveaux passages ont été appris.
 local SNAP = 8              -- cases : on raccroche un point à la case connue la plus proche
 local SWIM_COST = 1.5       -- la nage est plus lente que la course
+local DANGER_STEP = 1.5     -- surcoût d'un pas dans une case dangereuse (Dangers.lua)
 local CELL = 100 / GRID     -- taille d'une case, en % de la carte
 local floor, sqrt = math.floor, math.sqrt
 local index = {}
@@ -134,7 +135,10 @@ local function Index(mapID)
   local g = ns.PathNetStore and ns.PathNetStore(mapID)
   local own, net = p and p.n or 0, g and g.ok or 0
   if own == 0 and net == 0 then return nil end
-  local ver = own .. "+" .. net
+  local danger = ns.DangerCells and ns.DangerCells(mapID) or {}
+  local nd = 0
+  for _ in pairs(danger) do nd = nd + 1 end
+  local ver = own .. "+" .. net .. "+" .. nd
   local ix = index[mapID]
   if ix and ix.n == ver then return ix end
   ix = { n = ver, adj = {}, any = {} }
@@ -146,6 +150,10 @@ local function Index(mapID)
     local diag = floor(a / GRID) ~= floor(b / GRID) and (a % GRID) ~= (b % GRID)
     local w = (diag and 1.4142 or 1) * CELL
     if sw[a] and sw[b] then w = w * SWIM_COST end
+    if nd > 0 then
+      local bx, by = ns.PathCellXY(b)
+      if ns.DangerAtCell(mapID, bx, by) then w = w + DANGER_STEP end
+    end
     local l = ix.adj[a]
     if not l then l = {}; ix.adj[a] = l end
     l[#l + 1] = b; l[#l + 1] = w

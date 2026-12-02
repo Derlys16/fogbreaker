@@ -9,7 +9,7 @@ local DOT_TEX = "Interface\\COMMON\\Indicator-Yellow"
 local FLY_TEX = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green"
 local PLAYER_TEX = "Interface\\COMMON\\Indicator-Green"
 
-local overlay, pins, lines, fpPins, pathLines = nil, {}, {}, {}, {}
+local overlay, pins, lines, fpPins, pathLines, dangerTex = nil, {}, {}, {}, {}, {}
 
 -- Le « canevas » de la carte du monde : ce qui défile et zoome
 local function Canvas()
@@ -88,6 +88,7 @@ local pathSig
 local function HidePaths()
   if not pathSig then return end
   for _, l in ipairs(pathLines) do l:Hide() end
+  for _, t in ipairs(dangerTex) do t:Hide() end
   pathSig = nil
 end
 
@@ -96,10 +97,24 @@ local PATH_LIMIT = 4000
 local function DrawPaths(mapID, w, h, inv)
   if not (ExploreForeverDB.pathLayer and ns.PathSegments and mapID) then HidePaths(); return end
   local store, net = ns.PathStore(mapID), ns.PathNetStore and ns.PathNetStore(mapID)
-  local sig = table.concat({ mapID, store and store.n or 0, net and net.ok or 0, math.floor(w), math.floor(h), math.floor(inv * 1000) }, ":")
+  local sig = table.concat({ mapID, store and store.n or 0, net and net.ok or 0, math.floor(w), math.floor(h), math.floor(inv * 1000),
+    ns.cacheVersion or 0, ns.netVersion or 0 }, ":")
   if sig == pathSig then return end
   HidePaths()
   pathSig = sig
+  -- dangers : des carrés rouges, plus foncés selon le score
+  local nd = 0
+  for id, score in pairs(ns.DangerCells and ns.DangerCells(mapID) or {}) do
+    nd = nd + 1
+    local t = dangerTex[nd]
+    if not t then t = overlay:CreateTexture(nil, "BACKGROUND"); dangerTex[nd] = t end
+    local x, y = ns.DangerCellXY(id)
+    t:ClearAllPoints()
+    t:SetSize(2 / 100 * w, 2 / 100 * h)
+    t:SetPoint("CENTER", overlay, "TOPLEFT", x / 100 * w, -y / 100 * h)
+    t:SetColorTexture(1, 0.15, 0.1, math.min(0.55, 0.15 + score * 0.04))
+    t:Show()
+  end
   local segs = ns.PathSegments(mapID, PATH_LIMIT)
   for i, sg in ipairs(segs) do
     local l = pathLines[i]

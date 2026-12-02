@@ -1,6 +1,12 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.10.0"] = { title = "Danger map", notes = {
+    "The addon remembers where you die and where you go through a hard fight (below half health): elite camps, enemy towns, guards. Ordinary fights don't count.",
+    "The route avoids these spots: a straight line through them costs more, and the real path avoids them when possible. The target subzone itself is never penalized.",
+    "A danger only counts if it hit a player of your level or higher: where a level 20 died, a level 50 walks through safely.",
+    "Dangers shown in red in the \"Paths\" layer, shared (2 players to be kept), relayed and exported.",
+  } },
   ["2.9.0"] = { title = "Aim for the edge, not the center", notes = {
     "Each discovery records the exact spot where it triggered: an entry point of the subzone. With points coming from different directions, the route aims at the edge nearest to where you arrive (taking the next step into account), instead of the center.",
     "The visit order is recomputed with these points: a subzone whose edge lies on your way comes earlier.",

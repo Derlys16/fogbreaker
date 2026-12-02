@@ -116,7 +116,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -786,6 +786,42 @@ do
   for i = 1, 12 do all[#all + 1] = ns.PackForTest() or "" end
   check(table.concat(all, ";"):find("T,ed,1418,33.2,70.1", 1, true) ~= nil, "relais : point d'entrée confirmé renvoyé")
   ExploreForeverDB.entries = nil; ExploreForeverDB.net = nil
+end
+
+-- 2.10 : carte des dangers
+do
+  ExploreForeverDB.paths = nil; ExploreForeverDB.net = nil; ExploreForeverDB.entries = nil; ExploreForeverDB.danger = nil
+  playerMap = 1418; onTaxi = false
+  local A = { key = "da", name = "A", x = 50, y = 38, map = 1418 }
+  local B = { key = "db", name = "B", x = 60, y = 58, map = 1418 }
+  check(ns.OrderItems({ A, B }, 50, 50, nil)[1] == A, "sans danger : A d'abord (le plus proche)")
+  ppx, ppy = 0.50, 0.45
+  ns.DangerOnEvent("PLAYER_DEAD")
+  check(ns.DangerStats() == 1, "mort enregistrée sur la carte des dangers")
+  check(ns.DangerAlong(1418, 50, 50, 50, 38) > 0 and ns.DangerAlong(1418, 50, 50, 60, 58) == 0, "la ligne droite vers A traverse le danger, pas celle vers B")
+  A = { key = "da", name = "A", x = 50, y = 38, map = 1418 }; B = { key = "db", name = "B", x = 60, y = 58, map = 1418 }
+  check(ns.OrderItems({ A, B }, 50, 50, nil)[1] == B, "avec le danger : B d'abord, A ensuite par un autre côté")
+  -- combats : seulement les combats difficiles
+  local hp = 100
+  UnitHealth = function() return hp end; UnitHealthMax = function() return 100 end
+  ppx, ppy = 0.20, 0.20
+  ns.DangerOnEvent("PLAYER_REGEN_DISABLED"); hp = 70; ns.DangerOnEvent("UNIT_HEALTH", "player"); ns.DangerOnEvent("PLAYER_REGEN_ENABLED")
+  check(ns.DangerStats() == 1, "combat ordinaire : pas un danger")
+  hp = 100; ns.DangerOnEvent("PLAYER_REGEN_DISABLED"); hp = 40; ns.DangerOnEvent("UNIT_HEALTH", "player"); ns.DangerOnEvent("UNIT_HEALTH", "player")
+  ns.DangerOnEvent("PLAYER_REGEN_ENABLED")
+  check(ns.DangerStats() == 2 and ExploreForeverDB.danger[1418][10 * 50 + 10].c == 1, "combat difficile (sous 50 % de vie) : compté une fois")
+  check(not next(ns.DangerCells(1418)) or not ns.DangerCells(1418)[10 * 50 + 10], "un seul combat difficile ne suffit pas à marquer l'endroit")
+  -- niveau : un danger pour un niveau 20 ne concerne pas un 38
+  ExploreForeverDB.danger[1418][5] = { d = 3, c = 0, lv = 20 }
+  check(not ns.DangerCells(1418)[5], "danger d'un joueur de bas niveau : ignoré à ton niveau")
+  -- partage : 2 joueurs
+  ns.Receive("D,1418,600,1,0,40", "Dg1-R")
+  check(not ns.DangerCells(1418)[600], "danger signalé par un seul joueur : en attente")
+  ns.Receive("D,1418,600,1,0,45", "Dg2-R")
+  check(ns.DangerCells(1418)[600], "signalé par 2 joueurs : retenu")
+  check(ns.ExportText():find("\nD;1418;", 1, true) ~= nil, "export : dangers inclus")
+  ExploreForeverDB.pathLayer = true; ns.DrawMapPins(); ExploreForeverDB.pathLayer = nil
+  ExploreForeverDB.danger = nil; ExploreForeverDB.net = nil
 end
 
 -- notes de version
