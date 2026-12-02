@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.16 — Vols : un continent n'efface plus l'autre (2026-12-02)
+
+- Ouvrir un maître de vol des Royaumes de l'Est faisait oublier les vols non découverts de Kalimdor, qui redevenaient « connus » (35/36). L'état de chaque vol est maintenant gardé continent par continent, et lu sur les deux continents à chaque visite.
+
 ## v1.0.15 — Noms de vols techniques (2026-12-02)
 
 - Les noms techniques que le jeu laisse traîner (« zzOLDPowderfuse Port ») ne sont plus utilisés pour afficher un vol : Port de Poudremèche reprend son nom.

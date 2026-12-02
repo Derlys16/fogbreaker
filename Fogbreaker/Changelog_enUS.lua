@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.16"] = { title = "Flights: one continent no longer erases the other", notes = {
+    "Opening an Eastern Kingdoms flight master made the addon forget Kalimdor's undiscovered flights, which showed as \"known\" again (35/36). Each flight's state is now kept per continent, and read on both continents at every visit.",
+  } },
   ["1.0.15"] = { title = "Technical flight names", notes = {
     "Technical names the game leaves behind (\"zzOLDPowderfuse Port\") are no longer used to display a flight: Powderfuse Port gets its name back.",
     "/fog diag flights now lists both continents' flight paths with their state, without needing to be at a flight master.",

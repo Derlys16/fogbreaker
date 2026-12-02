@@ -600,16 +600,29 @@ local function ContinentMap()
   end
   return nil
 end
+-- Renvoie deux tables : les vols non découverts et les vols découverts, d'après l'état que le jeu
+-- donne à chaque point, sur les deux continents (et celui où tu es, s'il est différent)
 function ns.UndiscoveredTaxiNames()
-  local out = {}
-  local cont = ContinentMap()
-  if not (cont and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes) then return out end
-  local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, cont)
-  if not (ok and nodes) then return out end
-  for _, nd in ipairs(nodes) do
-    if nd.name and (nd.state == 2 or nd.isUndiscovered) then out[nd.name] = true end
+  local out, found = {}, {}
+  if not (C_TaxiMap and C_TaxiMap.GetAllTaxiNodes) then return out, found end
+  local conts, seen = { 1414, 1415 }, {}
+  local here = ContinentMap()
+  if here then table.insert(conts, 1, here) end
+  for _, cont in ipairs(conts) do
+    if not seen[cont] then
+      seen[cont] = true
+      local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, cont)
+      if ok and nodes then
+        for _, nd in ipairs(nodes) do
+          if nd.name then
+            if nd.state == 2 or nd.isUndiscovered then out[nd.name] = true
+            elseif nd.state == 0 or nd.state == 1 then found[nd.name] = true end
+          end
+        end
+      end
+    end
   end
-  return out
+  return out, found
 end
 
 local function ScanTaxi()
@@ -620,12 +633,18 @@ local function ScanTaxi()
   if n == 0 then return end
   -- Sur WoW Forever, la carte du maître de vol montre aussi les vols NON découverts. Le jeu les
   -- distingue par leur état (C_TaxiMap.GetAllTaxiNodes : state 2 = non découvert).
-  local undiscovered = ns.UndiscoveredTaxiNames()
-  -- retenu pour la suite : la carte du monde ne doit pas les rendre « connus » non plus
-  fp.undiscovered = {}
+  local undiscovered, discovered = ns.UndiscoveredTaxiNames()
+  -- retenu pour la suite, continent par continent (un maître de vol des Royaumes de l'Est ne
+  -- doit pas faire oublier ce qu'on sait de Kalimdor) : la carte du monde ne doit pas les rendre
+  -- « connus » non plus
+  fp.undiscovered = fp.undiscovered or {}
   for name in pairs(undiscovered) do
     fp.undiscovered[norm(name)] = true
     fp.known[norm(name)] = nil
+  end
+  for name in pairs(discovered) do
+    fp.undiscovered[norm(name)] = nil
+    if not IsTechnicalNode(name) then fp.known[norm(name)] = true end
   end
   for i = 1, n do
     local name = TaxiNodeName(i)

@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.16", date = "2026-12-02", title = "Vols : un continent n'efface plus l'autre",
+    notes = {
+      "Ouvrir un maître de vol des Royaumes de l'Est faisait oublier les vols non découverts de Kalimdor, qui redevenaient « connus » (35/36). L'état de chaque vol est maintenant gardé continent par continent, et lu sur les deux continents à chaque visite.",
+    },
+  },
+  {
     v = "1.0.15", date = "2026-12-02", title = "Noms de vols techniques",
     notes = {
       "Les noms techniques que le jeu laisse traîner (« zzOLDPowderfuse Port ») ne sont plus utilisés pour afficher un vol : Port de Poudremèche reprend son nom.",

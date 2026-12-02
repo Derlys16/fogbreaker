@@ -1059,6 +1059,17 @@ do
   end
   check(sp and sp.known, "vol découvert (state 1) : connu")
   check(bv and not bv.known, "vol non découvert (state 2) affiché par le maître de vol : pas connu")
+  -- puis un maître de vol des Royaumes de l'Est : Kalimdor n'est pas oublié
+  C_TaxiMap = { GetAllTaxiNodes = function(m) if m == 1415 then return { { name = "Pierrêche, Marais des Chagrins", state = 1 } } end return {} end,
+    GetTaxiNodesForMap = function() return { { name = "Poste de la Vénéneuse, Gangrebois", state = 1, position = CreateVector2D(0.344, 0.539) } } end }
+  taxi = { "Pierrêche, Marais des Chagrins" }
+  scripts.OnEvent(nil, "TAXIMAP_OPENED")
+  ns.Invalidate()
+  bv = nil
+  for _, f in ipairs(ns.AllFlights()) do
+    if f.name:find("Vénéneuse", 1, true) or f.name:find("Bloodvenom", 1, true) then bv = f end
+  end
+  check(bv and not bv.known, "maître de vol d'un autre continent : le vol non découvert de Kalimdor le reste")
   C_Map.GetMapInfo = oldInfo; C_TaxiMap = nil; faction = oldFaction; taxi = {}; maps[1440] = hadMap
 end
 
