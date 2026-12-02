@@ -1030,6 +1030,38 @@ end
 SlashCmdList.FOGBREAKER("diag vols")
 check(true, "/fog diag vols sans erreur")
 
+-- Forever : la carte du maître de vol montre aussi les vols non découverts (state 2)
+do
+  local hadMap = maps[1440]
+  maps[1440] = maps[1440] or "Orneval"
+  playerMap = 1440
+  local oldFaction = faction; faction = "Horde"
+  local oldInfo = C_Map.GetMapInfo
+  C_Map.GetMapInfo = function(id)
+    if id == 1414 then return { name = "Kalimdor", mapType = 2 } end
+    local i = oldInfo(id); if i then i.parentMapID = 1414 end
+    return i
+  end
+  C_TaxiMap = { GetAllTaxiNodes = function(m)
+    if m ~= 1414 then return {} end
+    return { { name = "Poste de Bois-brisé, Ashenvale", state = 1 }, { name = "Poste de la Vénéneuse, Gangrebois", state = 2 },
+             { name = "Long-guet, Berceau-de-l'Hiver", state = 2 } } end }
+  for _, v in pairs(FogbreakerDB.fp or {}) do v.known, v.knownKeys, v.mapSync, v.synced = {}, {}, {}, false end
+  taxi = { "Poste de Bois-brisé, Ashenvale", "Poste de la Vénéneuse, Gangrebois", "Long-guet, Berceau-de-l'Hiver" }
+  scripts.OnEvent(nil, "TAXIMAP_OPENED")
+  ns.Invalidate()
+  local st = {}
+  for _, f in ipairs(ns.AllFlights()) do st[f.key or f.name] = f.known end
+  local bv, sp
+  for _, f in ipairs(ns.AllFlights()) do
+    if f.name:find("Vénéneuse", 1, true) or f.name:find("Bloodvenom", 1, true) then bv = f end
+    if f.name:find("Bois", 1, true) or f.name:find("Splintertree", 1, true) then sp = f end
+  end
+  check(sp and sp.known, "vol découvert (state 1) : connu")
+  check(bv and not bv.known, "vol non découvert (state 2) affiché par le maître de vol : pas connu")
+  C_Map.GetMapInfo = oldInfo; C_TaxiMap = nil; faction = oldFaction; taxi = {}; maps[1440] = hadMap
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

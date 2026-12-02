@@ -550,9 +550,10 @@ local function CharFP()
   FogbreakerDB.fp[key] = FogbreakerDB.fp[key] or { known = {}, synced = false }
   local fp = FogbreakerDB.fp[key]
   fp.mapSync = fp.mapSync or {}
-  -- v2 : les vols lus sur la carte du monde pouvaient être tous comptés comme connus ;
+  -- v3 : les vols non découverts pouvaient être comptés comme connus (carte du monde, puis carte
+  -- du maître de vol qui les montre aussi sur Forever) ;
   -- on repart de zéro, la prochaine visite d'un maître de vol remet tout d'aplomb
-  if fp.v ~= 2 then fp.known, fp.knownKeys, fp.mapSync, fp.synced, fp.v = {}, {}, {}, false, 2 end
+  if fp.v ~= 3 then fp.known, fp.knownKeys, fp.mapSync, fp.synced, fp.v = {}, {}, {}, false, 3 end
   return fp
 end
 
@@ -586,16 +587,43 @@ local function IsTechnicalNode(name)
 end
 ns.IsTechnicalNode = IsTechnicalNode
 
+-- Noms des points de vol non découverts sur le continent où tu es (état 2 de GetAllTaxiNodes)
+local function ContinentMap()
+  local m = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local guard = 0
+  while m and guard < 10 do
+    local info = C_Map.GetMapInfo(m)
+    if not info then return nil end
+    if info.mapType and info.mapType <= 2 then return m end
+    m = info.parentMapID; guard = guard + 1
+  end
+  return nil
+end
+function ns.UndiscoveredTaxiNames()
+  local out = {}
+  local cont = ContinentMap()
+  if not (cont and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes) then return out end
+  local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, cont)
+  if not (ok and nodes) then return out end
+  for _, nd in ipairs(nodes) do
+    if nd.name and (nd.state == 2 or nd.isUndiscovered) then out[nd.name] = true end
+  end
+  return out
+end
+
 local function ScanTaxi()
   if not (NumTaxiNodes and TaxiNodeName) then return end
   ns.Invalidate()
   local fp = CharFP()
   local n = NumTaxiNodes() or 0
   if n == 0 then return end
+  -- Sur WoW Forever, la carte du maître de vol montre aussi les vols NON découverts. Le jeu les
+  -- distingue par leur état (C_TaxiMap.GetAllTaxiNodes : state 2 = non découvert).
+  local undiscovered = ns.UndiscoveredTaxiNames()
   for i = 1, n do
     local name = TaxiNodeName(i)
     local kind = TaxiNodeGetType and TaxiNodeGetType(i)
-    if name and name ~= "" and not IsTechnicalNode(name) and kind ~= "NONE" then
+    if name and name ~= "" and not IsTechnicalNode(name) and kind ~= "NONE" and not undiscovered[name] then
       fp.known[norm(name)] = true
       fp.raw = fp.raw or {}; fp.raw[norm(name)] = name
       LearnName(name)

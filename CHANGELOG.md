@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.12 — Vols connus : la vraie correction (2026-12-02)
+
+- Sur WoW Forever, la carte du maître de vol affiche aussi les vols que tu n'as pas encore découverts. L'addon les lisait comme connus (Poste de la Vénéneuse, Long-guet…). Il se fie maintenant à l'état que le jeu donne à chaque vol (non découvert = ignoré). Merci pour le diagnostic !
+- Tes vols connus repartent de zéro une dernière fois : ouvre la carte d'un maître de vol pour les resynchroniser.
+
 ## v1.0.11 — Infobulle des départs (2026-12-02)
 
 - Sur la carte du monde, le point de départ vers la zone suivante a sa propre infobulle : « Départ vers Gangrebois », le passage à prendre, ses coordonnées, et s'il a été relevé en jeu ou seulement estimé. Fini le « ». au passage » avec une fiabilité sans rapport.

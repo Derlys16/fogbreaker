@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.12"] = { title = "Known flights: the real fix", notes = {
+    "On WoW Forever, the flight master's map also shows flights you haven't discovered yet. The addon read them as known (Bloodvenom Post, Everlook…). It now relies on the state the game gives each flight (undiscovered = ignored). Thanks for the diagnostic!",
+    "Your known flights reset one last time: open a flight master's map to sync them again.",
+  } },
   ["1.0.11"] = { title = "Departure tooltip", notes = {
     "On the world map, the departure point toward the next zone has its own tooltip: \"Departure to Felwood\", the pass to take, its coordinates, and whether it was recorded in game or only estimated. No more \"». at the pass\" with an unrelated reliability line.",
   } },
