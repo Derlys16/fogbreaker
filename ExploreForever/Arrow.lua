@@ -122,3 +122,25 @@ ns.On("LOGIN", function()
   ns.RefreshArrow()
 end)
 ns.On("UPDATE", function() ns.RefreshArrow() end)
+
+---------------------------------------------------------------- grottes, hauteurs
+-- Arrivé à moins de 30 m d'une sous-zone qui ne se déclenche pas au bout de 30 s : elle est
+-- sans doute en hauteur, en contrebas ou dans une grotte. Un conseil, une fois par sous-zone.
+local near = { key = nil, since = nil }
+local warned = {}
+function ns.NearTargetCheck()
+  local it = ns.ArrowTarget()
+  if not (it and it.key and not it.fp and not it.hop) then near.key = nil; return end
+  local _, dist = ns.ArrowVector(it)
+  local now = GetTime and GetTime() or 0
+  if not dist or dist > 30 then near.key = nil; return end
+  if near.key ~= it.key then near.key, near.since = it.key, now; return end
+  if now - near.since >= 30 and not warned[it.key] then
+    warned[it.key] = true
+    ns.Print(string.format(T("%s ne se déclenche pas ? Le point est peut-être en hauteur, en contrebas ou dans une grotte : cherche un chemin qui monte, qui descend ou une entrée."), it.name))
+    return true
+  end
+end
+if C_Timer and C_Timer.NewTicker then
+  ns.On("LOGIN", function() C_Timer.NewTicker(5, function() pcall(ns.NearTargetCheck) end) end)
+end

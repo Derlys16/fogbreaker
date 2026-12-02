@@ -1,20 +1,32 @@
 -- Explore Forever - langue de l'interface
--- Les textes sont écrits en français dans le code et passent par ns.T() ; la traduction
--- anglaise est dans Locale_enUS.lua (le build refuse un texte sans traduction).
--- Langue : celle choisie par le joueur (retenue), sinon celle du jeu (français si le
--- client est en français, anglais pour tous les autres).
+-- Les textes sont écrits en français dans le code et passent par ns.T() ; les traductions
+-- sont dans Locale_enUS.lua, Locale_deDE.lua et Locale_esES.lua (le build refuse un texte
+-- sans traduction). Langue : celle choisie par le joueur (retenue), sinon celle du jeu
+-- (français, allemand, espagnol ; anglais pour tous les autres).
 local ADDON, ns = ...
 ns.EN = ns.EN or {}
+ns.DE = ns.DE or {}
+ns.ES = ns.ES or {}
+ns.LANGS = { "fr", "en", "de", "es" }
+ns.LANG_NAMES = { fr = "Français", en = "English", de = "Deutsch", es = "Español" }
+local TABLES = { en = ns.EN, de = ns.DE, es = ns.ES }
+local VALID = { fr = true, en = true, de = true, es = true }
 
 local function Detect()
   local gl = GetLocale and GetLocale() or "enUS"
-  return gl == "frFR" and "fr" or "en"
+  if gl == "frFR" then return "fr" end
+  if gl == "deDE" then return "de" end
+  if gl == "esES" or gl == "esMX" then return "es" end
+  return "en"
 end
 ns.lang = Detect()          -- en attendant les réglages sauvegardés
 
 function ns.T(s, ...)
   local out = s
-  if ns.lang == "en" and s then out = ns.EN[s] or s end
+  if ns.lang ~= "fr" and s then
+    local t = TABLES[ns.lang]
+    out = (t and t[s]) or ns.EN[s] or s      -- à défaut : l'anglais
+  end
   if select("#", ...) > 0 then return string.format(out, ...) end
   return out
 end
@@ -29,7 +41,7 @@ end
 
 function ns.ApplyLang()
   local db = ExploreForeverDB
-  ns.lang = (db and (db.lang == "fr" or db.lang == "en") and db.lang) or Detect()
+  ns.lang = (db and VALID[db.lang] and db.lang) or Detect()
   for _, e in ipairs(statics) do e[1]:SetText(ns.T(e[2])) end
 end
 

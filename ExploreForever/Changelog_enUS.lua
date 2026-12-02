@@ -1,6 +1,12 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.13.0"] = { title = "Deutsch, Español, caves", notes = {
+    "The interface is now also available in German and Spanish. Default: your game's language (French, German, Spanish, English for the others). FR / EN / DE / ES buttons in the Data tab, or /explo lang de. Patch notes stay in English in those two languages.",
+    "Flight paths are also recognized by their position on the flight master's map: they are detected whatever the game's language.",
+    "Outside French, flights never seen in game are shown with their English name instead of the French one.",
+    "If you stay 30 seconds next to a subzone without it triggering, the addon tells you it may be up high, down below or in a cave.",
+  } },
   ["2.12.0"] = { title = "Zone recaps", notes = {
     "When you finish a zone, a recap in chat: subzones discovered, real travel time (breaks and flights don't count) and the starting estimate.",
     "After 2 recaps, the average gap adjusts the time estimates of the route and session planning (between ×0.5 and ×2).",

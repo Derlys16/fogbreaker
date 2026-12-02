@@ -554,7 +554,9 @@ end
 -- Nom affiché d'un point de vol : celui vu en jeu, sinon le nom français de la base
 local function FPName(f)
   local learned = ExploreForeverDB.fpNames and ExploreForeverDB.fpNames[f[1]]
-  return learned or f[6] or f[1]
+  if learned then return learned end
+  if ns.lang == "fr" then return f[6] or f[1] end
+  return f[1]           -- nom anglais de la base, faute d'avoir vu le nom dans ton jeu
 end
 ns.FPName = FPName
 
@@ -605,10 +607,25 @@ local function SyncFromMap(mapID)
   local ok, nodes = pcall(C_TaxiMap.GetTaxiNodesForMap, mapID)
   if not (ok and type(nodes) == "table") then return end
   local fp = CharFP()
+  fp.knownKeys = fp.knownKeys or {}
+  -- vols de la base pour cette carte : reconnus aussi par leur position, quelle que soit la
+  -- langue du jeu (les noms allemands ou espagnols ne sont pas dans la base)
+  local a = mapToAch[mapID]
+  local base = a and a.data and ns.FP and ns.FP[a.data.name]
   for _, node in ipairs(nodes) do
     if node.name and node.name ~= "" then
       LearnName(node.name)
       if not node.isUndiscovered then fp.known[norm(node.name)] = true end
+    end
+    local pos = node.position
+    if base and pos and not node.isUndiscovered then
+      local nx, ny = pos.x, pos.y
+      if pos.GetXY then nx, ny = pos:GetXY() end
+      if nx and ny then
+        for _, f in ipairs(base) do
+          if math.abs(f[2] - nx * 100) <= 3 and math.abs(f[3] - ny * 100) <= 3 then fp.knownKeys[f[1]] = true end
+        end
+      end
     end
   end
   fp.mapSync[mapID] = true
@@ -641,7 +658,9 @@ local function NameIsFlight(name, f)
 end
 
 local function FPKnown(f)
-  for name in pairs(CharFP().known) do
+  local fp = CharFP()
+  if fp.knownKeys and fp.knownKeys[f[1]] then return true end
+  for name in pairs(fp.known) do
     if NameIsFlight(name, f) then return true end
   end
   return false
@@ -1504,7 +1523,7 @@ local function Help()
     T("/explo pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone"),
     T("/explo export / import — partager tes relevés de positions"),
     T("/explo partage [on|off] — partage automatique avec les autres joueurs (état sans argument)"),
-    T("/explo lang fr|en — langue de l'interface"),
+    T("/explo lang fr|en|de|es — langue de l'interface"),
     T("/explo diag — autodiagnostic (à copier au développeur en cas de souci)"),
     T("/explo notes — notes de version"),
     T("/explo version — version installée"),
@@ -1607,11 +1626,11 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     if ns.DrawMapPins then ns.DrawMapPins() end
     if ns.placed then ns.Update(true) end
   elseif cmd == "lang" or cmd == "langue" or cmd == "language" then
-    if arg == "fr" or arg == "en" then
+    if ns.LANG_NAMES[arg] then
       ns.SetLang(arg)
-      Print(T("langue : français."))
+      Print(T("langue : %s.", ns.LANG_NAMES[arg]))
     else
-      Print(T("langue actuelle : %s. /explo lang fr ou /explo lang en", ns.lang))
+      Print(T("langue actuelle : %s. /explo lang fr, en, de ou es", ns.LANG_NAMES[ns.lang] or ns.lang))
     end
   elseif cmd == "diag" then
     ns.PrintDiagnostic(false)

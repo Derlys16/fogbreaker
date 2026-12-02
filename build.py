@@ -145,7 +145,19 @@ def main():
                 missing.append(f"{f.name} : {k}")
     if missing:
         fail("textes sans traduction anglaise :\n  " + "\n  ".join(sorted(set(missing))))
-    print(f"Traductions : ok ({len(known)} textes)")
+    # allemand et espagnol : mêmes clés que l'anglais pour tout texte utilisé
+    used = set()
+    for f in sorted(ADDON.glob("*.lua")):
+        if not f.name.startswith("Locale"):
+            for m in pat.finditer(f.read_text(encoding="utf-8")):
+                used.add(m.group(1) if m.group(1) is not None else m.group(2))
+    for loc, var in (("Locale_deDE.lua", "X"), ("Locale_esES.lua", "X")):
+        txt = (ADDON / loc).read_text(encoding="utf-8")
+        have = set(re.findall(r'^X\["((?:[^"\\]|\\.)*)"\]', txt, re.M))
+        miss = sorted(used - have)
+        if miss:
+            fail(f"textes sans traduction dans {loc} :\n  " + "\n  ".join(miss))
+    print(f"Traductions : ok ({len(used)} textes × en, de, es)")
 
     e = lua.run(CHANGELOG_TO_MD.encode())
     if e:

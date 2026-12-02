@@ -116,7 +116,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "Arrow.lua", "Recap.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Locale_deDE.lua", "Locale_esES.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "Arrow.lua", "Recap.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -884,6 +884,41 @@ do
   SlashCmdList.EXPLOREFOREVER("bilan")
   ExploreForeverDB.calib = nil; ExploreForeverDB.recaps = nil; speed = 0
   ns.Invalidate()
+end
+
+-- 2.13 : langues et grottes
+do
+  GetLocale = function() return "deDE" end
+  ExploreForeverDB.lang = nil; ns.ApplyLang()
+  check(ns.lang == "de" and ns.T("Zone") == "Gebiet", "client allemand : interface en allemand")
+  GetLocale = function() return "esMX" end
+  ns.ApplyLang()
+  check(ns.lang == "es" and ns.T("Données") == "Datos", "client espagnol (Mexique) : interface en espagnol")
+  ns.SetLang("de"); ns.RefreshAll(); ns.SelectTab(4); ns.SelectTab(5)
+  check(ns.T("Notes") == "Notizen", "choix de l'allemand retenu, onglets affichés")
+  SlashCmdList.EXPLOREFOREVER("lang es")
+  check(ns.lang == "es", "/explo lang es")
+  GetLocale = function() return "frFR" end
+  ns.SetLang("fr")
+  -- vol reconnu par sa position (client non français)
+  playerMap = 1434
+  local oldFaction = faction; faction = "Horde"
+  C_TaxiMap = { GetTaxiNodesForMap = function() return { { name = "Lager im Dschungel", position = CreateVector2D(0.325, 0.293), isUndiscovered = false } } end }
+  ns.Invalidate()
+  local all = ns.AllFlights()
+  local gg
+  for _, f in ipairs(all) do if f.zone == "Stranglethorn Vale" and f.x and math.abs(f.x - 32.5) < 3 then gg = f end end
+  check(gg and gg.known, "vol reconnu par sa position sur la carte, quel que soit son nom")
+  C_TaxiMap = nil; faction = oldFaction
+  -- grotte : près du but sans déclenchement
+  playerMap = 1; for _, c in ipairs(ACH[2].crit) do c[2] = false end
+  ns.Update(false)
+  local target = ns.ArrowTarget()
+  ppx, ppy = target.x / 100, (target.y + 0.1) / 100
+  ns.NearTargetCheck()
+  clock = clock + 31
+  check(ns.NearTargetCheck() == true, "30 s près du but sans découverte : conseil grotte / hauteur")
+  check(not ns.NearTargetCheck(), "conseil donné une seule fois")
 end
 
 -- notes de version

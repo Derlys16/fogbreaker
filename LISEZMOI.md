@@ -22,7 +22,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 - **Vue Persos** (onglet Azeroth) : la progression de chacun de tes personnages ; **sessions** de 30 min, 1 h ou 2 h pour l'itinéraire.
 - **Partage automatique** : les relevés circulent entre les joueurs qui ont l'addon (même royaume et faction). Une donnée reçue ne sert que si au moins 3 joueurs la confirment. Désactivable dans l'onglet Données ou avec `/explo partage off`.
 - **Raccourcis appris** : un trajet entre zones non voisines sans vol (bateau puis nage, saut…) est retenu avec son point de départ et son temps réel, puis proposé dans les itinéraires.
-- **Langue** : français si le jeu est en français, anglais sinon ; ton choix (onglet Données ou `/explo lang`) est retenu.
+- **Langue** : celle du jeu (français, allemand, espagnol ; anglais pour les autres) ; ton choix (onglet Données ou `/explo lang`) est retenu.
 - **L'addon apprend en jouant** : positions des sous-zones à chaque découverte, passages réels entre zones, durée des vols et des traversées, ta vitesse de déplacement, et le relief (détour réel entre deux sous-zones, mesuré hors arrêts, combats, vols et téléportations). Chaque position affiche sa fiabilité (pastille verte, jaune ou grise).
 - **Onglet Données** : le partage automatique, tes relevés (export / import) et ce qui vient des autres joueurs.
 - **Onglet Notes** : notes de version. Après une mise à jour, un message dans le chat les signale.
@@ -48,7 +48,7 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 | `/explo bilan` | derniers bilans de zone et correction des estimations |
 | `/explo pause` / `/explo on` | tout mettre en pause (rien sur la carte, pas de marqueurs) / réactiver ; aussi le bouton ON/OFF |
 | `/explo minimap` | afficher/masquer le bouton de la minicarte |
-| `/explo lang` [`fr`/`en`] | langue de l'addon |
+| `/explo lang` [`fr`/`en`/`de`/`es`] | langue de l'addon |
 | `/explo diag` | autodiagnostic : ce qui marche ou non dans ton jeu |
 
 ## Données

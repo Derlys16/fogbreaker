@@ -4,6 +4,15 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.13.0", date = "2026-12-02", title = "Deutsch, Español, grottes",
+    notes = {
+      "L'interface existe aussi en allemand et en espagnol. Par défaut : la langue de ton jeu (français, allemand, espagnol, anglais pour les autres). Boutons FR / EN / DE / ES dans l'onglet Données, ou /explo lang de. Les notes de version restent en anglais dans ces deux langues.",
+      "Points de vol reconnus aussi par leur position sur la carte du maître de vol : ils sont détectés quelle que soit la langue du jeu.",
+      "Hors français, les vols jamais vus en jeu s'affichent avec leur nom anglais plutôt que français.",
+      "Si tu restes 30 secondes à côté d'une sous-zone sans qu'elle se déclenche, l'addon te prévient qu'elle est peut-être en hauteur, en contrebas ou dans une grotte.",
+    },
+  },
+  {
     v = "2.12.0", date = "2026-12-02", title = "Bilans de zone",
     notes = {
       "À la fin d'une zone, un bilan dans le chat : sous-zones découvertes, temps de déplacement réel (les pauses et les vols ne comptent pas) et estimation de départ.",

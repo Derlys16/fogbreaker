@@ -1217,11 +1217,15 @@ bClear:SetScript("OnLeave", GameTooltip_Hide)
 -- langue et diagnostic
 Section(L("Langue et diagnostic"), -330)
 local langBtns = {}
-for i, code in ipairs({ "fr", "en" }) do
+for i, code in ipairs(ns.LANGS) do
   local b = CreateFrame("Button", nil, dp, "UIPanelButtonTemplate")
-  b:SetSize(84, 22); b:SetPoint("TOPLEFT", (i - 1) * 88, -352)
-  b:SetText(code == "fr" and "Français" or "English")
+  b:SetSize(41, 22); b:SetPoint("TOPLEFT", (i - 1) * 44, -352)
+  b:SetText(code:upper())
   b:SetScript("OnClick", function() ns.SetLang(code) end)
+  b:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(ns.LANG_NAMES[code]); GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", GameTooltip_Hide)
   langBtns[code] = b
 end
 local bDiag = CreateFrame("Button", nil, dp, "UIPanelButtonTemplate")
@@ -1293,7 +1297,7 @@ local function RefreshNotes()
   local out = {}
   for _, e in ipairs(ns.CHANGELOG or {}) do
     local isNew = seen and VersionLess(seen, e.v)
-    local tr = ns.lang == "en" and ns.CHANGELOG_EN and ns.CHANGELOG_EN[e.v] or e
+    local tr = ns.lang ~= "fr" and ns.CHANGELOG_EN and ns.CHANGELOG_EN[e.v] or e
     out[#out + 1] = string.format("%sv%s|r  %s  %s%s|r%s", GOLD, e.v, tr.title or "", GREY, e.date or "",
       isNew and ("  " .. GREEN .. T("NOUVEAU") .. "|r") or "")
     for _, n in ipairs(tr.notes or {}) do out[#out + 1] = "  • " .. n end
