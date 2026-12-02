@@ -52,7 +52,7 @@ end
 
 -- Destination choisie dans « Et ensuite ? » : la flèche mène zone après zone jusqu'à elle
 -- (sortie à pied, quai, maître de vol), puis les étapes de la zone prennent le relais.
-local goalCache = { t = nil, it = nil, zone = nil }
+local goalCache = { t = nil, it = nil, zone = nil, goal = nil }
 function ns.GoalTarget()
   local goal = ns.travelGoal
   if not goal then return nil end
@@ -63,8 +63,9 @@ function ns.GoalTarget()
     return nil
   end
   local now = GetTime and GetTime() or 0
-  if goalCache.t and goalCache.zone == here and now - goalCache.t < 2 then return goalCache.it end
-  goalCache.t, goalCache.zone, goalCache.it = now, here, nil
+  -- le cache dépend aussi de la destination : en choisir une autre doit se voir tout de suite
+  if goalCache.t and goalCache.zone == here and goalCache.goal == goal.zone and now - goalCache.t < 2 then return goalCache.it end
+  goalCache.t, goalCache.zone, goalCache.goal, goalCache.it = now, here, goal.zone, nil
   if not ns.FirstHopTo then return nil end
   local hop, hops = ns.FirstHopTo(goal.zone)
   if not hop then return nil end

@@ -23,6 +23,18 @@ local function JournalTitle(fs, size)
   fs:SetTextColor(0.96, 0.82, 0.52)
   if fs.SetShadowColor then fs:SetShadowColor(0, 0, 0, 0.9); fs:SetShadowOffset(1, -1) end
 end
+-- Police ordinaire, rétablie entièrement : une ligne réutilisée après un titre garderait sinon
+-- la police gravée (SetFont l'emporte sur SetFontObject), sa couleur et son ombre
+local function PlainFont(fs, obj)
+  obj = obj or GameFontHighlight
+  fs:SetFontObject(obj)
+  if obj and obj.GetFont and fs.SetFont then
+    local f, size, flags = obj:GetFont()
+    if f then fs:SetFont(f, size, flags) end
+  end
+  if obj and obj.GetTextColor then fs:SetTextColor(obj:GetTextColor()) end
+  if fs.SetShadowOffset then fs:SetShadowOffset(1, -1) end
+end
 local function Divider(parent, layer)
   local t = parent:CreateTexture(nil, layer or "ARTWORK")
   t:SetTexture(J .. "divider"); t:SetHeight(8)
@@ -552,10 +564,10 @@ local function UseRow(i, it, kind)
     r.name:SetFontObject("GameFontNormal"); JournalTitle(r.name, 15)
     r.name:SetPoint("TOPLEFT", 0, -1); r.name:SetPoint("TOPRIGHT", 0, -1)
   elseif kind == "link" then
-    r.name:SetFontObject("GameFontHighlightSmall")
+    PlainFont(r.name, GameFontHighlightSmall)
     r.name:SetPoint("LEFT", 42, 0); r.name:SetPoint("RIGHT", -110, 0)
   else
-    r.name:SetFontObject("GameFontHighlight")
+    PlainFont(r.name, GameFontHighlight)
     r.name:SetPoint("LEFT", 42, 0); r.name:SetPoint("RIGHT", -110, 0)
   end
   return r

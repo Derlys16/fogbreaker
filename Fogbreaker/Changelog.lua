@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.29", date = "2026-12-02", title = "Retouches du carnet",
+    notes = {
+      "Correction : certaines lignes de l'onglet Zone prenaient la police des titres. Seuls les titres de section sont gravés.",
+      "Correction : choisir une autre destination met à jour tout de suite le cadre réduit et la flèche.",
+    },
+  },
+  {
     v = "1.0.28", date = "2026-12-02", title = "Le départ le plus proche compte",
     notes = {
       "Les trajets comptent maintenant le temps pour rejoindre le départ de la première étape depuis ta position (tour du zeppelin, quai, maître de vol, sortie de zone), et depuis l'auberge après la pierre de foyer.",

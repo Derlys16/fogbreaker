@@ -471,6 +471,10 @@ do
   for _, h in ipairs(hf or {}) do kf[#kf + 1] = h.kind .. ">" .. h.to end
   check(hf and hf[1].kind == "zep" and hf[#hf].kind == "fly" and #hf == 2,
     "Strangleronce > Féralas : zeppelin pour Orgrimmar puis vol (" .. table.concat(kf, ", ") .. ")")
+  ns.SetDestination("Tanaris", "Tanaris"); local ga = ns.GoalTarget()
+  ns.SetDestination("Feralas", "Féralas"); local gb = ns.GoalTarget()
+  check(ga and gb and ga.name == "Tanaris" and gb.name == "Féralas", "changer de destination se voit tout de suite (cadre réduit, flèche)")
+  ns.travelGoal = nil
   check(ns.FirstHopTo("Durotar").kind == "zep", "depuis Grom'gol, pour Durotar : le zeppelin juste à côté")
   ppx, ppy = 0.26, 0.73; ns.Invalidate()
   check(ns.FirstHopTo("Durotar").kind == "learned", "depuis le quai de Baie-du-Butin : ton saut appris reste le plus court")
