@@ -1,6 +1,12 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.31"] = { title = "Complete translations", notes = {
+    "Fix: with a language chosen in the addon (rather than the game's), a few labels stayed in the game's language, even after /reload: \"Place markers\", \"Route\", \"Hide finished\". They now follow the chosen language right away.",
+    "Last texts translated: \"Known.\" on the map, faction and continents in the Characters view, flight diagnostics.",
+    "A test now checks with every version that the whole interface (tabs, tooltips, compact frame, messages) shows in English without a single French word.",
+    "Zone and subzone names stay the game's, as on your map. Patch notes are in French and English (English for German and Spanish).",
+  } },
   ["1.0.30"] = { title = "The compact frame as a journal", notes = {
     "The compact frame gets the travel journal style: aged page, engraved title underlined with a gold flourish, numbered steps in seals, zone and flight icons.",
     "Alts: your records (positions, passes, terrain, paths) serve all your characters, but a shortcut learned aboard a transport is no longer suggested to a character of the other faction. Progress stays per character.",

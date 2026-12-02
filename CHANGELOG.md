@@ -1,5 +1,12 @@
 # Notes de version — Fogbreaker
 
+## v1.0.31 — Traductions complètes (2026-12-02)
+
+- Correction : avec une langue choisie dans l'addon (et non celle du jeu), quelques libellés restaient dans la langue du jeu, même après /reload : « Poser les marqueurs », « Itinéraire », « Cacher finies ». Ils suivent maintenant la langue choisie, tout de suite.
+- Derniers textes traduits : « Connu. » sur la carte, faction et continents dans la vue Persos, diagnostic des vols.
+- Un test vérifie désormais à chaque version que toute l'interface (onglets, infobulles, cadre réduit, messages) s'affiche en anglais sans un mot de français.
+- Les noms de zones et de sous-zones restent ceux du jeu, comme sur ta carte. Les notes de version sont en français et en anglais (en anglais pour l'allemand et l'espagnol).
+
 ## v1.0.30 — Le cadre réduit en carnet (2026-12-02)
 
 - Le cadre réduit prend le style carnet de voyage : page vieillie, titre gravé souligné d'un filet doré, étapes numérotées dans des pastilles, icônes des zones et des vols.

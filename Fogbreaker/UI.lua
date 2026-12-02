@@ -271,7 +271,7 @@ zMood:SetPoint("TOPLEFT", 0, -52); zMood:SetPoint("RIGHT", 0, 0); zMood:SetJusti
 
 local bPlace = CreateFrame("Button", nil, zp, "UIPanelButtonTemplate")
 bPlace:SetSize(150, 22); bPlace:SetPoint("TOPLEFT", 0, -70)
-bPlace:SetText(T("Poser les marqueurs"))
+ns.TS(bPlace, "Poser les marqueurs")
 bPlace:SetScript("OnClick", function()
   local st = ns.Update(false)
   local n = ns.PlaceMarkers(st.route)
@@ -817,7 +817,7 @@ end
 local bZones = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
 bZones:SetSize(64, 20); bZones:SetPoint("TOPLEFT", 0, -68); ns.TS(bZones, "Zones")
 local bRoute = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
-bRoute:SetSize(80, 20); bRoute:SetPoint("LEFT", bZones, "RIGHT", 3, 0); bRoute:SetText(T("Itinéraire"))
+bRoute:SetSize(80, 20); bRoute:SetPoint("LEFT", bZones, "RIGHT", 3, 0); ns.TS(bRoute, "Itinéraire")
 local bChars = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
 bChars:SetSize(64, 20); bChars:SetPoint("LEFT", bRoute, "RIGHT", 3, 0); ns.TS(bChars, "Persos")
 bZones:SetScript("OnClick", function() FogbreakerDB.azView = "zones"; RefreshAzeroth() end)
@@ -862,7 +862,7 @@ bRoute:SetScript("OnLeave", GameTooltip_Hide)
 local cbDone = CreateFrame("CheckButton", nil, ap, "UICheckButtonTemplate")
 cbDone:SetSize(22, 22); cbDone:SetPoint("LEFT", bChars, "RIGHT", 4, 0)
 local cbDoneText = ap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-cbDoneText:SetPoint("LEFT", cbDone, "RIGHT", 0, 1); cbDoneText:SetText(T("Cacher finies"))
+cbDoneText:SetPoint("LEFT", cbDone, "RIGHT", 0, 1); ns.TS(cbDoneText, "Cacher finies")
 cbDone:SetScript("OnClick", function(self) FogbreakerDB.hideDone = self:GetChecked() and true or false; RefreshAzeroth() end)
 
 local aScroll = Scroll(ap)
@@ -1068,9 +1068,9 @@ local function ShowChars()
     local r = Take(charPool, NewCharRow, CROW_H)
     r.name:SetText(ClassColor(c.class) .. c.name .. "|r" .. (c.name == me and (GREY .. T("  (connecté)|r")) or ""))
     r.sub:SetText(GREY .. string.format(T("niv. %d · %s · %s"), c.level or 0,
-      c.faction == "H" and "Horde" or (c.faction == "A" and "Alliance" or "?"), c.realm or "") .. "|r")
+      c.faction == "H" and T("Horde") or (c.faction == "A" and T("Alliance") or "?"), c.realm or "") .. "|r")
     local function part(label, n, total) return (n >= total and GREEN or "") .. label .. " " .. n .. "/" .. total .. "|r" end
-    r.right:SetText(part("Est", c.ek, 23) .. "  " .. part("Kal", c.k, 20) .. "  " .. GOLD .. (c.points or 0) .. T(" pt|r"))
+    r.right:SetText(part(T("Est"), c.ek, 23) .. "  " .. part(T("Kal"), c.k, 20) .. "  " .. GOLD .. (c.points or 0) .. T(" pt|r"))
   end
 end
 
@@ -1545,6 +1545,8 @@ nText:SetJustifyH("LEFT"); nText:SetSpacing(3)
 local function RefreshNotes()
   local seen = ns.prevVersion   -- version avant la mise à jour (nil = rien à surligner)
   local out = {}
+  -- notes de version : français et anglais (allemand, espagnol : en anglais, et on le dit)
+  if ns.lang == "de" or ns.lang == "es" then out[#out + 1] = GREY .. T("Notes de version en anglais.") .. "|r"; out[#out + 1] = " " end
   for _, e in ipairs(ns.CHANGELOG or {}) do
     local isNew = seen and VersionLess(seen, e.v)
     local tr = ns.lang ~= "fr" and ns.CHANGELOG_EN and ns.CHANGELOG_EN[e.v] or e

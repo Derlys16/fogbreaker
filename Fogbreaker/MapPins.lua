@@ -153,7 +153,7 @@ local function FlightPin(i)
     if not it then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine((it.known and "" or "|cffff7f7f") .. T("Vol : ") .. it.name .. "|r")
-    if it.known then GameTooltip:AddLine("Connu.", 0.5, 1, 0.5)
+    if it.known then GameTooltip:AddLine(T("Connu."), 0.5, 1, 0.5)
     elseif it.unsure then GameTooltip:AddLine(T("Pas encore vérifié : ouvre la carte d'un maître de vol."), 1, 0.82, 0, true)
     else GameTooltip:AddLine(T("Pas encore découvert. Clic : marqueur."), 1, 0.5, 0.5) end
     GameTooltip:Show()

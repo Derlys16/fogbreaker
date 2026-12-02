@@ -14,6 +14,9 @@ local function Dummy()
     if k == "GetCenter" then return function() return 50, 50 end end
     if k == "GetPoint" then return function() return "CENTER", nil, "CENTER", 0, 0 end end
     if k == "CreateTexture" or k == "CreateFontString" then return function() return Dummy() end end
+    if (k == "SetText" or k == "AddLine") and CAPTURE then
+      return function(_, txt) if type(txt) == "string" then CAPTURE[#CAPTURE + 1] = txt end return t end
+    end
     return function() return t end
   end })
 end
@@ -119,12 +122,29 @@ local ns = {}
 for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Locale_deDE.lua", "Locale_esES.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "Arrow.lua", "Recap.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("Fogbreaker", ns)
+  -- texte traduit au chargement, avant que la langue choisie soit connue : il resterait dans la
+  -- langue du jeu. Seul ns.TS (réappliqué au changement de langue) y a droit.
+  if f == "Locale.lua" then
+    local realT = ns.T
+    ns.__loadT = {}
+    ns.T = function(str, ...)
+      local info = debug.getinfo(2, "Sl")
+      if not (info.short_src or ""):find("Locale.lua", 1, true) then
+        ns.__loadT[#ns.__loadT + 1] = (info.short_src or "?") .. ":" .. (info.currentline or 0) .. " " .. tostring(str)
+      end
+      return realT(str, ...)
+    end
+    ns.__realT = realT
+  end
 end
+ns.T = ns.__realT
+local earlyT = ns.__loadT
 FogbreakerDB = nil
 scripts.OnEvent(nil, "ADDON_LOADED", "Fogbreaker")
 scripts.OnEvent(nil, "PLAYER_LOGIN")
 
 local function check(cond, msg) if not cond then error("ÉCHEC : " .. msg, 2) end print("  ok  " .. msg) end
+check(#earlyT == 0, "aucun texte traduit avant le choix de langue (sinon il resterait dans la langue du jeu)" .. (#earlyT > 0 and (" : " .. table.concat(earlyT, " ; ")) or ""))
 
 check(#ns.achs == 5, "5 hauts faits d'exploration détectés")
 for _, a in ipairs(ns.achs) do check(a.mapID ~= nil, a.name .. " relié à sa carte") end
@@ -603,8 +623,43 @@ do
   check(ns.lang == "fr", "client en français : interface en français par défaut")
   ns.SetLang("en")
   check(ns.T("Vols") == "Flights" and ns.T("%d min", 5) == "5 min", "anglais : textes traduits")
+  -- tout afficher en anglais et chercher les textes restés en français
+  CAPTURE = {}
+  local oldChat = DEFAULT_CHAT_FRAME.AddMessage
+  DEFAULT_CHAT_FRAME.AddMessage = function(_, m) CAPTURE[#CAPTURE + 1] = m end
   for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
   SlashCmdList.FOGBREAKER("aide"); SlashCmdList.FOGBREAKER("diag")
+  for _, pm in ipairs({ 1, 3, 1418 }) do
+    playerMap = pm; ns.Update(false); ns.SelectTab(1)
+    for _, it in ipairs(ns.state.route or {}) do ns.ItemTooltip(nil, it) end
+    for _, it in ipairs(ns.state.done or {}) do ns.ItemTooltip(nil, it) end
+    for _, it in ipairs(ns.NextItems()) do ns.ItemTooltip(nil, it) end
+    ns.OpenPicker(); ns.ClosePicker()
+    FogbreakerDB.showDone = true; ns.SelectTab(1); FogbreakerDB.showDone = nil
+    for _, i in ipairs({ 2, 3, 4 }) do ns.SelectTab(i) end
+    ns.RefreshAll(); ns.DrawMapPins()
+  end
+  DEFAULT_CHAT_FRAME.AddMessage = oldChat
+  local names = {}
+  for _, a in ipairs(ACH) do for _, c in ipairs(a.crit) do names[#names + 1] = c[1] end end
+  for _, m in pairs(maps) do names[#names + 1] = m end
+  names[#names + 1] = GetBindLocation()
+  local french = {}
+  for _, txt in ipairs(CAPTURE) do
+    local plain = txt:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
+    for _, nm in ipairs(names) do plain = plain:gsub(nm:gsub("%p", "%%%0"), "") end
+    local low = " " .. plain:lower() .. " "
+    local accent = false
+    for _, ch in ipairs({ "é", "è", "ê", "à", "ù", "ç", "ô", "û" }) do if low:find(ch, 1, true) then accent = true end end
+    if accent or low:find("%f[%a]le%f[%A]") or low:find("%f[%a]les%f[%A]") or low:find("%f[%a]des%f[%A]")
+      or low:find("%f[%a]une%f[%A]") or low:find("%f[%a]pour%f[%A]") or low:find("%f[%a]vers%f[%A]") or low:find("%f[%a]sur%f[%A]")
+      or low:find("%f[%a]dans%f[%A]") or low:find("%f[%a]tu%f[%A]") or low:find("%f[%a]et%f[%A]") then
+      french[#french + 1] = plain
+    end
+  end
+  CAPTURE = nil
+  check(#french == 0, "anglais : aucun texte resté en français dans les onglets, infobulles, cadre réduit et messages"
+    .. (#french > 0 and (" : " .. table.concat(french, " | ")) or ""))
   playerMap = 3; ns.Update(false)
   local o = ns.NextItems()
   check(o[1] and not o[1].step:find("pied", 1, true), "anglais : étape « Et ensuite ? » en anglais (" .. tostring(o[1] and o[1].step) .. ")")

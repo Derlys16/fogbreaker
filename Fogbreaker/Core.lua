@@ -679,7 +679,7 @@ function ns.DumpTaxi()
     for _, cont in ipairs({ 1415, 1414 }) do
       local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, cont)
       if ok and nodes and #nodes > 0 then
-        print(string.format("  == carte %d : %d point(s)", cont, #nodes))
+        print(string.format(T("  == carte %d : %d point(s)"), cont, #nodes))
         for _, nd in ipairs(nodes) do
           print(string.format("  · %s · state=%s", tostring(nd.name), tostring(nd.state)))
         end
@@ -691,7 +691,7 @@ function ns.DumpTaxi()
   Print(string.format(T("carte du maître de vol : %d point(s)."), n))
   local und, nu = ns.UndiscoveredTaxiNames(), 0
   for _ in pairs(und) do nu = nu + 1 end
-  print(string.format("  continent %s · non découverts selon le jeu : %d", tostring(ContinentMap()), nu))
+  print(string.format(T("  continent %s · non découverts selon le jeu : %d"), tostring(ContinentMap()), nu))
   for i = 1, n do
     local name = TaxiNodeName and TaxiNodeName(i) or "?"
     local kind = TaxiNodeGetType and TaxiNodeGetType(i) or "?"
