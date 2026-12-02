@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.6"] = { title = "Desolace and Stonetalon records", notes = {
+    "Desolace - Stonetalon pass moved onto the real path: 54, 3 on the Desolace side, 30, 78 on the Stonetalon side (at the exit of the Charred Vale).",
+    "Learned shortcut: from Mulgore (northwest) to Desolace in ~2 min through Shen'dralas and Skywatch Plateau. Routes suggest it.",
+    "Entry points for Tethris Aran, Nijel's Point and Shadowbreak Ravine, plus Desolace terrain, added to the base.",
+  } },
   ["1.0.5"] = { title = "Arrow and line to the next zone", notes = {
     "When your zone is done, the arrow points by itself to the departure toward the best next zone (exit on foot, dock, flight master).",
     "Click a \"What's next?\" option: the arrow and a line on the world map lead to the waypoint. They go away once you reach it or change zones.",

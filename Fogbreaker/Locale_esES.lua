@@ -416,3 +416,4 @@ X["|r terminée ! Direction l'onglet Azeroth pour la suite."] = "|r ¡completado
 X["%s ne se déclenche pas ? Le point est peut-être en hauteur, en contrebas ou dans une grotte : cherche un chemin qui monte, qui descend ou une entrée."] = "¿%s no se activa? Puede que el punto esté en alto, más abajo o en una cueva: busca un camino que suba, que baje o una entrada."
 X["les commandes marchent aussi en anglais : all, here, forget, flights, map, paths, arrow, recap, next, why, share."] = "los comandos también funcionan en francés: tout, ici, oubli, vols, carte, chemins, fleche, bilan, suite, pourquoi, partage."
 X["la flèche a rencontré une erreur et a été masquée. Envoie ce message au développeur : "] = "la flecha ha tenido un error y se ha ocultado. Envía este mensaje al desarrollador: "
+X["Par Shen'dralas, le plateau de Guette-ciel, jusqu'à Désolace"] = "Por Shen'dralas y la meseta de Vigía Celeste hasta Desolace"

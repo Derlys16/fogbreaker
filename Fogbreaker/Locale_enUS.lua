@@ -442,3 +442,4 @@ E["/fog bilan — tes derniers bilans de zone et la correction des estimations"]
 E["%s ne se déclenche pas ? Le point est peut-être en hauteur, en contrebas ou dans une grotte : cherche un chemin qui monte, qui descend ou une entrée."] = "%s isn't triggering? The spot may be up high, down below or in a cave: look for a path going up, going down, or an entrance."
 E["les commandes marchent aussi en anglais : all, here, forget, flights, map, paths, arrow, recap, next, why, share."] = "commands also work in French: tout, ici, oubli, vols, carte, chemins, fleche, bilan, suite, pourquoi, partage."
 E["la flèche a rencontré une erreur et a été masquée. Envoie ce message au développeur : "] = "the arrow hit an error and was hidden. Send this message to the developer: "
+E["Par Shen'dralas, le plateau de Guette-ciel, jusqu'à Désolace"] = "Through Shen'dralas and Skywatch Plateau to Desolace"

@@ -4,6 +4,14 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.6", date = "2026-12-02", title = "Relevés de Désolace et des Serres-Rocheuses",
+    notes = {
+      "Passage Désolace - Serres-Rocheuses recalé sur le vrai trajet : 54, 3 côté Désolace, 30, 78 côté Serres-Rocheuses (à la sortie du Val calciné).",
+      "Raccourci appris : de Mulgore (nord-ouest) à Désolace en ~2 min par Shen'dralas et le plateau de Guette-ciel. Les itinéraires le proposent.",
+      "Points d'entrée de Tethris Aran, de la combe de Nijel et du ravin de Brèche-de-l'Ombre, et relief de Désolace, ajoutés à la base.",
+    },
+  },
+  {
     v = "1.0.5", date = "2026-12-02", title = "Flèche et trait vers la zone suivante",
     notes = {
       "Quand ta zone est terminée, la flèche montre d'elle-même le départ vers la meilleure zone suivante (sortie à pied, quai, maître de vol).",

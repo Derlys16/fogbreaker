@@ -954,7 +954,7 @@ end
 -- passage Désolace > Serres-Rocheuses connu d'avance
 do
   local w = ns.WalkDepart and ns.WalkDepart("Desolace", "Stonetalon Mountains")
-  check(w and w.x == 55 and w.y == 4, "sortie de Désolace vers les Serres-Rocheuses : col de la combe de Nijel")
+  check(w and w.x == 54 and w.y == 3, "sortie de Désolace vers les Serres-Rocheuses : col de la combe de Nijel")
 end
 
 -- flèche hors trajet : suit le départ choisi dans « Et ensuite ? »

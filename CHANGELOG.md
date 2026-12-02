@@ -1,5 +1,11 @@
 # Notes de version — Fogbreaker
 
+## v1.0.6 — Relevés de Désolace et des Serres-Rocheuses (2026-12-02)
+
+- Passage Désolace - Serres-Rocheuses recalé sur le vrai trajet : 54, 3 côté Désolace, 30, 78 côté Serres-Rocheuses (à la sortie du Val calciné).
+- Raccourci appris : de Mulgore (nord-ouest) à Désolace en ~2 min par Shen'dralas et le plateau de Guette-ciel. Les itinéraires le proposent.
+- Points d'entrée de Tethris Aran, de la combe de Nijel et du ravin de Brèche-de-l'Ombre, et relief de Désolace, ajoutés à la base.
+
 ## v1.0.5 — Flèche et trait vers la zone suivante (2026-12-02)
 
 - Quand ta zone est terminée, la flèche montre d'elle-même le départ vers la meilleure zone suivante (sortie à pied, quai, maître de vol).

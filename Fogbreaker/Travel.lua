@@ -70,14 +70,17 @@ local SEED_PASSES = {
   ["The Barrens>Mulgore"] = { m = 1413, x = 38, y = 35 },
   ["The Barrens>Stonetalon Mountains"] = { m = 1413, x = 35, y = 28 },
   -- Désolace <> Serres-Rocheuses : la piste au sud-ouest du Val calciné, col de la combe de Nijel
-  -- (relevé sur la carte, à affiner par les passages réels)
-  ["Desolace>Stonetalon Mountains"] = { m = 1443, x = 55, y = 4 },
-  ["Stonetalon Mountains>Desolace"] = { m = 1442, x = 28, y = 86 },
+  -- (relevé en jeu)
+  ["Desolace>Stonetalon Mountains"] = { m = 1443, x = 54, y = 3 },
+  ["Stonetalon Mountains>Desolace"] = { m = 1442, x = 30, y = 78 },
 }
 
 local SEED_SHORTCUTS = {
   ["Stranglethorn Vale>Durotar"] = { min = 6, m = 1434, x = 26, y = 73,
     label = L("Bateau de Baie-du-Butin, puis saute à l'eau vers Durotar") },
+  -- relevé en jeu : ~2 min de Mulgore (nord-ouest) à Désolace par Shen'dralas
+  ["Mulgore>Desolace"] = { min = 2.2, m = 1412, x = 40, y = 18,
+    label = L("Par Shen'dralas, le plateau de Guette-ciel, jusqu'à Désolace") },
 }
 
 ns.TRAVEL = { ADJ = ADJ, TRANSPORTS = TRANSPORTS }
