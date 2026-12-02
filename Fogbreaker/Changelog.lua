@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.21", date = "2026-12-02", title = "Export complet des données reçues",
+    notes = {
+      "L'export contient maintenant aussi tout ce que les autres joueurs t'ont envoyé, même ce qui n'est pas encore confirmé (avec un seul ami, rien ne l'est jamais : il faut 2 ou 3 joueurs). Le développeur fait le tri avant de l'ajouter à la base. Aucun nom, seulement une empreinte par joueur.",
+      "Tes relevés des Serres-Rocheuses et de Tirisfal (points d'entrée, relief) ajoutés à la base.",
+    },
+  },
+  {
     v = "1.0.20", date = "2026-12-02", title = "L'icône de Fogbreaker",
     notes = {
       "Fogbreaker a son icône (la boussole sur la carte dans le brouillard) : dans la liste des addons, en haut de la fenêtre et sur le bouton de la minicarte.",

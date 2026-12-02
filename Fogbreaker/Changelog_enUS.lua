@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.21"] = { title = "Full export of received data", notes = {
+    "The export now also contains everything other players sent you, even what isn't confirmed yet (with a single friend, nothing ever is: it takes 2 or 3 players). The developer sorts it before adding it to the base. No names, only a fingerprint per player.",
+    "Stonetalon and Tirisfal records (entry points, terrain) added to the base.",
+  } },
   ["1.0.20"] = { title = "The Fogbreaker icon", notes = {
     "Fogbreaker has its own icon (the compass on a fogged map): in the addon list, at the top of the window and on the minimap button.",
   } },

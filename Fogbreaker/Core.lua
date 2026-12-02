@@ -278,8 +278,9 @@ local SEED_LEGS = {
   ["1326|1327"] = 1.089, ["1327|1328"] = 1.220, ["1411|1429"] = 1.049,
   ["822|824"] = 1.352, ["822|825"] = 1.068, ["825|826"] = 1.274, ["826|828"] = 1.035,
   ["1365|1366"] = 1.037, ["1365|1382"] = 1.144,
+  ["1355|1360"] = 1.194, ["1352|1354"] = 1.398, ["1351|1352"] = 3.228, ["1354|1355"] = 1.360,
 }
-local SEED_RUGGED = { ["Ashenvale"] = 1.404, ["Durotar"] = 1.182, ["Azshara"] = 1.049, ["Desolace"] = 1.091 }
+local SEED_RUGGED = { ["Ashenvale"] = 1.404, ["Durotar"] = 1.182, ["Azshara"] = 1.049, ["Desolace"] = 1.091, ["Stonetalon Mountains"] = 1.795 }
 
 function ns.Ratio(zone, ka, kb)
   local db = FogbreakerDB

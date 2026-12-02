@@ -666,6 +666,7 @@ do
   -- export : les données confirmées par le réseau partent aussi
   for _, who in ipairs({ "X1-R", "X2-R", "X3-R" }) do ns.Receive("P,99001,12.0,34.0;R,Duskwood,1.6", who) end
   local text, _, _, nnet = ns.ExportText()
+  check(text:find("\nXP;99001;12.0;34.0;", 1, true) ~= nil, "export : le brut reçu (non confirmé) part aussi, pour le développeur")
   check(nnet >= 2 and text:find("\nNP;99001;12.0;34.0;3", 1, true) and text:find("\nNR;Duskwood;1.600;3", 1, true),
     "export : données confirmées reçues des autres joueurs incluses")
   FogbreakerDB.pos[99001] = nil

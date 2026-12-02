@@ -70,7 +70,12 @@ function ns.ExportText()
         lines[#lines + 1] = table.concat({ "NC", Clean(k), string.format("%.2f", v.min), Clean(v.m), v.x or "", v.y or "" }, ";"); nnet = nnet + 1 end
     end
   end
-  return table.concat(lines, "\n"), #keys, #pk, nnet
+  -- et tout le brut reçu, même non confirmé (le développeur trie)
+  local nraw = 0
+  if ns.NetRawLines then
+    for _, l in ipairs(ns.NetRawLines()) do lines[#lines + 1] = l; nraw = nraw + 1 end
+  end
+  return table.concat(lines, "\n"), #keys, #pk, nnet + nraw
 end
 
 -- Renvoie le nombre de positions, de passages et de noms ajoutés. N'écrase jamais tes propres relevés.

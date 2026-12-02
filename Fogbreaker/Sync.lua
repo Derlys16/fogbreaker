@@ -410,6 +410,38 @@ function ns.NetConsensus()
   return out
 end
 
+-- Tout ce qui a été reçu, même non confirmé (un seul ami, par exemple), pour l'export vers le
+-- développeur : il fait le tri avant de l'intégrer à la base. Un joueur = une empreinte, jamais un nom.
+function ns.NetRawLines()
+  local out = {}
+  local net = FogbreakerDB.net
+  if not net then return out end
+  local function each(kind, fn)
+    for key, bySender in pairs(net[kind] or {}) do
+      if type(bySender) == "table" then
+        for sender, v in pairs(bySender) do if type(v) == "table" then fn(key, sender, v) end end
+      end
+    end
+  end
+  each("P", function(k, s, v) out[#out + 1] = string.format("XP;%s;%.1f;%.1f;%s", tostring(k), v.x, v.y, tostring(s)) end)
+  each("W", function(k, s, v) out[#out + 1] = string.format("XW;%s;%s;%.1f;%.1f;%s", k, tostring(v.m or 0), v.x, v.y, tostring(s)) end)
+  each("L", function(k, s, v) out[#out + 1] = string.format("XL;%s;%.3f;%s", k, v.r, tostring(s)) end)
+  each("R", function(k, s, v) out[#out + 1] = string.format("XR;%s;%.3f;%s", k, v.r, tostring(s)) end)
+  each("S", function(k, s, v) out[#out + 1] = string.format("XS;%s;%.2f;%s;%s;%s;%s", k, v.min, tostring(v.m or 0), tostring(v.x), tostring(v.y), tostring(s)) end)
+  for key, buckets in pairs(net.T or {}) do
+    for _, b in pairs(buckets) do
+      for s, v in pairs(b) do out[#out + 1] = string.format("XT;%s;%s;%.1f;%.1f;%s", tostring(key), tostring(v.m), v.x, v.y, tostring(s)) end
+    end
+  end
+  for m, cells in pairs(net.D or {}) do
+    for id, e in pairs(cells) do
+      for s, v in pairs(e) do out[#out + 1] = string.format("XD;%s;%s;%d;%d;%d;%s", tostring(m), tostring(id), v.d, v.c, v.lv, tostring(s)) end
+    end
+  end
+  table.sort(out)
+  return out
+end
+
 function ns.ClearReceived()
   Dirty()
   FogbreakerDB.net = nil
