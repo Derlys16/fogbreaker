@@ -548,8 +548,12 @@ local function CharFP()
   local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
   FogbreakerDB.fp = FogbreakerDB.fp or {}
   FogbreakerDB.fp[key] = FogbreakerDB.fp[key] or { known = {}, synced = false }
-  FogbreakerDB.fp[key].mapSync = FogbreakerDB.fp[key].mapSync or {}
-  return FogbreakerDB.fp[key]
+  local fp = FogbreakerDB.fp[key]
+  fp.mapSync = fp.mapSync or {}
+  -- v2 : les vols lus sur la carte du monde pouvaient être tous comptés comme connus ;
+  -- on repart de zéro, la prochaine visite d'un maître de vol remet tout d'aplomb
+  if fp.v ~= 2 then fp.known, fp.knownKeys, fp.mapSync, fp.synced, fp.v = {}, {}, {}, false, 2 end
+  return fp
 end
 
 -- Nom affiché d'un point de vol : celui vu en jeu, sinon le nom français de la base
@@ -590,7 +594,8 @@ local function ScanTaxi()
   if n == 0 then return end
   for i = 1, n do
     local name = TaxiNodeName(i)
-    if name and name ~= "" and not IsTechnicalNode(name) then
+    local kind = TaxiNodeGetType and TaxiNodeGetType(i)
+    if name and name ~= "" and not IsTechnicalNode(name) and kind ~= "NONE" then
       fp.known[norm(name)] = true
       fp.raw = fp.raw or {}; fp.raw[norm(name)] = name
       LearnName(name)
@@ -613,13 +618,21 @@ local function SyncFromMap(mapID)
   -- langue du jeu (les noms allemands ou espagnols ne sont pas dans la base)
   local a = mapToAch[mapID]
   local base = a and a.data and ns.FP and ns.FP[a.data.name]
+  -- découvert seulement si le jeu le dit explicitement : sur certains clients la carte renvoie
+  -- tous les points de vol sans indicateur, et on les croyait alors tous connus
+  local function Discovered(node)
+    if node.isUndiscovered ~= nil then return not node.isUndiscovered end
+    if node.state ~= nil then return node.state == 0 or node.state == 1 end   -- Current / Reachable
+    return false
+  end
   for _, node in ipairs(nodes) do
+    local known = Discovered(node)
     if node.name and node.name ~= "" then
       LearnName(node.name)
-      if not node.isUndiscovered then fp.known[norm(node.name)] = true end
+      if known then fp.known[norm(node.name)] = true end
     end
     local pos = node.position
-    if base and pos and not node.isUndiscovered then
+    if base and pos and known then
       local nx, ny = pos.x, pos.y
       if pos.GetXY then nx, ny = pos:GetXY() end
       if nx and ny then

@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.9"] = { title = "Reliable known flights", notes = {
+    "Fix: flight paths you never took (Bloodvenom Post, Everlook…) showed as \"known\". The world map returns every flight path of the zone, and without a clear flag the addon thought they were discovered. Only flights the game explicitly marks as discovered count now.",
+    "Your known flights reset once: open a flight master's map to sync them again (flights to check are marked \"?\" meanwhile).",
+  } },
   ["1.0.8"] = { title = "Named passes", notes = {
     "When the way into the next zone isn't obvious, the instruction names it: \"On foot to Ashenvale, through the Talondeep Path tunnel (cave northeast of Windshear Crag)\", \"through the pass north of Nijel's Point\", \"by the trail southwest of the Charred Vale\". No more waypoint that looks like a bug.",
     "The \"What's next?\" tooltip details the first step, and the small frame reminds you of the pass to take while guiding.",

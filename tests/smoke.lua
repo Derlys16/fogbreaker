@@ -1007,6 +1007,26 @@ do
   check(txt:find("Sentier des Serres", 1, true) ~= nil, "consigne : " .. txt)
 end
 
+-- vols lus sur la carte sans indicateur de découverte : pas comptés comme connus
+do
+  playerMap = 1434
+  local oldFaction = faction; faction = "Horde"
+  C_TaxiMap = { GetTaxiNodesForMap = function() return {
+    { name = "Baie-du-Butin", position = CreateVector2D(0.27, 0.77) },                 -- aucun indicateur
+    { name = "Camp de base de Grom'gol", position = CreateVector2D(0.325, 0.293), state = 2 } } end }
+  for k, v in pairs(FogbreakerDB.fp or {}) do v.known, v.knownKeys, v.mapSync = {}, {}, {} end
+  ns.Invalidate()
+  local bb, gg
+  for _, f in ipairs(ns.AllFlights()) do
+    if f.zone == "Stranglethorn Vale" and f.x then
+      if math.abs(f.x - 27) < 4 and math.abs((f.y or 0) - 77) < 4 then bb = f end
+      if math.abs(f.x - 32.5) < 3 then gg = f end
+    end
+  end
+  check(bb and not bb.known and gg and not gg.known, "vols de la carte sans « découvert » explicite : pas connus")
+  C_TaxiMap = nil; faction = oldFaction
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

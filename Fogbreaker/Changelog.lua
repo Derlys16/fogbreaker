@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.9", date = "2026-12-02", title = "Vols connus fiables",
+    notes = {
+      "Correctif : des points de vol jamais pris (Poste de la Vénéneuse, Long-guet…) apparaissaient « connus ». La carte du monde renvoie tous les points de vol de la zone, et sans indication claire l'addon les croyait découverts. Seuls les vols que le jeu marque explicitement comme découverts comptent maintenant.",
+      "Tes vols connus repartent de zéro une fois : ouvre la carte d'un maître de vol pour les resynchroniser (les vols à vérifier sont marqués « ? » en attendant).",
+    },
+  },
+  {
     v = "1.0.8", date = "2026-12-02", title = "Passages nommés",
     notes = {
       "Quand le passage vers la zone suivante n'est pas évident, la consigne le nomme : « À pied vers Orneval, par le tunnel du Sentier des Serres (grotte au nord-est de la combe des Cisailles) », « par le col au nord de la combe de Nijel », « par la piste au sud-ouest du Val calciné ». Fini le marqueur qui a l'air d'un bug.",
