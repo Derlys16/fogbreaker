@@ -226,6 +226,26 @@ end
 ns.PlayerXY = PlayerXY
 ns.PlayerZone = PlayerZone
 
+---------------------------------------------------------------- cache des calculs lourds
+-- La progression de toutes les zones, l'itinéraire et « Et ensuite ? » coûtent cher : on les
+-- garde tant que rien n'a changé (découverte, vol appris, import, réglage, donnée reçue),
+-- et au plus quelques secondes pour suivre la pierre de foyer et ta position.
+local unpackT = unpack or table.unpack
+local cache = {}
+ns.cacheVersion = 0
+function ns.Invalidate() ns.cacheVersion = ns.cacheVersion + 1 end
+function ns.Cached(name, key, ttl, fn)
+  local db = ExploreForeverDB or {}
+  local k = table.concat({ tostring(key), ns.cacheVersion, ns.netVersion or 0, ns.lang or "",
+    tostring(db.azFilter), tostring(db.flights), tostring(db.hideDone) }, "#")
+  local now = GetTime and GetTime() or 0
+  local c = cache[name]
+  if c and c.k == k and now - c.t < ttl then return unpackT(c.v) end
+  local v = { fn() }
+  cache[name] = { k = k, t = now, v = v }
+  return unpackT(v)
+end
+
 -- Distance en mètres (via les coordonnées monde), nil si indisponible
 local function WorldPos(mapID, x, y)
   if not (C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
@@ -517,6 +537,7 @@ ns.IsTechnicalNode = IsTechnicalNode
 
 local function ScanTaxi()
   if not (NumTaxiNodes and TaxiNodeName) then return end
+  ns.Invalidate()
   local fp = CharFP()
   local n = NumTaxiNodes() or 0
   if n == 0 then return end
@@ -814,7 +835,11 @@ function ns.Advice(info)
 end
 
 -- Progression de toutes les zones (onglet Azeroth et /explo tout)
+local AllProgressRaw
 function ns.AllProgress()
+  return ns.Cached("progress", "", 3, AllProgressRaw)
+end
+AllProgressRaw = function()
   local rows = {}
   local ex = { done = 0, total = ns.EXPLORER_TOTAL or 43, EK = 0, K = 0 }
   for _, a in ipairs(achs) do
@@ -916,7 +941,7 @@ function ns.SaveHere(it, mapID)
   return true, math.floor(x + 0.5), math.floor(y + 0.5)
 end
 
-function ns.Forget(it) ExploreForeverDB.pos[it.key] = nil end
+function ns.Forget(it) ExploreForeverDB.pos[it.key] = nil; ns.Invalidate() end
 
 -- Clic droit : imposer le prochain point à visiter (le reste du trajet est recalculé depuis lui).
 -- Un second clic droit sur le même point rend la main à l'optimisation.
@@ -1002,6 +1027,7 @@ function ns.CloseTrail(key, zone)
       db.rugged[zone].sum = db.rugged[zone].sum + ratio; db.rugged[zone].n = db.rugged[zone].n + 1
       db.legs[lk].imported, db.rugged[zone].imported = nil, nil     -- devient ta mesure : elle sera exportée
       ns.lastLeg = { ratio = ratio, zone = zone }
+      ns.Invalidate()
     end
   end
   ResetTrail(zone, key, cont, wx, wy)
@@ -1077,6 +1103,7 @@ function ns.CheckShortcut(zone)
   s.sum, s.n = s.sum + minutes, s.n + 1
   s.m, s.x, s.y = depart.m, math.floor(depart.x + 0.5), math.floor(depart.y + 0.5)
   db.shortcuts[key] = s
+  ns.Invalidate()
   history = {}
   ns.Print(T("raccourci appris : %s > %s en ~%d min. Il sera proposé dans tes trajets.", ns.ZoneDisplayName(from), ns.ZoneDisplayName(zone), math.floor(minutes + 0.5)))
 end
@@ -1100,6 +1127,7 @@ function ns.RecordDiscovery(it, st)
       name = it.name, zone = st.ach and st.ach.data and st.ach.data.name }
   end
   if db.nextKey == it.key then db.nextKey = nil end   -- le point imposé est atteint
+  ns.Invalidate()
   ns.CloseTrail(it.key, st.ach and st.ach.data and st.ach.data.name)
   ns.SampleDiscovery()
 end
@@ -1147,6 +1175,7 @@ local function Tick()
     ExploreForeverDB.passes[pendingEntry.to .. ">" .. pendingEntry.from] =
       { m = mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
     pendingEntry = nil
+    ns.Invalidate()
   end
   lastPos = { zone = zone, m = mapID, x = x, y = y }
 end
@@ -1266,16 +1295,22 @@ end
 
 ---------------------------------------------------------------- 5. pierre de foyer
 local HEARTHSTONE = 6948
+local hearthZone            -- zone de ta pierre de foyer, retrouvée une fois par lieu de lien
 function ns.Hearth()
   local bind = GetBindLocation and GetBindLocation()
   if not bind or bind == "" then return nil end
-  local n = norm(bind)
-  local zone, best = nil, 0
-  for _, z in ipairs(ns.Z) do
-    local s = score(n, z.alts)
-    for _, p in ipairs(z.pts) do s = math.max(s, score(n, p.alts)) end
-    for _, f in ipairs((ns.FP or {})[z.name] or {}) do s = math.max(s, score(n, f.alts)) end
-    if s > best then zone, best = z.name, s end
+  local zone
+  if hearthZone and hearthZone.bind == bind then zone = hearthZone.zone
+  else
+    local n = norm(bind)
+    local best = 0
+    for _, z in ipairs(ns.Z) do
+      local s = score(n, z.alts)
+      for _, p in ipairs(z.pts) do s = math.max(s, score(n, p.alts)) end
+      for _, f in ipairs((ns.FP or {})[z.name] or {}) do s = math.max(s, score(n, f.alts)) end
+      if s > best then zone, best = z.name, s end
+    end
+    hearthZone = { bind = bind, zone = zone }
   end
   if not zone then return nil end
   local getCD = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
@@ -1335,6 +1370,21 @@ function ns.SetPaused(paused)
   if ns.RefreshAll then ns.RefreshAll() end
 end
 
+local lastSig
+-- CRITERIA_UPDATE arrive pour n'importe quel critère du jeu (monstres, quêtes…) : on ne
+-- recalcule que si l'exploration de la zone actuelle a vraiment avancé, ou si tu as changé de zone.
+function ns.ExplorationChanged()
+  local st = ns.state
+  if not (st and st.ach) then return true end
+  if PlayerZone() ~= st.mapID then return true end
+  local n, done = GetAchievementNumCriteria(st.ach.id) or 0, 0
+  for i = 1, n do
+    local _, _, d = GetAchievementCriteriaInfo(st.ach.id, i)
+    if d then done = done + 1 end
+  end
+  return done ~= #st.done
+end
+
 function ns.Update(autoPlace)
   local st = ns.ZoneState()
   ns.state = st
@@ -1353,6 +1403,9 @@ function ns.Update(autoPlace)
   wipe(lastMissing)
   for _, it in ipairs(st.missing) do lastMissing[it.key] = true end
   lastAchID = st.ach and st.ach.id
+  -- zone changée ou nouvelle découverte : les calculs mis en cache sont à refaire
+  local sig = tostring(st.ach and st.ach.id or st.zoneName) .. ":" .. #(st.done or {})
+  if sig ~= lastSig then lastSig = sig; ns.Invalidate() end
 
   if st.ach and #st.route == 0 then
     if ns.placed then ns.ClearMarkers() end
@@ -1429,6 +1482,7 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
   elseif cmd == "tout" or cmd == "all" then
     ShowAll()
   elseif cmd == "ici" or cmd == "oubli" then
+    ns.Invalidate()
     local n = tonumber(arg)
     local st = ns.Update(false)
     local it
@@ -1616,6 +1670,8 @@ ev:SetScript("OnEvent", function(_, event, arg1, ...)
     end
     ns.SaveChar()
     Soon()
+  elseif event == "CRITERIA_UPDATE" then
+    if ns.ExplorationChanged() then Soon() end
   else
     Soon()
   end

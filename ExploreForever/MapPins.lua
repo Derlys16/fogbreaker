@@ -80,13 +80,26 @@ local function HideAll()
   for _, p in ipairs(pins) do p:Hide(); p.item = nil end
   for _, l in ipairs(lines) do l:Hide() end
   for _, p in ipairs(fpPins) do p:Hide(); p.item = nil end
+end
+
+-- La couche des chemins peut compter des milliers de traits : on ne la redessine que si
+-- la carte, le zoom ou les chemins ont changé
+local pathSig
+local function HidePaths()
+  if not pathSig then return end
   for _, l in ipairs(pathLines) do l:Hide() end
+  pathSig = nil
 end
 
 -- Couche « chemins connus » : les passages réellement empruntés, sous le trajet
 local PATH_LIMIT = 4000
 local function DrawPaths(mapID, w, h, inv)
-  if not (ExploreForeverDB.pathLayer and ns.PathSegments and mapID) then return end
+  if not (ExploreForeverDB.pathLayer and ns.PathSegments and mapID) then HidePaths(); return end
+  local store = ns.PathStore(mapID)
+  local sig = table.concat({ mapID, store and store.n or 0, math.floor(w), math.floor(h), math.floor(inv * 1000) }, ":")
+  if sig == pathSig then return end
+  HidePaths()
+  pathSig = sig
   local segs = ns.PathSegments(mapID, PATH_LIMIT)
   for i, sg in ipairs(segs) do
     local l = pathLines[i]
@@ -147,8 +160,8 @@ function ns.DrawMapPins()
   if not (WorldMapFrame and WorldMapFrame:IsShown()) then return end
   if not Overlay() then return end
   HideAll()
-  if ns.IsPaused and ns.IsPaused() then return end
-  if ExploreForeverDB.mapPins == false and not ExploreForeverDB.mapFlights and not ExploreForeverDB.pathLayer then return end
+  if ns.IsPaused and ns.IsPaused() then HidePaths(); return end
+  if ExploreForeverDB.mapPins == false and not ExploreForeverDB.mapFlights and not ExploreForeverDB.pathLayer then HidePaths(); return end
 
   local mapID = WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
   local w, h = overlay:GetWidth(), overlay:GetHeight()

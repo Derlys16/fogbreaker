@@ -128,7 +128,20 @@ end
 -- Temps mesurés en jeu quand on en a (traversée de la zone, vol entre deux zones).
 local function Clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 
-local function WalkCost(zone)
+-- Mémo le temps d'un calcul d'itinéraire : les arêtes sont reconstruites à chaque étape,
+-- mais leurs coûts ne changent pas entre deux étapes
+local planMemo
+local function Memo(tag, key, fn)
+  if not planMemo then return fn() end
+  local k = tag .. "|" .. key
+  local v = planMemo[k]
+  if v == nil then v = fn() or false; planMemo[k] = v end
+  return v or nil
+end
+
+local WalkCostRaw
+local function WalkCost(zone) return Memo("w", zone, function() return WalkCostRaw(zone) end) end
+WalkCostRaw = function(zone)
   local tag = ns.Advice(ns.ZONE_INFO and ns.ZONE_INFO[zone])
   local measured = ns.MeasuredCross and ns.MeasuredCross(zone)
   local speed = ns.SpeedFactor and ns.SpeedFactor() or 1
@@ -137,7 +150,9 @@ local function WalkCost(zone)
   return base + (tag == "high" and DANGER_PENALTY or 0)
 end
 
-local function FlyCost(a, b)
+local FlyCostRaw
+local function FlyCost(a, b) return Memo("f", a .. ">" .. b, function() return FlyCostRaw(a, b) end) end
+FlyCostRaw = function(a, b)
   local m = ns.MeasuredFly and (ns.MeasuredFly(a, b) or ns.MeasuredFlyAverage())
   -- un vol = attente + trajet ; on ajoute une minute pour descendre et repartir
   return m and Clamp(m + 1, 2, 20) or COST.fly
@@ -173,7 +188,8 @@ local function Edges(knownFP, my, hearth)
     for j = i + 1, #fz do
       if Continent(fz[i]) and Continent(fz[i]) == Continent(fz[j]) then
         add(fz[i], fz[j], "fly", FlyCost(fz[i], fz[j]), nil, FlyCost(fz[j], fz[i]),
-          ns.FlightDepart(fz[i], my), ns.FlightDepart(fz[j], my))
+          Memo("d", fz[i], function() return ns.FlightDepart(fz[i], my) end),
+          Memo("d", fz[j], function() return ns.FlightDepart(fz[j], my) end))
       end
     end
   end
@@ -221,7 +237,29 @@ end
 ---------------------------------------------------------------- itinéraire
 -- filter : "EK", "K" ou nil (les deux). budget : minutes de session (nil = tout).
 -- Renvoie { steps, later, unreachable, total, start, flightsKnown, cut, sessionMinutes }
+local PlanRouteRaw, NextOptionsRaw
+local function HereKey()
+  local st = ns.state
+  return tostring(st and (st.ach and st.ach.id or st.zoneName))
+end
+-- Mis en cache (Core : ns.Cached) : recalculé à chaque découverte, vol appris ou réglage, sinon toutes les 20 s
 function ns.PlanRoute(filter, budget)
+  return ns.Cached("plan", tostring(filter) .. "|" .. tostring(budget) .. "|" .. HereKey(), 20,
+    function() return PlanRouteRaw(filter, budget) end)
+end
+function ns.NextOptions(max)
+  return ns.Cached("next", tostring(max) .. "|" .. HereKey(), 10, function() return NextOptionsRaw(max) end)
+end
+
+local PlanRouteCore
+PlanRouteRaw = function(filter, budget)
+  planMemo = {}
+  local ok, res = pcall(PlanRouteCore, filter, budget)
+  planMemo = nil
+  if not ok then error(res, 0) end
+  return res
+end
+PlanRouteCore = function(filter, budget)
   local my = ns.MyFaction()
   local rows = ns.AllProgress()
 
@@ -310,7 +348,15 @@ end
 -- Depuis ta position : les meilleures prochaines zones, avec la façon d'y aller.
 -- Critères : temps de trajet, zone à ton niveau, continent le plus proche de son point d'Héritage.
 local NOT_FOCUS_PENALTY = 10
-function ns.NextOptions(max)
+local NextOptionsCore
+NextOptionsRaw = function(max)
+  planMemo = {}
+  local ok, res = pcall(NextOptionsCore, max)
+  planMemo = nil
+  if not ok then error(res, 0) end
+  return res
+end
+NextOptionsCore = function(max)
   max = max or 3
   local my = ns.MyFaction()
   local rows, ex = ns.AllProgress()

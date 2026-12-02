@@ -111,7 +111,21 @@ local function Send()
 end
 
 ---------------------------------------------------------------- réception
+-- Consensus mis en cache : recalculé seulement quand une nouvelle donnée arrive
+local unpack = unpack or table.unpack
+local memo = {}
+ns.netVersion = 0
+local function Dirty() memo = {}; ns.netVersion = ns.netVersion + 1 end
+ns.NetDirty = Dirty
+local function Memo(tag, key, fn)
+  local k = tag .. (Enabled() and "+" or "-") .. tostring(key)
+  local m = memo[k]
+  if m == nil then m = { fn() }; memo[k] = m end
+  return unpack(m)
+end
+
 local function Remember(kind, key, sender, value)
+  Dirty()
   local store = Store()[kind]
   store[key] = store[key] or {}
   local entry = store[key]
@@ -177,7 +191,7 @@ end
 
 function ns.NetPosition(key)
   if not Enabled() then return nil end
-  return PointConsensus(Store().P[key], 2)
+  return Memo("P", key, function() return PointConsensus(Store().P[key], 2) end)
 end
 
 local function RatioConsensus(entry)
@@ -188,8 +202,12 @@ local function RatioConsensus(entry)
   return Median(rs), #rs
 end
 
-function ns.NetLeg(legKey) if Enabled() then return RatioConsensus(Store().L[legKey]) end end
-function ns.NetRugged(zone) if Enabled() then return RatioConsensus(Store().R[zone]) end end
+function ns.NetLeg(legKey)
+  if Enabled() then return Memo("L", legKey, function() return RatioConsensus(Store().L[legKey]) end) end
+end
+function ns.NetRugged(zone)
+  if Enabled() then return Memo("R", zone, function() return RatioConsensus(Store().R[zone]) end) end
+end
 
 -- Passage : 2 joueurs suffisent (donnée peu risquée), à moins de 3 unités
 function ns.NetPass(key)
@@ -248,6 +266,7 @@ local function Join()
 end
 
 function ns.SetShare(on)
+  Dirty()
   ExploreForeverDB.share = on and true or false
   if on then
     Join()
@@ -325,7 +344,24 @@ function ns.DataStats()
   return d
 end
 
+-- Ce que le réseau t'a appris (seulement les données confirmées), pour l'export :
+-- tu peux ainsi faire remonter au développeur les relevés des joueurs croisés sur le canal.
+function ns.NetConsensus()
+  local out = { P = {}, W = {}, L = {}, R = {} }
+  if not ExploreForeverDB or not ExploreForeverDB.net then return out end
+  local was = ExploreForeverDB.share
+  ExploreForeverDB.share = true
+  local st = Store()
+  for k in pairs(st.P) do local x, y, n = ns.NetPosition(k); if x then out.P[k] = { x = x, y = y, n = n } end end
+  for k in pairs(st.W) do local w = ns.NetPass(k); if w then out.W[k] = w end end
+  for k in pairs(st.L) do local r, n = ns.NetLeg(k); if r then out.L[k] = { r = r, n = n } end end
+  for k in pairs(st.R) do local r, n = ns.NetRugged(k); if r then out.R[k] = { r = r, n = n } end end
+  ExploreForeverDB.share = was
+  return out
+end
+
 function ns.ClearReceived()
+  Dirty()
   ExploreForeverDB.net = nil
   ns.net.heard = {}
   ns.net.received = 0

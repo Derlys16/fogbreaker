@@ -649,6 +649,28 @@ do
   speed = 0
 end
 
+-- performances : caches et événements de critères
+do
+  playerMap = 1; for _, c in ipairs(ACH[2].crit) do c[2] = false end
+  ns.Update(false)
+  check(not ns.ExplorationChanged(), "CRITERIA_UPDATE sans découverte : rien à recalculer")
+  ACH[2].crit[1][2] = true
+  check(ns.ExplorationChanged(), "découverte dans la zone : recalcul")
+  ACH[2].crit[1][2] = false
+  local p1 = ns.PlanRoute(nil, nil)
+  check(ns.PlanRoute(nil, nil) == p1, "itinéraire réutilisé tant que rien ne change")
+  ns.Invalidate()
+  check(ns.PlanRoute(nil, nil) ~= p1, "itinéraire recalculé après un changement")
+  -- export : les données confirmées par le réseau partent aussi
+  for _, who in ipairs({ "X1-R", "X2-R", "X3-R" }) do ns.Receive("P,99001,12.0,34.0;R,Duskwood,1.6", who) end
+  local text, _, _, nnet = ns.ExportText()
+  check(nnet >= 2 and text:find("\nNP;99001;12.0;34.0;3", 1, true) and text:find("\nNR;Duskwood;1.600;3", 1, true),
+    "export : données confirmées reçues des autres joueurs incluses")
+  ExploreForeverDB.pos[99001] = nil
+  ns.ImportText("EXPLOREFOREVER 1\nNP;99001;12.0;34.0;3")
+  check(ExploreForeverDB.pos[99001] and ExploreForeverDB.pos[99001].src == "import", "import : données réseau reprises comme import")
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

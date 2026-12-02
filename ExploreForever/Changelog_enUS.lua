@@ -1,6 +1,12 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.6.1"] = { title = "Smoother", notes = {
+    "No more slowdowns on the Azeroth tab: the route is computed 3 times faster, then reused as long as nothing changes (discovery, new flight path, setting, data received).",
+    "The addon no longer recomputes everything on every kill or quest progress: only when your zone's exploration progresses or you change zones.",
+    "Progress for all zones, your inn and other players' data are cached; the map's \"Paths\" layer is only redrawn when it changed.",
+    "The export now also contains what other players sent you (confirmed data only): send it to the developer and everyone benefits from the players you met on the channel.",
+  } },
   ["2.6.0"] = { title = "Known paths", notes = {
     "The addon records the paths you actually take: each zone is split into small cells (a few yards), and every step from one cell to the next is remembered, with its direction (you can jump off a cliff without being able to climb back).",
     "Ignored: flights, death and ghost, boats, zeppelins and the tram (you're not moving yourself), teleports. Swimming is tracked separately.",

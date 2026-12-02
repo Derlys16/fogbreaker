@@ -1,5 +1,12 @@
 # Notes de version — Explore Forever
 
+## v2.6.1 — Plus fluide (2026-12-02)
+
+- Fini les ralentissements de l'onglet Azeroth : l'itinéraire est calculé 3 fois plus vite, puis réutilisé tant que rien ne change (découverte, vol appris, réglage, donnée reçue).
+- L'addon ne recalcule plus rien à chaque monstre tué ou quête avancée : seulement quand l'exploration de ta zone progresse ou que tu changes de zone.
+- La progression de toutes les zones, l'auberge et les données des autres joueurs sont mises en cache ; la couche « Chemins » de la carte n'est redessinée que si elle a changé.
+- L'export contient aussi ce que les autres joueurs t'ont transmis (seulement les données confirmées) : en l'envoyant au développeur, tu fais profiter tout le monde des relevés des joueurs croisés sur le canal.
+
 ## v2.6.0 — Chemins connus (2026-12-02)
 
 - L'addon enregistre les chemins que tu empruntes vraiment : chaque zone est découpée en petites cases (quelques mètres), et chaque passage d'une case à sa voisine est retenu, dans son sens (on saute d'une falaise sans pouvoir la remonter).

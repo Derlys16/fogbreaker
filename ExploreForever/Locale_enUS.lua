@@ -408,3 +408,5 @@ E["%d passage(s) appris dans %d zone(s)."] = "%d step(s) learned in %d zone(s)."
 E["Affiche sur la carte du monde les passages que tu as réellement empruntés (en vert, en bleu à la nage). Ils serviront à tracer le vrai chemin plutôt que la ligne droite."] = "Shows on the world map the ground you actually walked (green, blue when swimming). It will be used to draw the real path instead of a straight line."
 E["Chemins"] = "Paths"
 E["Chemins connus sur la carte"] = "Known paths on the map"
+-- 2.6.1 : export des données reçues
+E["%d position(s), %d passage(s), et %d donnée(s) confirmée(s) reçue(s) des autres joueurs. Ctrl+C pour copier, puis envoie le texte au développeur : il l'intègre à l'addon pour tout le monde."] = "%d position(s), %d pass(es), and %d confirmed data item(s) received from other players. Ctrl+C to copy, then send the text to the developer: they'll add it to the addon for everyone."

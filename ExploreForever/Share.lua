@@ -41,7 +41,28 @@ function ns.ExportText()
   for z, s in pairs(db.rugged or {}) do
     if not s.imported and s.n > 0 then lines[#lines + 1] = table.concat({ "R", Clean(z), string.format("%.3f", s.sum / s.n), s.n }, ";") end
   end
-  return table.concat(lines, "\n"), #keys, #pk
+  -- ce que le réseau t'a appris (confirmé par plusieurs joueurs) : tu le fais remonter aussi
+  local nnet = 0
+  if ns.NetConsensus then
+    local net = ns.NetConsensus()
+    local function sorted(t) local o = {} for k in pairs(t) do o[#o + 1] = k end table.sort(o, function(a, b) return tostring(a) < tostring(b) end) return o end
+    for _, k in ipairs(sorted(net.P)) do local v = net.P[k]
+      lines[#lines + 1] = table.concat({ "NP", Clean(k), string.format("%.1f", v.x), string.format("%.1f", v.y), v.n or 0 }, ";"); nnet = nnet + 1 end
+    for _, k in ipairs(sorted(net.W)) do local v = net.W[k]
+      lines[#lines + 1] = table.concat({ "NW", Clean(k), Clean(v.m), string.format("%.1f", v.x), string.format("%.1f", v.y) }, ";"); nnet = nnet + 1 end
+    for _, k in ipairs(sorted(net.L)) do local v = net.L[k]
+      lines[#lines + 1] = table.concat({ "NL", Clean(k), string.format("%.3f", v.r), v.n or 0 }, ";"); nnet = nnet + 1 end
+    for _, k in ipairs(sorted(net.R)) do local v = net.R[k]
+      lines[#lines + 1] = table.concat({ "NR", Clean(k), string.format("%.3f", v.r), v.n or 0 }, ";"); nnet = nnet + 1 end
+    if ns.NetShortcuts then
+      local was = ExploreForeverDB.share; ExploreForeverDB.share = true
+      local sc = ns.NetShortcuts()
+      ExploreForeverDB.share = was
+      for _, k in ipairs(sorted(sc)) do local v = sc[k]
+        lines[#lines + 1] = table.concat({ "NC", Clean(k), string.format("%.2f", v.min), Clean(v.m), v.x or "", v.y or "" }, ";"); nnet = nnet + 1 end
+    end
+  end
+  return table.concat(lines, "\n"), #keys, #pk, nnet
 end
 
 -- Renvoie le nombre de positions, de passages et de noms ajoutés. N'écrase jamais tes propres relevés.
@@ -49,6 +70,7 @@ function ns.ImportText(text)
   local db = ExploreForeverDB
   db.pos = db.pos or {}; db.passes = db.passes or {}; db.fpNames = db.fpNames or {}
   if not text or not text:find(HEADER, 1, true) then return nil end
+  if ns.Invalidate then ns.Invalidate() end
   local np, nw, nf = 0, 0, 0
   for line in text:gmatch("[^\n]+") do
     local f = {}
@@ -81,6 +103,27 @@ function ns.ImportText(text)
       db.rugged = db.rugged or {}
       local r, n = tonumber(f[3]), tonumber(f[4])
       if r and n and not db.rugged[f[2]] then db.rugged[f[2]] = { sum = r * n, n = n, imported = true } end
+    elseif f[1] == "NP" and #f >= 4 then
+      local key = tonumber(f[2]) or f[2]
+      local x, y = tonumber(f[3]), tonumber(f[4])
+      if x and y and not db.pos[key] then
+        db.pos[key] = { x = x, y = y, src = "import" }
+        np = np + 1
+      end
+    elseif f[1] == "NW" and #f >= 5 then
+      local x, y = tonumber(f[4]), tonumber(f[5])
+      if x and y and not db.passes[f[2]] then db.passes[f[2]] = { m = tonumber(f[3]), x = x, y = y }; nw = nw + 1 end
+    elseif (f[1] == "NL" or f[1] == "NR") and #f >= 3 then
+      local t = f[1] == "NL" and "legs" or "rugged"
+      db[t] = db[t] or {}
+      local r = tonumber(f[3])
+      if r and not db[t][f[2]] then db[t][f[2]] = { sum = r, n = 1, imported = true } end
+    elseif f[1] == "NC" and #f >= 3 then
+      db.shortcuts = db.shortcuts or {}
+      local mn = tonumber(f[3])
+      if mn and not db.shortcuts[f[2]] then
+        db.shortcuts[f[2]] = { sum = mn, n = 1, m = tonumber(f[4]), x = tonumber(f[5]), y = tonumber(f[6]), imported = true }
+      end
     elseif f[1] == "F" and #f >= 3 then
       if not db.fpNames[f[2]] then db.fpNames[f[2]] = f[3]; nf = nf + 1 end
     end
@@ -145,9 +188,9 @@ function ns.ShowShare(mode)
       ns.Update(ns.placed)
     end)
   else
-    local text, np, nw = ns.ExportText()
+    local text, np, nw, nnet = ns.ExportText()
     f.title:SetText(T("Exporter mes relevés"))
-    f.help:SetText(string.format(T("%d position(s), %d passage(s). Ctrl+C pour copier, puis partage le texte ou envoie-le au développeur pour corriger la base."), np, nw))
+    f.help:SetText(string.format(T("%d position(s), %d passage(s), et %d donnée(s) confirmée(s) reçue(s) des autres joueurs. Ctrl+C pour copier, puis envoie le texte au développeur : il l'intègre à l'addon pour tout le monde."), np, nw, nnet))
     f.edit:SetText(text)
     f.action:SetText(T("Tout sélectionner"))
     f.action:SetScript("OnClick", function() f.edit:SetFocus(); f.edit:HighlightText() end)
