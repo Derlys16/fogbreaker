@@ -92,6 +92,13 @@ for _, e in ipairs(ns.CHANGELOG) do
 end
 local first = ns.CHANGELOG[1].v
 local g = assert(io.open("dist/.changelog_head", "w")); g:write(first); g:close()
+-- notes de la version courante pour CurseForge / GitHub (anglais puis français)
+local cur, en = ns.CHANGELOG[1], ns.CHANGELOG_EN[ns.CHANGELOG[1].v]
+local r = { "## " .. (en.title or ""), "" }
+for _, n in ipairs(en.notes) do r[#r + 1] = "- " .. n end
+r[#r + 1] = ""; r[#r + 1] = "### Français — " .. (cur.title or ""); r[#r + 1] = ""
+for _, n in ipairs(cur.notes) do r[#r + 1] = "- " .. n end
+local h = assert(io.open("dist/RELEASE_NOTES.md", "w")); h:write(table.concat(r, "\n") .. "\n"); h:close()
 '''
 
 

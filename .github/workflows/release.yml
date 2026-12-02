@@ -1,0 +1,43 @@
+# À chaque tag vX.Y.Z poussé : vérifications + test de fumée, zip, puis envoi sur
+# CurseForge et création d'une release GitHub avec le zip.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lua 5.4 (pour les vérifications et le test de fumée)
+        run: sudo apt-get update && sudo apt-get install -y liblua5.4-0
+
+      - name: Construire et tester
+        run: python3 build.py
+
+      - name: Le tag correspond à la version du .toc
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          V=$(grep '^## Version:' ExploreForever/ExploreForever.toc | sed 's/## Version: //')
+          [ "${GITHUB_REF_NAME}" = "v${V}" ] || { echo "Tag ${GITHUB_REF_NAME} mais .toc v${V}"; exit 1; }
+
+      - name: Envoyer sur CurseForge
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: python3 tools/curseforge_upload.py
+
+      - name: Release GitHub
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/ExploreForever-*.zip \
+            --title "Explore Forever ${GITHUB_REF_NAME}" --notes-file dist/RELEASE_NOTES.md

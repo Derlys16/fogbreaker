@@ -1,12 +1,17 @@
 ## Interface: 16001
 ## Title: Explore Forever
-## Notes: Liste les zones d'exploration manquantes et pose les marqueurs (TomTom ou repère natif).
-## Notes-frFR: Liste les zones d'exploration manquantes et pose les marqueurs (TomTom ou repère natif).
+## Notes: Explore Azeroth fast: optimized route, flight paths, shared paths and terrain for the exploration Legacy challenges.
+## Notes-frFR: Explore Azeroth au plus vite : trajet optimisé, vols, chemins et relief partagés pour les défis d'Héritage d'exploration.
+## Notes-deDE: Erkunde Azeroth so schnell wie möglich: optimierte Route, Flugpunkte, geteilte Wege und Gelände für die Erkundungs-Vermächtnisse.
+## Notes-esES: Explora Azeroth lo más rápido posible: recorrido optimizado, vuelos, caminos y relieve compartidos para los desafíos de Legado de exploración.
+## Notes-esMX: Explora Azeroth lo más rápido posible: recorrido optimizado, vuelos, caminos y relieve compartidos para los desafíos de Legado de exploración.
 ## Author: Claude
 ## IconTexture: Interface\Icons\INV_Misc_Map_01
 ## Version: 2.13.0
 ## SavedVariables: ExploreForeverDB
 ## OptionalDeps: TomTom
+## X-Curse-Project-ID: 0
+## X-License: MIT
 
 Locale.lua
 Locale_enUS.lua
