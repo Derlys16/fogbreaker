@@ -1,5 +1,11 @@
 # Notes de version — Fogbreaker
 
+## v1.0.18 — Liste des vols vérifiée en jeu (2026-12-02)
+
+- Liste des vols de la Horde en Kalimdor vérifiée avec le jeu : elle correspond.
+- Port de Poudremèche retiré des points de vol : le jeu n'y garde qu'un ancien point abandonné, impossible à découvrir. On y arrive toujours par le bateau de Tanaris.
+- Le vol de Reflet-de-Lune s'affiche sous son nom du jeu (et non plus Havrenuit).
+
 ## v1.0.17 — Vol d'abord vers un départ lointain (2026-12-02)
 
 - Quand le départ vers la zone suivante est loin dans ta zone (le quai de Baie-du-Butin depuis Grom'gol, par exemple), l'addon regarde si un vol interne t'y mène plus vite. Si oui, la flèche et le marqueur visent d'abord le maître de vol, et la carte montre le vol en bleu puis le reste du trajet. Fini le trait droit à travers la mer.

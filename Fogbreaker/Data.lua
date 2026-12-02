@@ -818,7 +818,8 @@ ns.FP = {
   ["Riverglades"] = {
     { "Farholde Keep", 60.6, 81.6, "A", "farholde", "Donjon de Fort-Lointain" },
     { "Rog'mar", 59.6, 45.1, "H", "rog mar|rogmar", "Rog'mar" },
-    { "Powderfuse Port", 79, 52.3, "N", "powderfuse", "Port de Poudremèche" },
+    -- Port de Poudremèche : plus de maître de vol (le jeu ne garde qu'un point « zzOLDPowderfuse Port »
+    -- non découvrable) ; on y arrive par le bateau de Tanaris
   },
   ["Searing Gorge"] = {
     { "Thorium Point", 37.9, 30.4, "A", "thorium", "Halte du Thorium" },
@@ -904,8 +905,8 @@ ns.FP = {
     { "Everlook", 60.5, 36.3, "H", "everlook", "Long-guet" },
   },
   ["Moonglade"] = {
-    { "Nighthaven", 44.3, 45.3, "A", "nighthaven|reflet de lune|moonglade", "Havrenuit" },
-    { "Nighthaven", 44.3, 45.7, "H", "nighthaven|reflet de lune|moonglade", "Havrenuit" },
+    { "Nighthaven", 44.3, 45.3, "A", "nighthaven|reflet de lune|moonglade", "Reflet-de-Lune" },
+    { "Nighthaven", 44.3, 45.7, "H", "nighthaven|reflet de lune|moonglade", "Reflet-de-Lune" },
   },
   ["Mount Hyjal"] = {
     { "Summit of Eternity", 68.6, 44.1, "N", "summit of eternity", "Sommet d'Éternité" },

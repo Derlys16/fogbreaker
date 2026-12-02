@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.18"] = { title = "Flight list checked in game", notes = {
+    "Horde flight list for Kalimdor checked against the game: it matches.",
+    "Powderfuse Port removed from flight paths: the game only keeps an old, abandoned point there that can't be discovered. You still get there by the boat from Tanaris.",
+    "The Moonglade flight shows its in-game French name.",
+  } },
   ["1.0.17"] = { title = "Fly first to a far departure", notes = {
     "When the departure toward the next zone is far away in your zone (the Booty Bay dock from Grom'gol, for example), the addon checks whether an in-zone flight gets you there faster. If so, the arrow and waypoint aim at the flight master first, and the map shows the flight in blue, then the rest of the way. No more straight line across the sea.",
   } },
