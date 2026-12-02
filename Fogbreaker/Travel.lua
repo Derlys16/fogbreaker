@@ -59,6 +59,16 @@ local TRANSPORTS = {
 -- Raccourcis connus d'avance (vérifiés par des joueurs) : à sens unique
 -- passages à pied relevés sur le terrain (premiers relevés de joueurs) : point de sortie d'une zone vers sa voisine
 local SEED_PASSES = {
+  ["Deadwind Pass>Duskwood"] = { m = 1430, x = 35, y = 36 },
+  ["Duskwood>Deadwind Pass"] = { m = 1431, x = 91, y = 42 },
+  ["Eastern Plaguelands>Western Plaguelands"] = { m = 1423, x = 8, y = 62 },
+  ["Hillsbrad Foothills>Silverpine Forest"] = { m = 1424, x = 14, y = 46 },
+  ["Silverpine Forest>Hillsbrad Foothills"] = { m = 1421, x = 67, y = 80 },
+  ["Silverpine Forest>Tirisfal Glades"] = { m = 1421, x = 67, y = 6 },
+  ["Tirisfal Glades>Silverpine Forest"] = { m = 1420, x = 54, y = 76 },
+  ["Tirisfal Glades>Western Plaguelands"] = { m = 1420, x = 85, y = 70 },
+  ["Western Plaguelands>Eastern Plaguelands"] = { m = 1422, x = 69, y = 50 },
+  ["Western Plaguelands>Tirisfal Glades"] = { m = 1422, x = 29, y = 57 },
   ["Ashenvale>Darkshore"] = { m = 1440, x = 7, y = 13 },
   ["Ashenvale>The Barrens"] = { m = 1440, x = 66, y = 87 },
   ["Darkshore>Ashenvale"] = { m = 1439, x = 26, y = 93 },
@@ -86,6 +96,9 @@ local SEED_SHORTCUTS = {
   -- relevé en jeu : ~2 min de Mulgore (nord-ouest) à Désolace par Shen'dralas
   ["Mulgore>Desolace"] = { min = 2.2, m = 1412, x = 40, y = 18,
     label = L("Par Shen'dralas, le plateau de Guette-ciel, jusqu'à Désolace") },
+  -- relevé en jeu : zeppelin de Grom'gol vers Fossoyeuse (~2 min)
+  ["Stranglethorn Vale>Tirisfal Glades"] = { min = 2.0, m = 1434, x = 32, y = 29,
+    label = L("Zeppelin de Grom'gol vers Fossoyeuse") },
 }
 
 ns.TRAVEL = { ADJ = ADJ, TRANSPORTS = TRANSPORTS }

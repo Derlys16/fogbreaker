@@ -465,3 +465,6 @@ E["Confirmée par %d joueurs (confiance %d %%)."] = "Confirmed by %d players (co
 E["Tes relevés circulent en arrière-plan entre les joueurs qui ont l'addon (ton royaume, ta faction). Chaque donnée reçue a une confiance : un seul joueur suffit quand on n'a rien de mieux, et ton propre jeu vérifie les autres (juste, il gagne du crédit ; faux, il est écarté). Aucun nom n'est conservé."] = "Your recordings are shared in the background between players who have the addon (your realm, your faction). Each piece of data received has a confidence score: a single player is enough when nothing better exists, and your own game checks the others (correct data earns them trust; wrong data gets them ignored). No names are kept."
 E["  ·  %d fiable(s), %d écarté(s)"] = "  ·  %d trusted, %d ignored"
 E["Données reçues : %s%d|r, dont %s%d|r retenue(s) (assez fiables)\n"] = "Data received: %s%d|r, of which %s%d|r kept (reliable enough)\n"
+E["Joueurs vérifiés par ton jeu : %d fiable(s), %d écarté(s)"] = "Players checked by your game: %d trusted, %d ignored"
+E["Aucun nom n'est conservé. Survole la case pour le détail."] = "No names are kept. Hover the checkbox for details."
+E["Zeppelin de Grom'gol vers Fossoyeuse"] = "Grom'gol zeppelin to Undercity"

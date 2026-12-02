@@ -4,6 +4,14 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.24", date = "2026-12-02", title = "Onglet Données lisible, nouvelles zones dans la base",
+    notes = {
+      "Onglet Données : les textes du partage ne se chevauchent plus. L'explication détaillée est dans l'infobulle de la case « Activé ».",
+      "Tes relevés et ceux de ton ami ajoutés à la base : Forêt des Pins-Argentés, Clairières de Tirisfal, Maleterres de l'Ouest et de l'Est, Contreforts de Hautebrande, Défilé de Deuillevent, Strangleronce, Marais des Chagrins (points d'entrée, relief, passages entre zones).",
+      "Nouveau raccourci connu : le zeppelin de Grom'gol vers Fossoyeuse.",
+    },
+  },
+  {
     v = "1.0.23", date = "2026-12-02", title = "La flèche suit la bonne étape",
     notes = {
       "Correction : après avoir découvert l'étape suivie par la flèche (sans passer sur son marqueur exact), la flèche continuait de la montrer au lieu de passer à l'étape suivante du trajet.",

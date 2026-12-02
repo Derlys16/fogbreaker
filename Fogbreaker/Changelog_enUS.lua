@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.24"] = { title = "Readable Data tab, new zones in the base", notes = {
+    "Data tab: the sharing texts no longer overlap. The detailed explanation is in the tooltip of the \"Enabled\" checkbox.",
+    "Your records and your friend's added to the base: Silverpine Forest, Tirisfal Glades, Western and Eastern Plaguelands, Hillsbrad Foothills, Deadwind Pass, Stranglethorn Vale, Swamp of Sorrows (entry points, terrain, passes between zones).",
+    "New known shortcut: the Grom'gol zeppelin to Undercity.",
+  } },
   ["1.0.23"] = { title = "The arrow follows the right step", notes = {
     "Fix: after discovering the step the arrow was following (without reaching its exact marker), the arrow kept pointing at it instead of moving on to the next step of the route.",
   } },

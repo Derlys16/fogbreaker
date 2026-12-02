@@ -439,3 +439,6 @@ X["Confirmée par %d joueurs (confiance %d %%)."] = "Von %d Spielern bestätigt 
 X["Tes relevés circulent en arrière-plan entre les joueurs qui ont l'addon (ton royaume, ta faction). Chaque donnée reçue a une confiance : un seul joueur suffit quand on n'a rien de mieux, et ton propre jeu vérifie les autres (juste, il gagne du crédit ; faux, il est écarté). Aucun nom n'est conservé."] = "Deine Aufzeichnungen werden im Hintergrund zwischen Spielern mit dem Addon geteilt (dein Realm, deine Fraktion). Jede empfangene Angabe hat ein Vertrauen: ein einzelner Spieler genügt, wenn nichts Besseres vorliegt, und dein eigenes Spiel prüft die anderen (richtige Angaben bringen Vertrauen, falsche führen zum Ausschluss). Es werden keine Namen gespeichert."
 X["  ·  %d fiable(s), %d écarté(s)"] = "  ·  %d vertrauenswürdig, %d ausgeschlossen"
 X["Données reçues : %s%d|r, dont %s%d|r retenue(s) (assez fiables)\n"] = "Empfangene Daten: %s%d|r, davon %s%d|r behalten (zuverlässig genug)\n"
+X["Joueurs vérifiés par ton jeu : %d fiable(s), %d écarté(s)"] = "Von deinem Spiel geprüfte Spieler: %d vertrauenswürdig, %d ausgeschlossen"
+X["Aucun nom n'est conservé. Survole la case pour le détail."] = "Es werden keine Namen gespeichert. Für Details über das Kästchen fahren."
+X["Zeppelin de Grom'gol vers Fossoyeuse"] = "Zeppelin von Grom'gol nach Unterstadt"

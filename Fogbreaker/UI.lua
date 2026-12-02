@@ -1168,8 +1168,15 @@ cbShare:SetSize(22, 22); cbShare:SetPoint("TOPLEFT", -2, -20)
 local shareLabel = dp:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 shareLabel:SetPoint("LEFT", cbShare, "RIGHT", 0, 1)
 cbShare:SetScript("OnClick", function(self) ns.SetShare(self:GetChecked()); ns.RefreshUI() end)
+-- l'explication détaillée est dans l'infobulle de la case : le panneau reste lisible dans toutes les langues
+cbShare:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(T("Partage automatique"))
+  GameTooltip:AddLine(T("Tes relevés circulent en arrière-plan entre les joueurs qui ont l'addon (ton royaume, ta faction). Chaque donnée reçue a une confiance : un seul joueur suffit quand on n'a rien de mieux, et ton propre jeu vérifie les autres (juste, il gagne du crédit ; faux, il est écarté). Aucun nom n'est conservé."), 1, 1, 1, true)
+  GameTooltip:Show()
+end)
+cbShare:SetScript("OnLeave", GameTooltip_Hide)
 local shareStatus = Lines(-46)
-local shareHelp = Lines(-62)
 
 -- mes relevés
 Section(L("Mes relevés"), -104)
@@ -1274,12 +1281,12 @@ local function RefreshData()
   cbShare:SetChecked(s.enabled)
   cbPaths:SetChecked(FogbreakerDB.pathLayer and true or false)
   cbArrow:SetChecked(ns.ArrowShown() or FogbreakerDB.arrow == true)
-  shareHelp:SetText(GREY .. T("Tes relevés circulent en arrière-plan entre les joueurs qui ont l'addon (ton royaume, ta faction). Chaque donnée reçue a une confiance : un seul joueur suffit quand on n'a rien de mieux, et ton propre jeu vérifie les autres (juste, il gagne du crédit ; faux, il est écarté). Aucun nom n'est conservé.") .. "|r")
   shareLabel:SetText(s.enabled and (GREEN .. T("Activé|r")) or (RED .. T("Désactivé|r")))
   if s.enabled then
     shareStatus:SetText(string.format(T("%s  ·  %d joueur(s) entendu(s)  ·  %d paquet(s) envoyé(s)"),
       s.joined and (GREEN .. T("Canal rejoint|r")) or (GREY .. T("Connexion au canal…|r")), s.heard, s.sent)
-      .. string.format(T("  ·  %d fiable(s), %d écarté(s)"), s.trusted or 0, s.banned or 0))
+      .. "\n" .. string.format(T("Joueurs vérifiés par ton jeu : %d fiable(s), %d écarté(s)"), s.trusted or 0, s.banned or 0)
+      .. "\n" .. GREY .. T("Aucun nom n'est conservé. Survole la case pour le détail.") .. "|r")
   else
     shareStatus:SetText(GREY .. T("Rien n'est envoyé ni utilisé.|r"))
   end
