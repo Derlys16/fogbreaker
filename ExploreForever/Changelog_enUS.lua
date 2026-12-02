@@ -1,6 +1,12 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.7.0"] = { title = "The real path", notes = {
+    "On the world map, the route follows paths actually walked (roads, passes, detours) instead of a straight line, as soon as a known path links two steps.",
+    "In a zone with known paths, legs that are still estimated (straight line) are thinner and paler: you can see at a glance what is certain.",
+    "The visit order uses real distances along known paths: a subzone that is close as the crow flies but behind a mountain comes later.",
+    "A known path that makes a huge detour isn't forced on you: the straight line is still suggested until someone finds better.",
+  } },
   ["2.6.1"] = { title = "Smoother", notes = {
     "No more slowdowns on the Azeroth tab: the route is computed 3 times faster, then reused as long as nothing changes (discovery, new flight path, setting, data received).",
     "The addon no longer recomputes everything on every kill or quest progress: only when your zone's exploration progresses or you change zones.",

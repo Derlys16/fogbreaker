@@ -4,6 +4,15 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.7.0", date = "2026-12-02", title = "Le vrai chemin",
+    notes = {
+      "Sur la carte du monde, le trajet suit les chemins réellement parcourus (routes, cols, contournements) au lieu de la ligne droite, dès qu'un chemin connu relie deux étapes.",
+      "Dans une zone où des chemins sont connus, les tronçons encore estimés (ligne droite) sont plus fins et plus pâles : tu vois d'un coup d'œil ce qui est sûr.",
+      "L'ordre de visite utilise les distances réelles des chemins connus : une sous-zone proche à vol d'oiseau mais derrière une montagne passe après.",
+      "Un chemin connu qui fait un énorme détour n'est pas imposé : la ligne droite reste proposée tant que personne n'a trouvé mieux.",
+    },
+  },
+  {
     v = "2.6.1", date = "2026-12-02", title = "Plus fluide",
     notes = {
       "Fini les ralentissements de l'onglet Azeroth : l'itinéraire est calculé 3 fois plus vite, puis réutilisé tant que rien ne change (découverte, vol appris, réglage, donnée reçue).",

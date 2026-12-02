@@ -671,6 +671,50 @@ do
   check(ExploreForeverDB.pos[99001] and ExploreForeverDB.pos[99001].src == "import", "import : données réseau reprises comme import")
 end
 
+-- 2.7 : vrai chemin et distances réelles
+do
+  ExploreForeverDB.paths = nil
+  playerMap = 1418; speed = 7; onTaxi = false
+  local function walk(x1, y1, x2, y2)
+    local steps = math.max(math.abs(x2 - x1), math.abs(y2 - y1)) / 0.5
+    for k = 0, steps do
+      ppx = (x1 + (x2 - x1) * k / steps) / 100; ppy = (y1 + (y2 - y1) * k / steps) / 100
+      ns.PathTick()
+    end
+  end
+  -- un mur entre le départ (50,50) et P1 (50,40) : on le contourne par x = 52
+  walk(50, 50, 52, 50); walk(52, 50, 52, 40); walk(52, 40, 50, 40)
+  walk(50, 40, 52, 40); walk(52, 40, 52, 50); walk(52, 50, 50, 50)   -- et retour
+  walk(50, 50, 50, 62); walk(50, 62, 50, 50)
+  local path = ns.PathBetween(1418, 50, 50, 50, 40)
+  check(path and math.abs(path.len - 14) < 1.2, string.format("chemin connu autour du mur : %.1f au lieu de 10 en ligne droite", path and path.len or -1))
+  local corner = false
+  for _, p in ipairs(path.pts) do if p[1] > 51.9 then corner = true end end
+  check(corner and #path.pts <= 8, "tracé simplifié qui passe bien par le contournement (" .. #path.pts .. " points)")
+  check(not ns.PathBetween(1418, 50, 50, 90, 90), "aucun chemin connu vers une zone jamais parcourue")
+  local P1 = { key = "p1", name = "P1", x = 50, y = 40, map = 1418 }
+  local P2 = { key = "p2", name = "P2", x = 50, y = 62, map = 1418 }
+  local order = ns.OrderItems({ P1, P2 }, 50, 50, nil)
+  check(order[1] == P2, "avec les chemins réels : P2 d'abord (le mur rend P1 plus loin qu'il n'y paraît)")
+  ExploreForeverDB.paths = nil
+  order = ns.OrderItems({ P1, P2 }, 50, 50, nil)
+  check(order[1] == P1, "sans chemins connus : P1 d'abord (ligne droite)")
+  -- une grande zone parcourue : calcul rapide
+  for row = 0, 40 do walk(10, 10 + row, 90, 10 + row) end
+  for col = 0, 16 do walk(10 + col * 5, 10, 10 + col * 5, 50) end
+  local nodes, n = { [0] = { x = 12, y = 12 } }, 18
+  for i = 1, n do nodes[i] = { x = 10 + (i * 37) % 80, y = 10 + (i * 13) % 40 } end
+  local t0 = os.clock()
+  local M = ns.PathMatrix(1418, nodes, n)
+  local ms = (os.clock() - t0) * 1000
+  local edges = ns.PathStats()
+  check(M and M[0][1] and ms < 400, string.format("distances réelles entre 19 points sur %d passages : %.0f ms", edges, ms))
+  t0 = os.clock(); ns.PathMatrix(1418, nodes, n)
+  check((os.clock() - t0) * 1000 < 2, "puis réutilisées depuis le cache")
+  ExploreForeverDB.paths = nil
+  speed = 0
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

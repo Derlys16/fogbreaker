@@ -184,19 +184,35 @@ function ns.DrawMapPins()
     elseif it.x then pts[#pts + 1] = { x = it.x, y = it.y, item = it } end
   end
 
+  -- tronçons : le vrai chemin quand il est connu (chemins appris), sinon la ligne droite,
+  -- plus fine et plus pâle si la zone a déjà des chemins (c'est une estimation)
+  local hasPaths = ns.PathStore and ns.PathStore(mapID) and true or false
   local nl = 0
-  for k = 2, #pts do
-    local a, b = pts[k - 1], pts[k]
+  local function Seg(ax, ay, bx, by, r, g, b, a, thick)
     nl = nl + 1
     local l = Line(nl)
-    l:SetThickness(3 * inv)
-    l:SetStartPoint("TOPLEFT", overlay, a.x / 100 * w, -a.y / 100 * h)
-    l:SetEndPoint("TOPLEFT", overlay, b.x / 100 * w, -b.y / 100 * h)
-    -- premier tronçon (depuis le joueur) en vert, le reste en or
-    if b.arrival then l:SetColorTexture(0.55, 0.83, 1, 0.9)
-    elseif a.player then l:SetColorTexture(0.4, 1, 0.4, 0.8)
-    else l:SetColorTexture(1, 0.82, 0, 0.75) end
+    l:SetThickness(thick * inv)
+    l:SetStartPoint("TOPLEFT", overlay, ax / 100 * w, -ay / 100 * h)
+    l:SetEndPoint("TOPLEFT", overlay, bx / 100 * w, -by / 100 * h)
+    l:SetColorTexture(r, g, b, a)
     l:Show()
+  end
+  for k = 2, #pts do
+    local a, b = pts[k - 1], pts[k]
+    -- premier tronçon (depuis le joueur) en vert, le reste en or, un vol en bleu
+    local r, g, bl = 1, 0.82, 0
+    if b.arrival then r, g, bl = 0.55, 0.83, 1 elseif a.player then r, g, bl = 0.4, 1, 0.4 end
+    local path = not b.arrival and hasPaths and ns.PathBetween and ns.PathBetween(mapID, a.x, a.y, b.x, b.y)
+    if path then
+      for i = 2, #path.pts do
+        local p1, p2 = path.pts[i - 1], path.pts[i]
+        Seg(p1[1], p1[2], p2[1], p2[2], r, g, bl, 0.95, 3.5)
+      end
+    elseif hasPaths and not b.arrival then
+      Seg(a.x, a.y, b.x, b.y, r, g, bl, 0.5, 2.5)
+    else
+      Seg(a.x, a.y, b.x, b.y, r, g, bl, b.arrival and 0.9 or 0.8, 3)
+    end
   end
 
   local np = 0

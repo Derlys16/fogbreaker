@@ -485,10 +485,27 @@ local function Order(items, px, py, zone)
   end
   local nodes = { [0] = start }
   for k, it in ipairs(known) do nodes[k] = it end
-  for _, k in ipairs(Solve(nodes, #known, cost)) do out[#out + 1] = known[k] end
+  -- chemins réellement parcourus (Paths.lua) : là où un chemin connu relie deux étapes, on
+  -- prend sa longueur réelle, sauf s'il fait un détour de plus de 50 % sur l'estimation
+  local mapID = known[1] and known[1].map
+  local M = ns.PathMatrix and #known > 0 and ns.PathMatrix(mapID, nodes, #known)
+  local solveCost = cost
+  if M then
+    local pos = {}
+    for k = 0, #known do pos[nodes[k]] = k end
+    solveCost = function(a, b)
+      local est = cost(a, b)
+      local g = M[pos[a]] and M[pos[a]][pos[b]]
+      if g and g <= est * 1.5 then return g end
+      return est
+    end
+  end
+  for _, k in ipairs(Solve(nodes, #known, solveCost)) do out[#out + 1] = known[k] end
   for _, it in ipairs(unknown) do out[#out + 1] = it end
   return out
 end
+
+ns.OrderItems = Order
 
 ---------------------------------------------------------------- points de vol
 -- Les trajets connus sont propres à chaque personnage : on les lit quand la carte

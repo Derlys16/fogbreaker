@@ -1,5 +1,12 @@
 # Notes de version — Explore Forever
 
+## v2.7.0 — Le vrai chemin (2026-12-02)
+
+- Sur la carte du monde, le trajet suit les chemins réellement parcourus (routes, cols, contournements) au lieu de la ligne droite, dès qu'un chemin connu relie deux étapes.
+- Dans une zone où des chemins sont connus, les tronçons encore estimés (ligne droite) sont plus fins et plus pâles : tu vois d'un coup d'œil ce qui est sûr.
+- L'ordre de visite utilise les distances réelles des chemins connus : une sous-zone proche à vol d'oiseau mais derrière une montagne passe après.
+- Un chemin connu qui fait un énorme détour n'est pas imposé : la ligne droite reste proposée tant que personne n'a trouvé mieux.
+
 ## v2.6.1 — Plus fluide (2026-12-02)
 
 - Fini les ralentissements de l'onglet Azeroth : l'itinéraire est calculé 3 fois plus vite, puis réutilisé tant que rien ne change (découverte, vol appris, réglage, donnée reçue).
