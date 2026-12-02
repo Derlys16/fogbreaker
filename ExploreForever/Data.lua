@@ -904,8 +904,8 @@ ns.FP = {
     { "Everlook", 60.5, 36.3, "H", "everlook", "Long-guet" },
   },
   ["Moonglade"] = {
-    { "Nighthaven", 44.3, 45.3, "A", "nighthaven", "Havrenuit" },
-    { "Nighthaven", 44.3, 45.7, "H", "nighthaven", "Havrenuit" },
+    { "Nighthaven", 44.3, 45.3, "A", "nighthaven|reflet de lune|moonglade", "Havrenuit" },
+    { "Nighthaven", 44.3, 45.7, "H", "nighthaven|reflet de lune|moonglade", "Havrenuit" },
   },
   ["Mount Hyjal"] = {
     { "Summit of Eternity", 68.6, 44.1, "N", "summit of eternity", "Sommet d'Éternité" },

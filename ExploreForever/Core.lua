@@ -1,6 +1,8 @@
 -- Explore Forever - moteur (données, calculs, marqueurs, événements, commandes)
 -- L'interface est dans UI.lua ; elle s'abonne aux événements internes via ns.On().
 local ADDON, ns = ...
+local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
+local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
 local CRITERIA_EXPLORE = 43
 
 local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
@@ -385,6 +387,14 @@ local function LearnName(gameName)
   end
 end
 
+-- Nœuds techniques renvoyés par le jeu, qui ne sont pas de vrais vols :
+-- « Générique, cible monde », anciens nœuds mis de côté (« zzOLD … »)
+local function IsTechnicalNode(name)
+  local n = norm(name)
+  return n:find("^zz") ~= nil or n:find("^generique") ~= nil or n:find("^generic") ~= nil
+end
+ns.IsTechnicalNode = IsTechnicalNode
+
 local function ScanTaxi()
   if not (NumTaxiNodes and TaxiNodeName) then return end
   local fp = CharFP()
@@ -392,13 +402,13 @@ local function ScanTaxi()
   if n == 0 then return end
   for i = 1, n do
     local name = TaxiNodeName(i)
-    if name and name ~= "" then
+    if name and name ~= "" and not IsTechnicalNode(name) then
       fp.known[norm(name)] = true
       fp.raw = fp.raw or {}; fp.raw[norm(name)] = name
       LearnName(name)
     end
   end
-  if not fp.synced then Print("points de vol synchronisés pour ce personnage.") end
+  if not fp.synced then Print(T("points de vol synchronisés pour ce personnage.")) end
   fp.synced = true
 end
 
@@ -510,7 +520,7 @@ function ns.UnmatchedFlights()
   local out = {}
   local fp = CharFP()
   for name in pairs(fp.known) do
-    local found = false
+    local found = IsTechnicalNode(name)
     for _, list in pairs(ns.FP or {}) do
       for _, f in ipairs(list) do if NameIsFlight(name, f) then found = true break end end
       if found then break end
@@ -602,14 +612,14 @@ local FLIGHT_DETOUR = 1.15       -- les routes aériennes ne sont pas droites
 local FLIGHT_OVERHEAD = 0.5      -- min : parler au maître de vol, décollage, atterrissage
 function ns.FlyShortcut(st, zone, px, py)
   local function no(reason) ns.hopReason = reason; return nil end
-  if not px then return no("ta position est inconnue") end
-  if not (zone and ns.FP and ns.FP[zone]) then return no("aucun point de vol connu de la base dans cette zone") end
-  if UnitOnTaxi and UnitOnTaxi("player") then return no("tu es déjà en vol") end
+  if not px then return no(T("ta position est inconnue")) end
+  if not (zone and ns.FP and ns.FP[zone]) then return no(T("aucun point de vol connu de la base dans cette zone")) end
+  if UnitOnTaxi and UnitOnTaxi("player") then return no(T("tu es déjà en vol")) end
   local target
   for _, it in ipairs(st.route) do
     if it.x and not it.flagged then target = it; break end
   end
-  if not target then return no("aucune sous-zone avec position à rejoindre") end
+  if not target then return no(T("aucune sous-zone avec position à rejoindre")) end
   local my = MyFaction()
   local known = {}
   for _, f in ipairs(ns.FP[zone]) do
@@ -618,7 +628,7 @@ function ns.FlyShortcut(st, zone, px, py)
   if #known < 2 then
     local names = {}
     for _, f in ipairs(known) do names[#names + 1] = FPName(f) end
-    return no(string.format("il faut 2 points de vol connus dans la zone, j'en connais %d%s. Ouvre la carte d'un maître de vol pour que je sache lesquels tu as.",
+    return no(string.format(T("il faut 2 points de vol connus dans la zone, j'en connais %d%s. Ouvre la carte d'un maître de vol pour que je sache lesquels tu as."),
       #known, #names > 0 and (" (" .. table.concat(names, ", ") .. ")") or ""))
   end
   local mapID = st.mapID
@@ -628,7 +638,7 @@ function ns.FlyShortcut(st, zone, px, py)
   local ratio, kind = ns.Ratio(zone, nil, target.key)
   if not kind then ratio = 1.3 end
   local walk = M(px, py, target.x, target.y)
-  if not walk then return no("distances indisponibles sur cette carte") end
+  if not walk then return no(T("distances indisponibles sur cette carte")) end
   local walkMin = walk * ratio / speed
   local best
   for _, dep in ipairs(known) do
@@ -642,15 +652,15 @@ function ns.FlyShortcut(st, zone, px, py)
       end
     end
   end
-  if not best then return no("aucun trajet en vol possible") end
+  if not best then return no(T("aucun trajet en vol possible")) end
   if walkMin - best.min < 0.5 then
-    return no(string.format("le vol (%s > %s) prendrait ~%.1f min contre ~%.1f min à pied : pas assez de gain",
+    return no(string.format(T("le vol (%s > %s) prendrait ~%.1f min contre ~%.1f min à pied : pas assez de gain"),
       FPName(best.dep), FPName(best.arr), best.min, walkMin))
   end
   ns.hopReason = nil
   return {
     hop = true, key = "hop:" .. best.dep[1] .. ">" .. best.arr[1],
-    name = "Vol vers " .. FPName(best.arr), depName = FPName(best.dep), arrName = FPName(best.arr),
+    name = T("Vol vers ") .. FPName(best.arr), depName = FPName(best.dep), arrName = FPName(best.arr),
     target = target.name, x = best.dep[2], y = best.dep[3], map = mapID,
     toX = best.arr[2], toY = best.arr[3], flyMin = best.min, walkMin = walkMin,
     dist = M(px, py, best.dep[2], best.dep[3]),
@@ -762,8 +772,8 @@ function ns.PlaceMarkers(list)
   ns.ClearMarkers()
   local count = 0
   for i, it in ipairs(list or {}) do
-    local label = it.hop and (it.name .. " (maître de vol de " .. it.depName .. ")")
-      or (i .. ". " .. (it.fp and ("Vol : " .. it.name) or it.name))
+    local label = it.hop and (it.name .. T(" (maître de vol de ") .. it.depName .. ")")
+      or (i .. ". " .. (it.fp and (T("Vol : ") .. it.name) or it.name))
     if AddOne(it, label) then count = count + 1 end
     if count > 0 and not ns.HasTomTom() then break end
   end
@@ -853,6 +863,7 @@ function ns.TrailTick()
     trail.invalid = true          -- changement de continent
   end
   lastW = { cont = cont, x = wx, y = wy }
+  ns.RecordHistory(cont, wx, wy)
 end
 
 -- À une découverte : clôt le trajet depuis la découverte précédente, s'il est propre
@@ -876,6 +887,87 @@ function ns.CloseTrail(key, zone)
     end
   end
   ResetTrail(zone, key, cont, wx, wy)
+end
+
+---------------------------------------------------------------- raccourcis appris
+-- Quand tu arrives dans une zone qui n'est pas voisine de la précédente, sans vol ni téléportation
+-- (bateau puis nage, saut, chemin secret…), on retient le point de départ (là où tu as attendu)
+-- et le temps réel, attente comprise. Ce trajet devient un chemin de l'itinéraire.
+local history = {}               -- { t, zone, m, x, y, wx, wy, taxi, dead }
+local HISTORY_MAX = 1200         -- ~20 min à un relevé par seconde
+local lastTeleport = 0
+local TELEPORT_SPELLS = { "pierre de foyer", "hearthstone", "teleport", "portail", "portal" }
+
+function ns.RecordHistory(cont, wx, wy)
+  local mapID = PlayerZone()
+  local x, y = PlayerXY(mapID)
+  history[#history + 1] = { t = NowT(), zone = ns.CurrentDataZone(), m = mapID, x = x, y = y, wx = wx, wy = wy, cont = cont,
+    taxi = (UnitOnTaxi and UnitOnTaxi("player")) or nil, dead = (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) or nil }
+  if #history > HISTORY_MAX then table.remove(history, 1) end
+end
+
+function ns.OnSpellCast(spellName)
+  local n = norm(spellName or "")
+  for _, w in ipairs(TELEPORT_SPELLS) do
+    if n:find(norm(w), 1, true) then lastTeleport = NowT(); return end
+  end
+end
+
+local function IsNeighbor(a, b)
+  for _, e in ipairs((ns.TRAVEL and ns.TRAVEL.ADJ) or {}) do
+    if (e[1] == a and e[2] == b) or (e[1] == b and e[2] == a) then return true end
+  end
+  return false
+end
+
+function ns.CheckShortcut(zone)
+  if not zone or #history < 2 then return end
+  -- dernière zone de la base visitée avant celle-ci
+  local i = #history
+  while i > 0 and (history[i].zone == zone or history[i].zone == nil) do i = i - 1 end
+  if i == 0 then return end
+  local from = history[i].zone
+  if IsNeighbor(from, zone) then return end
+  -- départ : la dernière attente (au moins 15 s immobile) dans la zone d'origine, sinon le dernier relevé
+  local depart, j = history[i], i
+  while j > 1 and history[j].zone == from and history[i].t - history[j].t < 600 do
+    local a, b = history[j - 1], history[j]
+    if a.wx and b.wx and math.abs(a.wx - b.wx) < 1 and math.abs(a.wy - b.wy) < 1 then
+      local k, still = j, 0
+      while k > 1 and history[k - 1].zone == from and history[k - 1].wx
+        and math.abs(history[k - 1].wx - b.wx) < 1 and math.abs(history[k - 1].wy - b.wy) < 1 do
+        still = still + 1; k = k - 1
+      end
+      if still >= 15 then depart = history[k]; break end
+      j = k
+    end
+    j = j - 1
+  end
+  -- pas de vol, de mort ni de téléportation sur le trajet
+  for k = #history, 1, -1 do
+    local s = history[k]
+    if s.t < depart.t then break end
+    if s.taxi or s.dead then return end
+  end
+  if lastTeleport >= depart.t then return end
+  local minutes = (NowT() - depart.t) / 60
+  if minutes < 0.5 or minutes > 30 or not depart.x then return end
+  local db = ExploreForeverDB
+  db.shortcuts = db.shortcuts or {}
+  local key = from .. ">" .. zone
+  local s = db.shortcuts[key] or { sum = 0, n = 0 }
+  s.sum, s.n = s.sum + minutes, s.n + 1
+  s.m, s.x, s.y = depart.m, math.floor(depart.x + 0.5), math.floor(depart.y + 0.5)
+  db.shortcuts[key] = s
+  history = {}
+  ns.Print(T("raccourci appris : %s > %s en ~%d min. Il sera proposé dans tes trajets.", ns.ZoneDisplayName(from), ns.ZoneDisplayName(zone), math.floor(minutes + 0.5)))
+end
+
+function ns.ZoneDisplayName(zone)
+  for _, a in ipairs(achs) do
+    if a.data and a.data.name == zone and a.mapName then return a.mapName end
+  end
+  return zone
 end
 
 ---------------------------------------------------------------- 1. relevé automatique des positions
@@ -943,15 +1035,9 @@ local function Tick()
 end
 ns.Tick = Tick
 
-local function IsNeighbor(a, b)
-  for _, e in ipairs((ns.TRAVEL and ns.TRAVEL.ADJ) or {}) do
-    if (e[1] == a and e[2] == b) or (e[1] == b and e[2] == a) then return true end
-  end
-  return false
-end
-
 function ns.OnZoneEnter()
   local zone, now = ns.CurrentDataZone(), Now()
+  ns.CheckShortcut(zone)
   if zone == visit.zone then return end
   ResetTrail(zone, nil)            -- un trajet ne compte qu'à l'intérieur d'une zone
   -- passage à pied entre deux zones voisines : on retient où il se trouve
@@ -1040,11 +1126,11 @@ end
 local function EstimatedFactor()
   local lvl = UnitLevel and UnitLevel("player") or 1
   local class = UnitClass and select(2, UnitClass("player"))
-  if lvl >= 40 then return 1.6, "monture (estimée)" end
-  if class == "DRUID" and lvl >= 30 then return 1.4, "forme de voyage (estimée)" end
-  if class == "SHAMAN" and lvl >= 20 then return 1.4, "loup fantôme (estimé)" end
-  if class == "HUNTER" and lvl >= 20 then return 1.3, "aspect du guépard (estimé)" end
-  return 1, "à pied"
+  if lvl >= 40 then return 1.6, T("monture (estimée)") end
+  if class == "DRUID" and lvl >= 30 then return 1.4, T("forme de voyage (estimée)") end
+  if class == "SHAMAN" and lvl >= 20 then return 1.4, T("loup fantôme (estimé)") end
+  if class == "HUNTER" and lvl >= 20 then return 1.3, T("aspect du guépard (estimé)") end
+  return 1, T("à pied")
 end
 
 function ns.SpeedFactor()
@@ -1056,7 +1142,7 @@ function ns.SpeedFactor()
   local est, estLabel = EstimatedFactor()
   if best >= BASE_SPEED then
     local f = best / BASE_SPEED
-    return f, string.format("%d %% (mesurée)", math.floor((f - 1) * 100 + 0.5))
+    return f, string.format(T("%d %% (mesurée)"), math.floor((f - 1) * 100 + 0.5))
   end
   return est, estLabel
 end
@@ -1142,7 +1228,7 @@ function ns.Update(autoPlace)
   -- prévenir des signalements levés par une correction
   if ns.pendingResolved and #ns.pendingResolved > 0 then
     for _, r in ipairs(ns.pendingResolved) do
-      Print(string.format("%s : position corrigée depuis ton signalement (%s > %s). Ton signalement est levé.",
+      Print(string.format(T("%s : position corrigée depuis ton signalement (%s > %s). Ton signalement est levé."),
         r.name, ns.XY(r.fromX, r.fromY), ns.XY(r.toX, r.toY)))
     end
     ns.pendingResolved = nil
@@ -1156,37 +1242,39 @@ local function ShowAll()
   local rows, ex = ns.AllProgress()
   local todo = 0
   for _, r in ipairs(rows) do if r.done < r.total then todo = todo + 1 end end
-  Print(string.format("défis d'Héritage d'exploration : %d / 3 points — Royaumes de l'Est %d/23, Kalimdor %d/20.",
+  Print(string.format(T("défis d'Héritage d'exploration : %d / 3 points — Royaumes de l'Est %d/23, Kalimdor %d/20."),
     ex.points, ex.EK, ex.K))
-  if todo == 0 then Print("toutes les explorations sont terminées !") return end
-  Print(todo .. " zone(s) à finir, les plus utiles d'abord :")
+  if todo == 0 then Print(T("toutes les explorations sont terminées !")) return end
+  Print(todo .. T(" zone(s) à finir, les plus utiles d'abord :"))
   for _, r in ipairs(rows) do
     if r.done < r.total then
       DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s : %d/%d%s", r.name, r.done, r.total,
-        r.unknown > 0 and (" |cffff7f7f(" .. r.unknown .. " sans position)|r") or ""))
+        r.unknown > 0 and (T(" |cffff7f7f(") .. r.unknown .. T(" sans position)|r")) or ""))
     end
   end
 end
 
 local function Help()
-  Print("version " .. ns.VERSION .. " — commandes :")
+  Print(T("version ") .. ns.VERSION .. T(" — commandes :"))
   local lines = {
-    "/explo — ouvrir/fermer la fenêtre",
-    "/explo go — poser les marqueurs dans l'ordre de parcours",
-    "/explo stop — effacer les marqueurs",
-    "/explo auto — marqueurs automatiques en changeant de zone (on/off)",
-    "/explo tout — résumé de toutes les zones dans le chat",
-    "/explo ici N — enregistrer ta position pour la sous-zone n° N",
-    "/explo oubli N — revenir à la position par défaut de la sous-zone n° N",
-    "/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)",
-    "/explo carte — trajet numéroté sur la carte du monde (on/off)",
-    "/explo suite — la prochaine zone la plus rentable depuis ta position",
-    "/explo pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone",
-    "/explo export / import — partager tes relevés de positions",
-    "/explo partage [on|off] — partage automatique avec les autres joueurs (état sans argument)",
-    "/explo notes — notes de version",
-    "/explo version — version installée",
-    "/explo minimap — afficher/masquer le bouton de la minicarte",
+    T("/explo — ouvrir/fermer la fenêtre"),
+    T("/explo go — poser les marqueurs dans l'ordre de parcours"),
+    T("/explo stop — effacer les marqueurs"),
+    T("/explo auto — marqueurs automatiques en changeant de zone (on/off)"),
+    T("/explo tout — résumé de toutes les zones dans le chat"),
+    T("/explo ici N — enregistrer ta position pour la sous-zone n° N"),
+    T("/explo oubli N — revenir à la position par défaut de la sous-zone n° N"),
+    T("/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)"),
+    T("/explo carte — trajet numéroté sur la carte du monde (on/off)"),
+    T("/explo suite — la prochaine zone la plus rentable depuis ta position"),
+    T("/explo pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone"),
+    T("/explo export / import — partager tes relevés de positions"),
+    T("/explo partage [on|off] — partage automatique avec les autres joueurs (état sans argument)"),
+    T("/explo lang fr|en — langue de l'interface"),
+    T("/explo diag — autodiagnostic (à copier au développeur en cas de souci)"),
+    T("/explo notes — notes de version"),
+    T("/explo version — version installée"),
+    T("/explo minimap — afficher/masquer le bouton de la minicarte"),
   }
   for _, l in ipairs(lines) do DEFAULT_CHAT_FRAME:AddMessage("  " .. l) end
 end
@@ -1199,16 +1287,16 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     if ns.ToggleUI then ns.ToggleUI() end
   elseif cmd == "go" then
     local st = ns.Update(false)
-    if not st.ach then Print("aucun haut fait d'exploration pour cette zone.") return end
+    if not st.ach then Print(T("aucun haut fait d'exploration pour cette zone.")) return end
     local n = ns.PlaceMarkers(st.route)
-    if n == 0 then Print("aucun marqueur posé (positions inconnues ?).")
-    elseif ns.HasTomTom() then Print(n .. " marqueur(s) posé(s).")
-    else Print("TomTom absent : repère natif posé sur la sous-zone la plus proche.") end
+    if n == 0 then Print(T("aucun marqueur posé (positions inconnues ?)."))
+    elseif ns.HasTomTom() then Print(n .. T(" marqueur(s) posé(s)."))
+    else Print(T("TomTom absent : repère natif posé sur la sous-zone la plus proche.")) end
   elseif cmd == "stop" or cmd == "clear" then
-    ns.ClearMarkers(); Print("marqueurs effacés.")
+    ns.ClearMarkers(); Print(T("marqueurs effacés."))
   elseif cmd == "auto" then
     ExploreForeverDB.auto = not ExploreForeverDB.auto
-    Print("marqueurs automatiques : " .. (ExploreForeverDB.auto and "|cff7fff7factivés|r" or "|cffff7f7fdésactivés|r"))
+    Print(T("marqueurs automatiques : ") .. (ExploreForeverDB.auto and T("|cff7fff7factivés|r") or T("|cffff7f7fdésactivés|r")))
     Fire("UPDATE", ns.state or ns.ZoneState())
   elseif cmd == "tout" or cmd == "all" then
     ShowAll()
@@ -1217,26 +1305,26 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     local st = ns.Update(false)
     local it
     for _, x in ipairs(st.route) do if n and x.index == n and not x.hop then it = x end end
-    if not it then Print("numéro invalide. Ouvre la fenêtre avec /explo pour voir les numéros.") return end
-    if it.fp then Print("c'est un point de vol : sa position ne se corrige pas.") return end
+    if not it then Print(T("numéro invalide. Ouvre la fenêtre avec /explo pour voir les numéros.")) return end
+    if it.fp then Print(T("c'est un point de vol : sa position ne se corrige pas.")) return end
     if cmd == "ici" then
       local ok, x, y = ns.SaveHere(it, st.mapID)
-      if not ok then Print("position du joueur indisponible ici.") return end
-      Print(it.name .. " enregistré en " .. ns.XY(x, y) .. ".")
+      if not ok then Print(T("position du joueur indisponible ici.")) return end
+      Print(it.name .. T(" enregistré en ") .. ns.XY(x, y) .. ".")
     else
       ns.Forget(it)
-      Print(it.name .. " : position par défaut rétablie.")
+      Print(it.name .. T(" : position par défaut rétablie."))
     end
     ns.Update(ns.placed)
   elseif cmd == "vols" or cmd == "fly" then
     if arg == "off" or arg == "on" then
       ExploreForeverDB.flights = (arg == "on")
-      Print("points de vol dans le trajet : " .. (ExploreForeverDB.flights and "|cff7fff7factivés|r" or "|cffff7f7fdésactivés|r"))
+      Print(T("points de vol dans le trajet : ") .. (ExploreForeverDB.flights and T("|cff7fff7factivés|r") or T("|cffff7f7fdésactivés|r")))
       ns.Update(ns.placed)
       return
     end
     local my = MyFaction()
-    if not my then Print("faction inconnue.") return end
+    if not my then Print(T("faction inconnue.")) return end
     local total = 0
     for _, a in ipairs(achs) do
       local miss = ns.MissingFlights(a.data, a.mapID, true)
@@ -1247,37 +1335,46 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
         total = total + #miss
       end
     end
-    if total == 0 then Print("tous les points de vol de ta faction sont connus !")
-    else Print(total .. " point(s) de vol " .. (my == "A" and "de l'Alliance" or "de la Horde") .. " à récupérer (liste au-dessus).") end
+    if total == 0 then Print(T("tous les points de vol de ta faction sont connus !"))
+    else Print(total .. T(" point(s) de vol ") .. (my == "A" and T("de l'Alliance") or T("de la Horde")) .. T(" à récupérer (liste au-dessus).")) end
     if not ns.FlightsSynced() then
-      Print("|cffff7f7f(?) = pas encore vérifié : ces vols ne sont pas ajoutés au trajet tant que tu n'as pas ouvert la carte d'un maître de vol.|r")
+      Print(T("|cffff7f7f(?) = pas encore vérifié : ces vols ne sont pas ajoutés au trajet tant que tu n'as pas ouvert la carte d'un maître de vol.|r"))
     end
     local unk = ns.UnmatchedFlights()
     if #unk > 0 then
-      Print("vols connus que je ne reconnais pas (envoie-les au développeur) : " .. table.concat(unk, " ; "))
+      Print(T("vols connus que je ne reconnais pas (envoie-les au développeur) : ") .. table.concat(unk, " ; "))
     end
   elseif cmd == "carte" or cmd == "map" then
     ExploreForeverDB.mapPins = (ExploreForeverDB.mapPins == false)
-    Print("trajet sur la carte du monde : " .. (ExploreForeverDB.mapPins and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r"))
+    Print(T("trajet sur la carte du monde : ") .. (ExploreForeverDB.mapPins and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r")))
     if ns.DrawMapPins then ns.DrawMapPins() end
     if ns.placed then ns.Update(true) end
+  elseif cmd == "lang" or cmd == "langue" or cmd == "language" then
+    if arg == "fr" or arg == "en" then
+      ns.SetLang(arg)
+      Print(T("langue : français."))
+    else
+      Print(T("langue actuelle : %s. /explo lang fr ou /explo lang en", ns.lang))
+    end
+  elseif cmd == "diag" then
+    ns.PrintDiagnostic(false)
   elseif cmd == "pourquoi" or cmd == "why" then
     local st = ns.Update(false)
     if st.hop then
-      Print(string.format("vol conseillé : %s > %s (~%.1f min contre ~%.1f min à pied).", st.hop.depName, st.hop.arrName, st.hop.flyMin, st.hop.walkMin))
+      Print(string.format(T("vol conseillé : %s > %s (~%.1f min contre ~%.1f min à pied)."), st.hop.depName, st.hop.arrName, st.hop.flyMin, st.hop.walkMin))
     else
-      Print("pas de vol conseillé : " .. (ns.hopReason or "rien à rejoindre ici") .. ".")
+      Print(T("pas de vol conseillé : ") .. (ns.hopReason or T("rien à rejoindre ici")) .. ".")
     end
     local f, label = ns.SpeedFactor()
-    Print(string.format("vitesse retenue : %s · points de vol synchronisés : %s", label, ns.FlightsSynced() and "oui" or "non"))
+    Print(string.format(T("vitesse retenue : %s · points de vol synchronisés : %s"), label, ns.FlightsSynced() and "oui" or "non"))
   elseif cmd == "partage" or cmd == "share" then
     if arg == "off" or arg == "on" then
       ns.SetShare(arg == "on")
-      Print("partage automatique : " .. (arg == "on" and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r"))
+      Print(T("partage automatique : ") .. (arg == "on" and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r")))
     else
       local s = ns.NetStatus()
-      Print(string.format("partage %s · canal %s · %d joueur(s) entendu(s) · %d donnée(s) reçue(s) · %d paquet(s) envoyé(s).",
-        s.enabled and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r", s.joined and "rejoint" or "en attente",
+      Print(string.format(T("partage %s · canal %s · %d joueur(s) entendu(s) · %d donnée(s) reçue(s) · %d paquet(s) envoyé(s)."),
+        s.enabled and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r"), s.joined and "rejoint" or T("en attente"),
         s.heard, s.received, s.sent))
     end
   elseif cmd == "export" then
@@ -1287,15 +1384,15 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
   elseif cmd == "suite" or cmd == "next" then
     ns.Update(false)
     local opts = ns.NextItems and ns.NextItems() or {}
-    if #opts == 0 then Print("rien à proposer depuis ici (tout est fait, ou zones trop hautes pour ton niveau).") return end
-    Print("et ensuite ? Depuis ta position :")
+    if #opts == 0 then Print(T("rien à proposer depuis ici (tout est fait, ou zones trop hautes pour ton niveau).")) return end
+    Print(T("et ensuite ? Depuis ta position :"))
     for i, it in ipairs(opts) do
-      DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s%d. %s|r (~%d min) : %s", i == 1 and "|cffffd100" or "", i, it.name, it.cost, it.step))
+      DEFAULT_CHAT_FRAME:AddMessage(string.format(T("  %s%d. %s|r (~%d min) : %s"), i == 1 and "|cffffd100" or "", i, it.name, it.cost, it.step))
     end
   elseif cmd == "notes" or cmd == "changelog" then
     if ns.ShowNotes then ns.ShowNotes() end
   elseif cmd == "version" or cmd == "v" then
-    Print("version " .. ns.VERSION .. (ns.HasTomTom() and " — TomTom détecté." or " — TomTom non détecté (repère natif)."))
+    Print(T("version ") .. ns.VERSION .. (ns.HasTomTom() and T(" — TomTom détecté.") or T(" — TomTom non détecté (repère natif).")))
   elseif cmd == "minimap" then
     ExploreForeverDB.minimap.hide = not ExploreForeverDB.minimap.hide
     if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end
@@ -1325,20 +1422,22 @@ ev:RegisterEvent("TAXIMAP_OPENED")
 ev:RegisterEvent("PLAYER_CONTROL_LOST")
 ev:RegisterEvent("PLAYER_CONTROL_GAINED")
 ev:RegisterEvent("PLAYER_LOGOUT")
-ev:SetScript("OnEvent", function(_, event, arg1)
+ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+ev:SetScript("OnEvent", function(_, event, arg1, ...)
   if event == "ADDON_LOADED" and arg1 == ADDON then
     ExploreForeverDB = ExploreForeverDB or {}
     local db = ExploreForeverDB
     db.pos = db.pos or {}
     db.minimap = db.minimap or { angle = 200, hide = false }
     if db.auto == nil then db.auto = true end
+    if ns.ApplyLang then ns.ApplyLang() end    -- langue choisie (sinon celle du jeu)
     Fire("LOADED", db)
   elseif event == "PLAYER_LOGIN" then
     BuildMapIndex()
     BuildAchievementIndex()
     local db = ExploreForeverDB
     if #achs == 0 then
-      Print("aucun haut fait d'exploration trouvé sur ce client.")
+      Print(T("aucun haut fait d'exploration trouvé sur ce client."))
     end
     -- versioning : nouvelle installation ou mise à jour ?
     local previous = db.lastVersion
@@ -1355,6 +1454,12 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     C_Timer.After(0.5, function() if UnitOnTaxi and UnitOnTaxi("player") then ns.OnTaxiStart() end end)
   elseif event == "PLAYER_CONTROL_GAINED" then
     ns.OnTaxiEnd()
+  elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+    if arg1 == "player" then
+      local _, spellID = ...                 -- unité, identifiant du lancer, sort
+      local name = spellID and ((C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)) or (GetSpellInfo and GetSpellInfo(spellID)))
+      ns.OnSpellCast(name)
+    end
   elseif event == "PLAYER_LOGOUT" then
     ns.SaveChar()
   elseif event == "TAXIMAP_OPENED" then

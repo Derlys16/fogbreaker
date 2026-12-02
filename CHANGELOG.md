@@ -1,5 +1,16 @@
 # Notes de version — Explore Forever
 
+## v2.5.0 — English, autodiagnostic et raccourcis appris (2026-12-02)
+
+- L'addon existe en anglais et en français. Par défaut : français si ton jeu est en français, anglais sinon. Ton choix (onglet Données ou /explo lang) est retenu.
+- Autodiagnostic : /explo diag (ou le bouton de l'onglet Données) vérifie ce qui fonctionne dans ton jeu. Au chargement, une ligne ne s'affiche que s'il y a un problème.
+- Raccourcis appris : quand tu passes entre deux zones non voisines sans vol (bateau puis nage, saut…), l'addon retient le point de départ et le temps réel, et propose ce trajet ensuite. Partagés automatiquement aussi.
+- Raccourci connu ajouté : bateau de Baie-du-Butin, puis saut à l'eau vers Durotar.
+- Les nœuds techniques du jeu (« Générique, cible monde », anciens nœuds « zzOLD ») ne sont plus affichés comme vols non reconnus ; Reflet-de-Lune est reconnu.
+- Les étapes « point de vol » sont numérotées comme les autres, sur la carte et dans les listes.
+- Temps de trajet arrondis (fini les ~10.94117 min).
+- 10 passages à pied relevés en Kalimdor (Durotar, Tarides, Mulgore, Orneval, Sombrivage, Serres-Rocheuses) intégrés à la base : la sortie de zone pointe le vrai passage dès la première fois.
+
 ## v2.4.1 — Conseil de vol moins frileux (2026-12-02)
 
 - Le vol dans une zone est conseillé dès qu'il fait gagner 30 secondes (la règle des 20 % le bloquait de justesse, par exemple Grom'gol > Baie-du-Butin pour l'île aux Jagueros).

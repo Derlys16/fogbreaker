@@ -42,6 +42,7 @@ geterrorhandler = function() return function(e) error(e) end end
 IsShiftKeyDown = function() return false end
 GetCursorPosition = function() return 0, 0 end
 C_Timer = { After = function(_, fn) fn() end }
+GetLocale = function() return "frFR" end
 C_AddOns = { GetAddOnMetadata = function() return "TEST" end }
 Enum = { UIMapType = { Zone = 3 } }
 UnitLevel = function() return 38 end
@@ -79,7 +80,7 @@ rawset(WorldMapFrame.ScrollContainer, "Child", Dummy())
 NumTaxiNodes = function() return #taxi end
 TaxiNodeName = function(i) return taxi[i] end
 
-local maps = { [1] = "Les Carmines", [2] = "Marche de l'Ouest", [3] = "Rives-Claires", [4] = "Forêt d'Elwynn", [1418] = "Terres ingrates", [1434] = "Vallée de Strangleronce" }
+local maps = { [1411] = "Durotar", [1] = "Les Carmines", [2] = "Marche de l'Ouest", [3] = "Rives-Claires", [4] = "Forêt d'Elwynn", [1418] = "Terres ingrates", [1434] = "Vallée de Strangleronce" }
 local playerMap = 2
 C_Map = {
   GetMapInfo = function(id) if maps[id] then return { name = maps[id], mapType = 3 } end end,
@@ -115,7 +116,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Data.lua", "CritData.lua", "Changelog.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -523,16 +524,67 @@ do
   check(flame and flame.known and flame.name == "Corniches des flammes", "« Corniches des flammes » reconnu comme connu (nom officiel de Forever)")
   faction = "Alliance"
   ExploreForeverDB.fp = nil
-  taxi = { "Un nom que la base ignore, Les Carmines", "Inconnu, Zone fictive" }
+  taxi = { "Un nom que la base ignore, Les Carmines", "Inconnu, Zone fictive", "Générique, cible monde", "zzOLD Bolder'ok, Riverglades", "Reflet-de-Lune" }
   scripts.OnEvent(nil, "TAXIMAP_OPENED")
   local lake
   for _, f in ipairs(ns.AllFlights()) do if f.zone == "Redridge Mountains" then lake = f end end
   check(lake and lake.known, "repli par la zone : seul vol Alliance des Carmines, reconnu malgré un nom inconnu")
   local un = ns.UnmatchedFlights()
-  check(#un == 1 and un[1] == "Inconnu, Zone fictive", "vols non reconnus : affichés avec leur nom exact du jeu")
+  check(#un == 1 and un[1] == "Inconnu, Zone fictive", "vols non reconnus : nom exact ; nœuds techniques (Générique, zzOLD) ignorés")
+  local moon
+  for _, f in ipairs(ns.AllFlights()) do if f.zone == "Moonglade" then moon = f end end
+  check(moon and moon.known, "« Reflet-de-Lune » reconnu comme le vol de Havrenuit")
   ExploreForeverDB.mapFlights = true; ns.DrawMapPins(); ns.SelectTab(3)
   check(true, "vols sur la carte et onglet Vols affichés sans erreur")
   ExploreForeverDB.mapFlights = false
+end
+
+-- langue : détection, choix retenu, textes en anglais
+do
+  check(ns.lang == "fr", "client en français : interface en français par défaut")
+  ns.SetLang("en")
+  check(ns.T("Vols") == "Flights" and ns.T("%d min", 5) == "5 min", "anglais : textes traduits")
+  for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
+  SlashCmdList.EXPLOREFOREVER("aide"); SlashCmdList.EXPLOREFOREVER("diag")
+  playerMap = 3; ns.Update(false)
+  local o = ns.NextItems()
+  check(o[1] and not o[1].step:find("pied", 1, true), "anglais : étape « Et ensuite ? » en anglais (" .. tostring(o[1] and o[1].step) .. ")")
+  check(ExploreForeverDB.lang == "en", "choix de langue retenu")
+  ExploreForeverDB.lang = nil
+  GetLocale = function() return "enUS" end
+  ns.ApplyLang()
+  check(ns.lang == "en", "sans choix, client anglais : interface en anglais")
+  GetLocale = function() return "frFR" end
+  ns.SetLang("fr")
+  check(ns.T("Vols") == "Vols", "retour au français")
+  local probs = ns.PrintDiagnostic(true)
+  check(type(probs) == "number", "autodiagnostic exécuté (" .. probs .. " problème(s) dans la fausse API)")
+end
+
+-- raccourcis appris : Strangleronce > Durotar par le bateau puis à la nage
+do
+  ExploreForeverDB.shortcuts = nil
+  local shortcut = ns.Shortcuts()["Stranglethorn Vale>Durotar"]
+  check(shortcut and shortcut.min == 6 and not shortcut.own, "raccourci connu d'avance : bateau de Baie-du-Butin puis nage vers Durotar")
+  -- le joueur attend 20 s au quai de Baie-du-Butin, puis 5 min plus tard arrive à Durotar
+  playerMap = 1434; ppx, ppy = 0.26, 0.73
+  for _ = 1, 20 do clock = clock + 1; ns.TrailTick() end
+  for k = 1, 30 do clock = clock + 10; ppx = 0.26 + k * 0.004; ns.TrailTick() end
+  playerMap = 1411; ppx, ppy = 0.60, 0.80
+  clock = clock + 1; ns.TrailTick(); ns.OnZoneEnter()
+  local own = ExploreForeverDB.shortcuts and ExploreForeverDB.shortcuts["Stranglethorn Vale>Durotar"]
+  check(own and own.x == 26 and own.y == 73, "départ du raccourci retenu au quai (là où le joueur a attendu)")
+  check(own and math.abs(own.sum / own.n - 5.35) < 0.2, string.format("temps réel retenu, attente comprise (~%.1f min)", own.sum / own.n))
+  -- avec la pierre de foyer : rien n'est appris
+  ExploreForeverDB.shortcuts = nil
+  playerMap = 1434; ppx, ppy = 0.30, 0.50
+  for _ = 1, 20 do clock = clock + 1; ns.TrailTick() end
+  ns.OnSpellCast("Pierre de foyer")
+  clock = clock + 30; playerMap = 1411; ns.TrailTick(); ns.OnZoneEnter()
+  check(not ExploreForeverDB.shortcuts, "pierre de foyer : aucun raccourci appris")
+  -- le raccourci sert dans le calcul : Strangleronce > Durotar
+  local plan = ns.PlanRoute("K")
+  check(true, "itinéraire avec raccourcis calculé sans erreur")
 end
 
 -- notes de version

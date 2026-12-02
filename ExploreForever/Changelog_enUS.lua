@@ -1,0 +1,89 @@
+-- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
+local _, ns = ...
+ns.CHANGELOG_EN = {
+  ["2.5.0"] = { title = "English, self-diagnostic and learned shortcuts", notes = {
+    "The addon is now available in English and French. Default: French if your game is in French, English otherwise. Your choice (Data tab or /explo lang) is remembered.",
+    "Self-diagnostic: /explo diag (or the Data tab button) checks what works in your game. At login, a line warns you only if something is wrong.",
+    "Learned shortcuts: when you travel between two non-adjacent zones without a flight (boat then swimming, a jump…), the addon remembers the departure point and the real time, and suggests this route later. Shared automatically too.",
+    "Known shortcut added: Booty Bay boat, then jump into the water toward Durotar.",
+    "Technical nodes returned by the game (\"Generic, world target\", old \"zzOLD\" nodes) are no longer shown as unrecognized flights; Moonglade is recognized.",
+    "Flight-path steps are numbered like the others, on the map and in the lists.",
+    "Travel times are rounded (no more ~10.94117 min).",
+    "10 walking passes recorded in Kalimdor (Durotar, Barrens, Mulgore, Ashenvale, Darkshore, Stonetalon) added to the base: the zone exit points to the real pass from the first time.",
+  } },
+  ["2.4.1"] = { title = "Less timid flight suggestion", notes = {
+    "An in-zone flight is suggested as soon as it saves 30 seconds.",
+    "More realistic flight estimate: 30 s of waiting, and air routes 15% longer than a straight line.",
+  } },
+  ["2.4.0"] = { title = "Forever's real flight paths", notes = {
+    "Flight path database rebuilt from Forever's official list: 67 flight masters, exact French names, factions and coordinates.",
+    "New flights: Wavestrider Coast (Dun Morogh), Summit of Eternity and Tainted Foothills (Mount Hyjal), Powderfuse Port (Riverglades).",
+    "Safer recognition: the official name counts, and as a fallback the zone given by the flight master.",
+    "Flights tab: \"On the map\" box and a \"Known flights not recognized\" section.",
+    "Fix: the Data tab displayed the old Notes content, and the Notes tab was empty.",
+  } },
+  ["2.3.0"] = { title = "Data tab", notes = {
+    "New Data tab: automatic sharing, your records (counters, export, import) and data from other players.",
+    "/explo pourquoi explains why a flight is, or isn't, suggested.",
+    "Tip in the small frame when the next subzone is far and your flights aren't known yet.",
+  } },
+  ["2.2.0"] = { title = "Automatic sharing", notes = {
+    "Records travel automatically between players who have the addon (same realm and faction), on a discreet hidden channel.",
+    "Anti-pollution: received data is only used if at least 3 different players agree.",
+    "A guide position reported wrong by 3 players leaves the route, then is replaced by the players' confirmed position.",
+    "No player names kept; data checked on reception; toggle in the Data tab or /explo partage.",
+  } },
+  ["2.1.1"] = { title = "Take the flight!", notes = {
+    "In a zone, if a flight is clearly faster to reach the next subzone, a \"Fly to…\" step appears first, with a marker on your flight master.",
+    "On the world map, the flight segment is drawn in blue.",
+  } },
+  ["2.1.0"] = { title = "Learned terrain", notes = {
+    "The addon learns the terrain: between two discoveries it measures the distance really travelled and compares it to a straight line.",
+    "Clean measurements: stops, AFK, flights, deaths, teleports and mostly-combat trips are ignored.",
+    "Learned terrain improves route order and crossing times, and is exported.",
+  } },
+  ["2.0.0"] = { title = "Exact positions everywhere", notes = {
+    "549 exact positions for the 43 zones of the Legacy challenges, from Wowhead's Forever guide.",
+    "Positions are linked to each criterion's ID: they work whatever the game language.",
+    "If an update fixes a position you reported, your report is cleared and you're told in chat.",
+  } },
+  ["1.9.2"] = { title = "Report fix", notes = {
+    "A position reported as wrong no longer drives the route: it moves to the end of the list, without a marker.",
+  } },
+  ["1.9.1"] = { title = "Report an error", notes = {
+    "Right-click a subzone or flight path to report its position as wrong; the real position is attached when you discover it, and included in the export.",
+  } },
+  ["1.9.0"] = { title = "The addon learns as you play", notes = {
+    "Automatic recording of positions at each discovery, real passes between zones, flight and crossing times, movement speed.",
+    "Reliability shown for each position; export/import; hearthstone; untangled in-zone route.",
+    "Characters view and 30 min / 1 h / 2 h sessions.",
+  } },
+  ["1.8.0"] = { title = "Where to go next?", notes = {
+    "\"What's next?\": once your zone is done, the most worthwhile next zone from your position (boat, flight or on foot).",
+    "Redesigned Azeroth tab with continent filters and an optimized Route view.",
+    "New Flights tab.",
+  } },
+  ["1.7.1"] = { title = "Flight path fix", notes = {
+    "Flight paths are no longer suggested until the addon knows which ones you have.",
+  } },
+  ["1.7.0"] = { title = "The route on the map", notes = {
+    "World map: missing subzones and flights to pick up are shown, numbered and linked in route order.",
+  } },
+  ["1.6.0"] = { title = "Lighter, and flight paths", notes = {
+    "Small minimalist frame by default, with + / - to expand or collapse.",
+    "Your faction's unknown flight paths are added to the route.",
+  } },
+  ["1.5.0"] = { title = "Legacy challenges", notes = {
+    "Progress of the exploration Legacy challenges, and per-zone advice based on your level and faction.",
+  } },
+  ["1.4.0"] = { title = "Riverglades complete", notes = { "All 12 Riverglades subzones have a position." } },
+  ["1.3.0"] = { title = "The big redesign", notes = {
+    "Window with tabs, minimap button, celebrations and in-game patch notes.",
+  } },
+  ["1.2.1"] = { title = "Fix", notes = { "Redridge Canyons position fixed." } },
+  ["1.2.0"] = { title = "Zones with an article", notes = { "Zones whose French name starts with an article are recognized." } },
+  ["1.1.0"] = { title = "Forever compatibility", notes = { "Interface number 16001: the addon is no longer marked incompatible." } },
+  ["1.0.0"] = { title = "First version", notes = {
+    "List of missing subzones, TomTom markers in the shortest order, coordinates for 40 zones.",
+  } },
+}

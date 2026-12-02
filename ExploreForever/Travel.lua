@@ -2,6 +2,8 @@
 -- Graphe des zones : voisinages à pied, transports (bateaux, zeppelins, tram), points de vol.
 -- Les coûts sont des minutes approximatives : ils servent à comparer, pas à chronométrer.
 local ADDON, ns = ...
+local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
+local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
 
 local COST = { walk = 5, fly = 7, boat = 8, zep = 8, tram = 4, hearth = 2 }
 local DANGER_PENALTY = 12   -- traverser à pied une zone trop haute pour ton niveau
@@ -40,18 +42,51 @@ local ADJ = {
 --               nom du départ A, nom du départ B }
 -- Positions des quais / tours d'après Classic (approximatives) ; Tanaris - Poudremèche d'après les guides.
 local TRANSPORTS = {
-  { "Wetlands", "Dustwallow Marsh", "boat", "A", "Bateau Menethil - Theramore", { 5, 63 }, { 71, 56 }, "au quai de Menethil", "au quai de Theramore" },
-  { "Wetlands", "Darkshore", "boat", "A", "Bateau Menethil - Auberdine", { 4, 57 }, { 32, 45 }, "au quai de Menethil", "au quai d'Auberdine" },
-  { "Darkshore", "Teldrassil", "boat", "A", "Bateau Auberdine - Rut'theran", { 33, 40 }, { 55, 94 }, "au quai d'Auberdine", "au quai de Rut'theran" },
-  { "Stranglethorn Vale", "The Barrens", "boat", "N", "Bateau Baie-du-Butin - Cabestan", { 26, 73 }, { 63, 39 }, "au quai de Baie-du-Butin", "au quai de Cabestan" },
-  { "Tanaris", "Riverglades", "boat", "N", "Bateau Tanaris - Port de Poudremèche", { 67, 24 }, { 81, 55 }, "au quai de Tanaris", "au quai de Port de Poudremèche" },
-  { "Durotar", "Tirisfal Glades", "zep", "H", "Zeppelin Orgrimmar - Fossoyeuse", { 51, 13 }, { 61, 58 }, "à la tour d'Orgrimmar", "à la tour de Fossoyeuse" },
-  { "Durotar", "Stranglethorn Vale", "zep", "H", "Zeppelin Orgrimmar - Grom'gol", { 51, 13 }, { 31, 29 }, "à la tour d'Orgrimmar", "à la tour de Grom'gol" },
-  { "Tirisfal Glades", "Stranglethorn Vale", "zep", "H", "Zeppelin Fossoyeuse - Grom'gol", { 61, 58 }, { 31, 29 }, "à la tour de Fossoyeuse", "à la tour de Grom'gol" },
-  { "Elwynn Forest", "Dun Morogh", "tram", "A", "Tram des profondeurs Hurlevent - Forgefer", { 32, 50 }, { 53, 35 }, "à Hurlevent", "à Forgefer" },
+  { "Wetlands", "Dustwallow Marsh", "boat", "A", L("Bateau Menethil - Theramore"), { 5, 63 }, { 71, 56 }, L("au quai de Menethil"), L("au quai de Theramore") },
+  { "Wetlands", "Darkshore", "boat", "A", L("Bateau Menethil - Auberdine"), { 4, 57 }, { 32, 45 }, L("au quai de Menethil"), L("au quai d'Auberdine") },
+  { "Darkshore", "Teldrassil", "boat", "A", L("Bateau Auberdine - Rut'theran"), { 33, 40 }, { 55, 94 }, L("au quai d'Auberdine"), L("au quai de Rut'theran") },
+  { "Stranglethorn Vale", "The Barrens", "boat", "N", L("Bateau Baie-du-Butin - Cabestan"), { 26, 73 }, { 63, 39 }, L("au quai de Baie-du-Butin"), L("au quai de Cabestan") },
+  { "Tanaris", "Riverglades", "boat", "N", L("Bateau Tanaris - Port de Poudremèche"), { 67, 24 }, { 81, 55 }, L("au quai de Tanaris"), L("au quai de Port de Poudremèche") },
+  { "Durotar", "Tirisfal Glades", "zep", "H", L("Zeppelin Orgrimmar - Fossoyeuse"), { 51, 13 }, { 61, 58 }, L("à la tour d'Orgrimmar"), L("à la tour de Fossoyeuse") },
+  { "Durotar", "Stranglethorn Vale", "zep", "H", L("Zeppelin Orgrimmar - Grom'gol"), { 51, 13 }, { 31, 29 }, L("à la tour d'Orgrimmar"), L("à la tour de Grom'gol") },
+  { "Tirisfal Glades", "Stranglethorn Vale", "zep", "H", L("Zeppelin Fossoyeuse - Grom'gol"), { 61, 58 }, { 31, 29 }, L("à la tour de Fossoyeuse"), L("à la tour de Grom'gol") },
+  { "Elwynn Forest", "Dun Morogh", "tram", "A", L("Tram des profondeurs Hurlevent - Forgefer"), { 32, 50 }, { 53, 35 }, L("à Hurlevent"), L("à Forgefer") },
+}
+
+-- Raccourcis connus d'avance (vérifiés par des joueurs) : à sens unique
+-- passages à pied relevés sur le terrain (premiers relevés de joueurs) : point de sortie d'une zone vers sa voisine
+local SEED_PASSES = {
+  ["Ashenvale>Darkshore"] = { m = 1440, x = 7, y = 13 },
+  ["Ashenvale>The Barrens"] = { m = 1440, x = 66, y = 87 },
+  ["Darkshore>Ashenvale"] = { m = 1439, x = 26, y = 93 },
+  ["Durotar>The Barrens"] = { m = 1411, x = 51, y = 91 },
+  ["Mulgore>The Barrens"] = { m = 1412, x = 60, y = 26 },
+  ["Stonetalon Mountains>The Barrens"] = { m = 1442, x = 83, y = 97 },
+  ["The Barrens>Ashenvale"] = { m = 1413, x = 47, y = 5 },
+  ["The Barrens>Durotar"] = { m = 1413, x = 72, y = 45 },
+  ["The Barrens>Mulgore"] = { m = 1413, x = 38, y = 35 },
+  ["The Barrens>Stonetalon Mountains"] = { m = 1413, x = 35, y = 28 },
+}
+
+local SEED_SHORTCUTS = {
+  ["Stranglethorn Vale>Durotar"] = { min = 6, m = 1434, x = 26, y = 73,
+    label = L("Bateau de Baie-du-Butin, puis saute à l'eau vers Durotar") },
 }
 
 ns.TRAVEL = { ADJ = ADJ, TRANSPORTS = TRANSPORTS }
+
+-- Raccourcis : les tiens d'abord, puis ceux confirmés par 3 joueurs, puis ceux connus d'avance
+function ns.Shortcuts()
+  local out = {}
+  for k, s in pairs(SEED_SHORTCUTS) do out[k] = s end
+  if ns.NetShortcuts then for k, s in pairs(ns.NetShortcuts()) do out[k] = s end end
+  for k, s in pairs(ExploreForeverDB.shortcuts or {}) do
+    if s.n and s.n > 0 then
+      out[k] = { min = s.sum / s.n, m = s.m, x = s.x, y = s.y, label = out[k] and out[k].label, own = true }
+    end
+  end
+  return out
+end
 
 ---------------------------------------------------------------- graphe
 local function Continent(name)
@@ -76,7 +111,7 @@ end
 function ns.FlightDepart(zone, my)
   for _, f in ipairs((ns.FP or {})[zone] or {}) do
     if (f[4] == my or f[4] == "N") and ns.FPKnown(f) then
-      return { x = f[2], y = f[3], name = "au maître de vol de " .. ns.FPName(f) }
+      return { x = f[2], y = f[3], name = T("au maître de vol de ") .. ns.FPName(f) }
     end
   end
 end
@@ -118,8 +153,18 @@ local function Edges(knownFP, my, hearth)
   for _, e in ipairs(ADJ) do add(e[1], e[2], "walk", WalkCost(e[2]), nil, WalkCost(e[1])) end
   for _, t in ipairs(TRANSPORTS) do
     local enemy = t[4] ~= "N" and my and t[4] ~= my
-    add(t[1], t[2], t[3], COST[t[3]] + (enemy and ENEMY_PENALTY or 0), t[5] .. (enemy and " (faction adverse)" or ""), nil,
-      t[6] and { x = t[6][1], y = t[6][2], name = t[8] }, t[7] and { x = t[7][1], y = t[7][2], name = t[9] })
+    add(t[1], t[2], t[3], COST[t[3]] + (enemy and ENEMY_PENALTY or 0), T(t[5]) .. (enemy and T(" (faction adverse)") or ""), nil,
+      t[6] and { x = t[6][1], y = t[6][2], name = T(t[8]) }, t[7] and { x = t[7][1], y = t[7][2], name = T(t[9]) })
+  end
+  -- raccourcis appris (à sens unique)
+  for key, s in pairs(ns.Shortcuts()) do
+    local from, to = key:match("^(.-)>(.+)$")
+    if from and to and s.min then
+      E[from] = E[from] or {}; E[to] = E[to] or {}
+      table.insert(E[from], { to = to, kind = "learned", cost = math.max(0.5, s.min),
+        label = s.label and T(s.label) or T("Raccourci appris"),
+        depart = s.x and { x = s.x, y = s.y, map = s.m, name = T("au point de départ du raccourci") } })
+    end
   end
   -- vols : entre deux zones du même continent où tu connais un point de vol
   local fz = {}
@@ -138,7 +183,7 @@ local function Edges(knownFP, my, hearth)
       if zone ~= hearth.zone then
         E[zone] = E[zone] or {}
         table.insert(E[zone], { to = hearth.zone, kind = "hearth", cost = COST.hearth,
-          label = "Pierre de foyer (" .. hearth.name .. ")" })
+          label = T("Pierre de foyer (") .. hearth.name .. ")" })
       end
     end
   end
@@ -241,19 +286,19 @@ end
 
 -- Texte d'un trajet entre deux zones : « à pied > Duskwood · vol > Comté-du-Lac »
 function ns.HopsText(hops, nameOf)
-  if #hops == 0 then return "Tu y es." end
+  if #hops == 0 then return T("Tu y es.") end
   local parts = {}
   local walk = {}
   local function flushWalk()
-    if #walk > 0 then parts[#parts + 1] = "à pied > " .. table.concat(walk, " > "); walk = {} end
+    if #walk > 0 then parts[#parts + 1] = T("à pied > ") .. table.concat(walk, " > "); walk = {} end
   end
   for _, h in ipairs(hops) do
     if h.kind == "walk" then
       walk[#walk + 1] = nameOf(h.to)
     else
       flushWalk()
-      if h.kind == "fly" then parts[#parts + 1] = "vol > " .. nameOf(h.to)
-      elseif h.kind == "hearth" then parts[#parts + 1] = "pierre de foyer > " .. nameOf(h.to)
+      if h.kind == "fly" then parts[#parts + 1] = T("vol > ") .. nameOf(h.to)
+      elseif h.kind == "hearth" then parts[#parts + 1] = T("pierre de foyer > ") .. nameOf(h.to)
       else parts[#parts + 1] = h.label end
     end
   end
@@ -306,14 +351,15 @@ end
 
 -- Phrase pour la première étape : « Prends le bateau au quai de Port de Poudremèche »
 function ns.FirstStepText(h, nameOf)
-  if not h then return "Tu y es." end
-  if h.kind == "walk" then return "À pied vers " .. nameOf(h.to) end
-  if h.kind == "hearth" then return "Pierre de foyer vers " .. nameOf(h.to) end
+  if not h then return T("Tu y es.") end
+  if h.kind == "walk" then return T("À pied vers ") .. nameOf(h.to) end
+  if h.kind == "hearth" then return T("Pierre de foyer vers ") .. nameOf(h.to) end
+  if h.kind == "learned" then return T("Raccourci : %s", h.label or "") end
   if h.kind == "fly" then
-    return "Vol" .. (h.depart and (" " .. h.depart.name) or "") .. " vers " .. nameOf(h.to)
+    return "Vol" .. (h.depart and (" " .. h.depart.name) or "") .. T(" vers ") .. nameOf(h.to)
   end
   local verb = h.kind == "boat" and "Bateau" or (h.kind == "zep" and "Zeppelin" or "Tram")
-  return verb .. (h.depart and (" " .. h.depart.name) or "") .. " vers " .. nameOf(h.to)
+  return verb .. (h.depart and (" " .. h.depart.name) or "") .. T(" vers ") .. nameOf(h.to)
 end
 
 ---------------------------------------------------------------- passage à pied vers une zone voisine
@@ -328,7 +374,8 @@ end
 function ns.WalkDepart(fromZone, toZone, fromMap)
   local learned = (ExploreForeverDB.passes and ExploreForeverDB.passes[fromZone .. ">" .. toZone])
     or (ns.NetPass and ns.NetPass(fromZone .. ">" .. toZone))
-  if learned then return { x = learned.x, y = learned.y, map = learned.m, name = "au passage", learned = true } end
+    or SEED_PASSES[fromZone .. ">" .. toZone]
+  if learned then return { x = learned.x, y = learned.y, map = learned.m, name = T("au passage"), learned = true } end
   local toMap = MapOfZone(toZone)
   if not (fromMap and toMap and C_Map.GetWorldPosFromMapPos and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return nil end
   local ok, cont, wp = pcall(C_Map.GetWorldPosFromMapPos, toMap, CreateVector2D(0.5, 0.5))
@@ -341,5 +388,5 @@ function ns.WalkDepart(fromZone, toZone, fromMap)
   -- intersection avec le bord de la carte (marge de 3 %)
   local k = math.min(dx ~= 0 and 0.47 / math.abs(dx) or math.huge, dy ~= 0 and 0.47 / math.abs(dy) or math.huge)
   return { x = math.floor((0.5 + dx * k) * 100 + 0.5), y = math.floor((0.5 + dy * k) * 100 + 0.5), map = fromMap,
-    name = "vers la sortie", learned = false }
+    name = T("vers la sortie"), learned = false }
 end

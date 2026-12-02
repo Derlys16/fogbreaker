@@ -20,7 +20,9 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 - **Onglet Azeroth** : une carte par continent (clic pour filtrer), la liste des zones, et la vue **Itinéraire** : l'ordre le plus court pour finir un continent, selon ta faction, ton niveau et tes vols.
 - **Onglet Vols** : tous les points de vol de ta faction, connus ou à récupérer.
 - **Vue Persos** (onglet Azeroth) : la progression de chacun de tes personnages ; **sessions** de 30 min, 1 h ou 2 h pour l'itinéraire.
-- **Partage automatique** : les relevés circulent entre les joueurs qui ont l'addon (même royaume et faction). Une donnée reçue ne sert que si au moins 3 joueurs la confirment. Désactivable dans l'onglet Notes ou avec `/explo partage off`.
+- **Partage automatique** : les relevés circulent entre les joueurs qui ont l'addon (même royaume et faction). Une donnée reçue ne sert que si au moins 3 joueurs la confirment. Désactivable dans l'onglet Données ou avec `/explo partage off`.
+- **Raccourcis appris** : un trajet entre zones non voisines sans vol (bateau puis nage, saut…) est retenu avec son point de départ et son temps réel, puis proposé dans les itinéraires.
+- **Langue** : français si le jeu est en français, anglais sinon ; ton choix (onglet Données ou `/explo lang`) est retenu.
 - **L'addon apprend en jouant** : positions des sous-zones à chaque découverte, passages réels entre zones, durée des vols et des traversées, ta vitesse de déplacement, et le relief (détour réel entre deux sous-zones, mesuré hors arrêts, combats, vols et téléportations). Chaque position affiche sa fiabilité (pastille verte, jaune ou grise).
 - **Onglet Données** : le partage automatique, tes relevés (export / import) et ce qui vient des autres joueurs.
 - **Onglet Notes** : notes de version. Après une mise à jour, un message dans le chat les signale.
@@ -42,6 +44,8 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 | `/explo notes` / `/explo version` | notes de version / version installée |
 | `/explo carte` | trajet numéroté sur la carte du monde (activer/désactiver) |
 | `/explo minimap` | afficher/masquer le bouton de la minicarte |
+| `/explo lang` [`fr`/`en`] | langue de l'addon |
+| `/explo diag` | autodiagnostic : ce qui marche ou non dans ton jeu |
 
 ## Données
 

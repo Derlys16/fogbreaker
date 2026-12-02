@@ -86,6 +86,10 @@ for _, e in ipairs(ns.CHANGELOG) do
   out[#out + 1] = ""
 end
 local f = assert(io.open("CHANGELOG.md", "w")); f:write(table.concat(out, "\n")); f:close()
+assert(loadfile("ExploreForever/Changelog_enUS.lua"))("ExploreForever", ns)
+for _, e in ipairs(ns.CHANGELOG) do
+  assert(ns.CHANGELOG_EN[e.v], "notes de version sans traduction anglaise : v" .. e.v)
+end
 local first = ns.CHANGELOG[1].v
 local g = assert(io.open("dist/.changelog_head", "w")); g:write(first); g:close()
 '''
@@ -126,6 +130,22 @@ def main():
                     fail(f"{f.name} : {key} en double (lignes {seen[key]} et {i})")
                 seen[key] = i
     print("Doublons : aucun")
+
+    # garde-fou : chaque texte affiché (T, L, ns.TS) doit avoir sa traduction anglaise
+    en = (ADDON / "Locale_enUS.lua").read_text(encoding="utf-8")
+    known = set(re.findall(r'^E\["((?:[^"\\]|\\.)*)"\]', en, re.M))
+    pat = re.compile(r'(?:\bT|\bL)\("((?:[^"\\]|\\.)*)"|ns\.TS\([^,]+,\s*"((?:[^"\\]|\\.)*)"')
+    missing = []
+    for f in sorted(ADDON.glob("*.lua")):
+        if f.name.startswith("Locale"):
+            continue
+        for m in pat.finditer(f.read_text(encoding="utf-8")):
+            k = m.group(1) if m.group(1) is not None else m.group(2)
+            if k not in known:
+                missing.append(f"{f.name} : {k}")
+    if missing:
+        fail("textes sans traduction anglaise :\n  " + "\n  ".join(sorted(set(missing))))
+    print(f"Traductions : ok ({len(known)} textes)")
 
     e = lua.run(CHANGELOG_TO_MD.encode())
     if e:

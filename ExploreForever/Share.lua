@@ -2,6 +2,8 @@
 -- Positions relevées (auto, corrections), passages entre zones et noms de vols appris,
 -- sous forme de texte à copier : pour les partager, ou pour enrichir la base de l'addon.
 local ADDON, ns = ...
+local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
+local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
 
 local HEADER = "EXPLOREFOREVER 1"
 local function Clean(s) return (tostring(s or ""):gsub("[;\n]", ",")) end
@@ -26,6 +28,12 @@ function ns.ExportText()
     lines[#lines + 1] = table.concat({ "W", Clean(k), Clean(w.m), w.x, w.y }, ";")
   end
   for k, v in pairs(db.fpNames or {}) do lines[#lines + 1] = table.concat({ "F", Clean(k), Clean(v) }, ";") end
+  -- raccourcis appris
+  for k, s in pairs(db.shortcuts or {}) do
+    if s.n and s.n > 0 and not s.imported then
+      lines[#lines + 1] = table.concat({ "C", Clean(k), Clean(s.m), s.x or "", s.y or "", string.format("%.2f", s.sum / s.n), s.n }, ";")
+    end
+  end
   -- relief appris : détours mesurés entre sous-zones, et moyenne par zone
   for k, s in pairs(db.legs or {}) do
     if not s.imported and s.n > 0 then lines[#lines + 1] = table.concat({ "L", Clean(k), Clean(s.zone), string.format("%.3f", s.sum / s.n), s.n }, ";") end
@@ -74,6 +82,12 @@ function ns.ImportText(text)
       if not db.flags[key] then
         db.flags[key] = { zone = f[3], x = tonumber(f[4]), y = tonumber(f[5]), src = "import", name = f[7],
           realX = tonumber(f[8]), realY = tonumber(f[9]) }
+      end
+    elseif f[1] == "C" and #f >= 7 then
+      db.shortcuts = db.shortcuts or {}
+      local mn, n = tonumber(f[6]), tonumber(f[7])
+      if mn and n and not db.shortcuts[f[2]] then
+        db.shortcuts[f[2]] = { sum = mn * n, n = n, m = tonumber(f[3]), x = tonumber(f[4]), y = tonumber(f[5]), imported = true }
       end
     elseif f[1] == "L" and #f >= 5 then
       db.legs = db.legs or {}
@@ -126,7 +140,7 @@ local function Frame()
   f.action = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   f.action:SetSize(150, 22); f.action:SetPoint("BOTTOMLEFT", 20, 18)
   local close = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-  close:SetSize(90, 22); close:SetPoint("BOTTOMRIGHT", -20, 18); close:SetText("Fermer")
+  close:SetSize(90, 22); close:SetPoint("BOTTOMRIGHT", -20, 18); close:SetText(T("Fermer"))
   close:SetScript("OnClick", function() f:Hide() end)
   frame = f
   return f
@@ -135,23 +149,23 @@ end
 function ns.ShowShare(mode)
   local f = Frame()
   if mode == "import" then
-    f.title:SetText("Importer des relevés")
-    f.help:SetText("Colle ici un texte exporté (Ctrl+V), puis clique sur Importer. Tes propres relevés ne sont jamais écrasés.")
+    f.title:SetText(T("Importer des relevés"))
+    f.help:SetText(T("Colle ici un texte exporté (Ctrl+V), puis clique sur Importer. Tes propres relevés ne sont jamais écrasés."))
     f.edit:SetText("")
-    f.action:SetText("Importer")
+    f.action:SetText(T("Importer"))
     f.action:SetScript("OnClick", function()
       local np, nw, nf = ns.ImportText(f.edit:GetText())
-      if not np then ns.Print("texte non reconnu : il doit commencer par « EXPLOREFOREVER 1 ».") return end
-      ns.Print(string.format("import : %d position(s), %d passage(s), %d nom(s) de vol ajoutés.", np, nw, nf))
+      if not np then ns.Print(T("texte non reconnu : il doit commencer par « EXPLOREFOREVER 1 ».")) return end
+      ns.Print(string.format(T("import : %d position(s), %d passage(s), %d nom(s) de vol ajoutés."), np, nw, nf))
       f:Hide()
       ns.Update(ns.placed)
     end)
   else
     local text, np, nw, nflags = ns.ExportText()
-    f.title:SetText("Exporter mes relevés")
-    f.help:SetText(string.format("%d position(s), %d passage(s), %d signalement(s). Ctrl+C pour copier, puis partage le texte ou envoie-le au développeur pour corriger la base.", np, nw, nflags))
+    f.title:SetText(T("Exporter mes relevés"))
+    f.help:SetText(string.format(T("%d position(s), %d passage(s), %d signalement(s). Ctrl+C pour copier, puis partage le texte ou envoie-le au développeur pour corriger la base."), np, nw, nflags))
     f.edit:SetText(text)
-    f.action:SetText("Tout sélectionner")
+    f.action:SetText(T("Tout sélectionner"))
     f.action:SetScript("OnClick", function() f.edit:SetFocus(); f.edit:HighlightText() end)
   end
   f:Show()

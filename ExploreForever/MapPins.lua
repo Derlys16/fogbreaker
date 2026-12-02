@@ -1,6 +1,8 @@
 -- Explore Forever - trajet sur la carte du monde
 -- Repères numérotés reliés par le trajet proposé, pour la zone affichée sur la carte.
 local ADDON, ns = ...
+local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
+local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
 
 local GOLD, BLUE = "|cffffd100", "|cff8fd3ff"
 local DOT_TEX = "Interface\\COMMON\\Indicator-Yellow"
@@ -47,20 +49,20 @@ local function Pin(i)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if it.hop then
       GameTooltip:AddLine(BLUE .. it.name .. "|r")
-      GameTooltip:AddLine("Depuis le maître de vol de " .. it.depName .. ", puis " .. it.target .. ".", 1, 1, 1, true)
+      GameTooltip:AddLine(T("Depuis le maître de vol de ") .. it.depName .. T(", puis ") .. it.target .. ".", 1, 1, 1, true)
       GameTooltip:Show()
       return
     end
-    GameTooltip:AddLine((it.fp and (BLUE .. "Vol : ") or (GOLD .. it.index .. ". ")) .. it.name .. "|r")
+    GameTooltip:AddLine((it.fp and (BLUE .. T("Vol : ")) or (GOLD .. it.index .. ". ")) .. it.name .. "|r")
     GameTooltip:AddLine(ns.XY(it.x, it.y), 1, 1, 1)
-    if not it.fp and ns.SourceLabel then GameTooltip:AddLine("Fiabilité : " .. ns.SourceLabel(it.src), 0.8, 0.8, 0.8) end
-    if it.flagged then GameTooltip:AddLine("Signalée erronée par toi.", 1, 0.3, 0.3) end
-    GameTooltip:AddLine("Clic : un seul marqueur vers ce point", 0.8, 0.8, 0.8)
+    if not it.fp and ns.SourceLabel then GameTooltip:AddLine(T("Fiabilité : ") .. ns.SourceLabel(it.src), 0.8, 0.8, 0.8) end
+    if it.flagged then GameTooltip:AddLine(T("Signalée erronée par toi."), 1, 0.3, 0.3) end
+    GameTooltip:AddLine(T("Clic : un seul marqueur vers ce point"), 0.8, 0.8, 0.8)
     GameTooltip:Show()
   end)
   p:SetScript("OnLeave", GameTooltip_Hide)
   p:SetScript("OnClick", function(self)
-    if self.item and ns.Goto(self.item) then ns.Print("cap sur " .. self.item.name .. " !") end
+    if self.item and ns.Goto(self.item) then ns.Print(T("cap sur ") .. self.item.name .. " !") end
   end)
   pins[i] = p
   return p
@@ -90,15 +92,15 @@ local function FlightPin(i)
     local it = self.item
     if not it then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine((it.known and "" or "|cffff7f7f") .. "Vol : " .. it.name .. "|r")
+    GameTooltip:AddLine((it.known and "" or "|cffff7f7f") .. T("Vol : ") .. it.name .. "|r")
     if it.known then GameTooltip:AddLine("Connu.", 0.5, 1, 0.5)
-    elseif it.unsure then GameTooltip:AddLine("Pas encore vérifié : ouvre la carte d'un maître de vol.", 1, 0.82, 0, true)
-    else GameTooltip:AddLine("Pas encore découvert. Clic : marqueur.", 1, 0.5, 0.5) end
+    elseif it.unsure then GameTooltip:AddLine(T("Pas encore vérifié : ouvre la carte d'un maître de vol."), 1, 0.82, 0, true)
+    else GameTooltip:AddLine(T("Pas encore découvert. Clic : marqueur."), 1, 0.5, 0.5) end
     GameTooltip:Show()
   end)
   p:SetScript("OnLeave", GameTooltip_Hide)
   p:SetScript("OnClick", function(self)
-    if self.item and not self.item.known and ns.Goto(self.item) then ns.Print("cap sur le point de vol " .. self.item.name .. " !") end
+    if self.item and not self.item.known and ns.Goto(self.item) then ns.Print(T("cap sur le point de vol ") .. self.item.name .. " !") end
   end)
   fpPins[i] = p
   return p
@@ -182,7 +184,7 @@ function ns.DrawMapPins()
       elseif pt.item.flagged then
         p.icon:SetTexture("Interface\\COMMON\\Indicator-Red"); p.num:SetText("")
       elseif pt.item.fp then
-        p.icon:SetTexture(FLY_TEX); p.num:SetText("")
+        p.icon:SetTexture(FLY_TEX); p.num:SetText(pt.item.index or "")   -- numéroté comme les autres étapes
       else
         p.icon:SetTexture(DOT_TEX); p.num:SetText(pt.item.index)
       end

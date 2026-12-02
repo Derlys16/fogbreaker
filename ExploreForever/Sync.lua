@@ -4,6 +4,8 @@
 -- Une donnée reçue ne sert que si au moins 3 joueurs différents la confirment (médiane).
 -- Les noms des joueurs ne sont jamais conservés : seulement une empreinte pour les compter.
 local ADDON, ns = ...
+local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
+local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
 
 local PREFIX = "ExplFvr1"
 local CHANNEL = "ExploreForeverData"
@@ -47,7 +49,7 @@ end
 local function Store()
   local db = ExploreForeverDB
   db.net = db.net or {}
-  for _, k in ipairs({ "P", "E", "L", "R", "W" }) do db.net[k] = db.net[k] or {} end
+  for _, k in ipairs({ "P", "E", "L", "R", "W", "S" }) do db.net[k] = db.net[k] or {} end
   return db.net
 end
 
@@ -67,6 +69,11 @@ local function OwnRecords()
   end
   for z, s in pairs(db.rugged or {}) do
     if not s.imported and s.n > 0 then out[#out + 1] = string.format("R,%s,%.2f", z, s.sum / s.n) end
+  end
+  for k, s in pairs(db.shortcuts or {}) do
+    if s.n and s.n > 0 and s.x then
+      out[#out + 1] = string.format("S,%s,%.1f,%s,%d,%d", k, s.sum / s.n, tostring(s.m or 0), s.x, s.y)
+    end
   end
   for k, w in pairs(db.passes or {}) do
     out[#out + 1] = string.format("W,%s,%s,%.1f,%.1f", k, tostring(w.m or 0), w.x, w.y)
@@ -141,6 +148,11 @@ function ns.Receive(text, senderName)
     elseif kind == "R" then
       local r = Num(f[3], 0.9, 4)
       if f[2] and r then Remember("R", f[2], sender, { r = r }); ns.net.received = ns.net.received + 1 end
+    elseif kind == "S" then
+      local mn, x, y = Num(f[3], 0.5, 30), Num(f[5], 0, 100), Num(f[6], 0, 100)
+      if f[2] and f[2]:find(">", 1, true) and mn and x and y then
+        Remember("S", f[2], sender, { min = mn, m = tonumber(f[4]), x = x, y = y }); ns.net.received = ns.net.received + 1
+      end
     elseif kind == "W" then
       local x, y = Num(f[4], 0, 100), Num(f[5], 0, 100)
       if f[2] and x and y then Remember("W", f[2], sender, { m = tonumber(f[3]), x = x, y = y }); ns.net.received = ns.net.received + 1 end
@@ -206,6 +218,18 @@ function ns.NetPass(key)
   for _, v in pairs(entry) do if math.abs(v.x - mx) <= 3 and math.abs(v.y - my) <= 3 then close = close + 1 end end
   if close < 2 then return nil end
   return { x = mx, y = my, m = m }
+end
+
+-- Raccourcis confirmés par au moins QUORUM joueurs : temps médian, départ médian
+function ns.NetShortcuts()
+  local out = {}
+  if not Enabled() then return out end
+  for key, entry in pairs(Store().S) do
+    local mins, xs, ys, m = {}, {}, {}, nil
+    for _, v in pairs(entry) do mins[#mins + 1] = v.min; xs[#xs + 1] = v.x; ys[#ys + 1] = v.y; m = m or v.m end
+    if #mins >= QUORUM then out[key] = { min = Median(mins), x = Median(xs), y = Median(ys), m = m } end
+  end
+  return out
 end
 
 function ns.NetStatus()
