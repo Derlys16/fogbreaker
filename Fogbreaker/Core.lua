@@ -1535,7 +1535,6 @@ end
 
 SLASH_FOGBREAKER1 = "/fog"
 SLASH_FOGBREAKER2 = "/fogbreaker"
-SLASH_FOGBREAKER3 = "/explo"
 -- Commandes en anglais ou en français : chaque alias renvoie au nom utilisé plus bas
 local ALIASES = {
   all = "tout", here = "ici", forget = "oubli", flights = "vols", fly = "vols", map = "carte",
@@ -1713,10 +1712,6 @@ ev:RegisterEvent("PLAYER_LOGOUT")
 ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 ev:SetScript("OnEvent", function(_, event, arg1, ...)
   if event == "ADDON_LOADED" and arg1 == ADDON then
-    -- ancien nom (Explore Forever) : si le fichier de sauvegarde a été renommé en Fogbreaker.lua,
-    -- ses données sont reprises telles quelles
-    if not FogbreakerDB and ExploreForeverDB then FogbreakerDB = ExploreForeverDB end
-    ExploreForeverDB = nil
     FogbreakerDB = FogbreakerDB or {}
     local db = FogbreakerDB
     db.pos = db.pos or {}

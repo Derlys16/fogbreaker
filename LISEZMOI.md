@@ -4,8 +4,6 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 
 ## Installation
 
-Tu avais la version « Explore Forever » ? Avant de lancer le jeu, renomme `WTF\Account\<TON COMPTE>\SavedVariables\ExploreForever.lua` en `Fogbreaker.lua` pour garder tes relevés, puis supprime l'ancien dossier `ExploreForever` des addons.
-
 
 1. Dézippe le dossier `Fogbreaker` dans `World of Warcraft\_forever_\Interface\AddOns\` (le dossier où se trouvent tes autres addons).
 2. Optionnel : **TomTom** pour les marqueurs multiples. Sans TomTom, l'addon affiche sa propre flèche et un repère natif.
@@ -32,7 +30,7 @@ Tu avais la version « Explore Forever » ? Avant de lancer le jeu, renomme `WTF
 
 ### Commandes
 
-`/fog` (ou `/fogbreaker`, `/explo`). Chaque commande marche en français ou en anglais.
+`/fog` (ou `/fogbreaker`). Chaque commande marche en français ou en anglais.
 
 | Français | Anglais | Effet |
 |---|---|---|

@@ -174,7 +174,7 @@ local function flights() local st = ns.ZoneState(); local o = {} for _, f in ipa
 local fl, st2 = flights()
 check(fl == "", "rien de vérifié : aucun vol proposé (on ne suppose pas qu'il manque)")
 local unsureList = ns.MissingFlights({ name = "Westfall" }, 2, true)
-check(#unsureList == 1 and unsureList[1].unsure, "/explo vols le liste quand même, marqué (?)")
+check(#unsureList == 1 and unsureList[1].unsure, "/fog vols le liste quand même, marqué (?)")
 -- la carte du monde signale le vol comme non découvert
 local mapNodes = { { name = "Colline des Sentinelles", isUndiscovered = true } }
 C_TaxiMap = { GetTaxiNodesForMap = function(m) if m == 2 then return mapNodes end return nil end }
@@ -206,7 +206,7 @@ for _, f in ipairs(ns.MissingFlights({ name = "Tanaris" }, 1)) do both[#both + 1
 check(table.concat(both, ",") == "Gadgetzan", "vol neutre (Gadgetzan) proposé aux deux factions")
 SlashCmdList.FOGBREAKER("vols")
 for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
-check(true, "commande /explo vols et onglets avec vols sans erreur")
+check(true, "commande /fog vols et onglets avec vols sans erreur")
 
 -- trajet sur la carte du monde
 local route = ns.RouteForMap(2)
@@ -218,7 +218,7 @@ for _, it in ipairs(other or {}) do if it.fp and it.name == "Comté-du-Lac" then
 check(other and #other == 3 and hasLakeshire, "Carmines : 2 sous-zones + vol de Comté-du-Lac (Alliance), depuis le centre")
 shownMap = 1; ns.DrawMapPins()
 SlashCmdList.FOGBREAKER("carte"); SlashCmdList.FOGBREAKER("carte")
-check(true, "repères dessinés sans erreur, commande /explo carte ok")
+check(true, "repères dessinés sans erreur, commande /fog carte ok")
 
 -- noms des vols : français, puis nom exact du jeu
 local sh
@@ -608,9 +608,9 @@ do
   check(placedCalls == 0, "pause : pas de marqueurs automatiques")
   ns.DrawMapPins(); ns.RefreshAll()
   SlashCmdList.FOGBREAKER("on")
-  check(not ns.IsPaused(), "/explo on : exploration réactivée")
+  check(not ns.IsPaused(), "/fog on : exploration réactivée")
   SlashCmdList.FOGBREAKER("pause")
-  check(ns.IsPaused(), "/explo pause")
+  check(ns.IsPaused(), "/fog pause")
   ns.SetPaused(false)
 end
 
@@ -639,9 +639,9 @@ do
   FogbreakerDB.pathLayer = true
   ns.DrawMapPins()
   SlashCmdList.FOGBREAKER("chemins")
-  check(not FogbreakerDB.pathLayer, "/explo chemins : couche masquée")
+  check(not FogbreakerDB.pathLayer, "/fog chemins : couche masquée")
   SlashCmdList.FOGBREAKER("chemins effacer")
-  check(ns.PathStats() == 0, "/explo chemins effacer : chemins de la zone effacés")
+  check(ns.PathStats() == 0, "/fog chemins effacer : chemins de la zone effacés")
   FogbreakerDB.pathRecord = false
   ppx = 0.50; ns.PathTick(); ppx = 0.51; ns.PathTick()
   check(ns.PathStats() == 0, "enregistrement désactivable")
@@ -850,7 +850,7 @@ do
   ns.ArrowTick()
   ns.SetPaused(true); check(not ns.ArrowShown(), "en pause : flèche masquée")
   ns.SetPaused(false)
-  SlashCmdList.FOGBREAKER("fleche"); check(not ns.ArrowShown() and FogbreakerDB.arrow == false, "/explo fleche : masquée")
+  SlashCmdList.FOGBREAKER("fleche"); check(not ns.ArrowShown() and FogbreakerDB.arrow == false, "/fog fleche : masquée")
   ns.arrowTarget = nil
 end
 
@@ -897,7 +897,7 @@ do
   ns.SetLang("de"); ns.RefreshAll(); ns.SelectTab(4); ns.SelectTab(5)
   check(ns.T("Notes") == "Notizen", "choix de l'allemand retenu, onglets affichés")
   SlashCmdList.FOGBREAKER("lang es")
-  check(ns.lang == "es", "/explo lang es")
+  check(ns.lang == "es", "/fog lang es")
   GetLocale = function() return "frFR" end
   ns.SetLang("fr")
   -- vol reconnu par sa position (client non français)
@@ -921,21 +921,14 @@ do
   check(not ns.NearTargetCheck(), "conseil donné une seule fois")
 end
 
--- renommage Fogbreaker : commandes anglaises et reprise des anciennes données
+-- commandes en anglais et en français
 do
   SlashCmdList.FOGBREAKER("arrow"); local a1 = FogbreakerDB.arrow
   SlashCmdList.FOGBREAKER("fleche"); check(FogbreakerDB.arrow ~= a1, "/fog arrow et /fog fleche : même commande")
   local before = FogbreakerDB.pathLayer
   SlashCmdList.FOGBREAKER("paths"); check(FogbreakerDB.pathLayer ~= before, "/fog paths (anglais)")
   SlashCmdList.FOGBREAKER("chemins"); check(FogbreakerDB.pathLayer == before, "/fog chemins (français)")
-  check(SLASH_FOGBREAKER1 == "/fog" and SLASH_FOGBREAKER3 == "/explo", "/fog, et /explo toujours accepté")
-  local saved = FogbreakerDB
-  FogbreakerDB = nil
-  ExploreForeverDB = { pos = { [4242] = { x = 1, y = 2, src = "auto" } }, lang = "fr" }
-  scripts.OnEvent(nil, "ADDON_LOADED", "Fogbreaker")
-  check(FogbreakerDB and FogbreakerDB.pos[4242] and FogbreakerDB.pos[4242].x == 1 and ExploreForeverDB == nil,
-    "données d'Explore Forever reprises par Fogbreaker")
-  FogbreakerDB = saved
+  check(SLASH_FOGBREAKER1 == "/fog" and SLASH_FOGBREAKER2 == "/fogbreaker", "/fog et /fogbreaker")
 end
 
 -- notes de version
