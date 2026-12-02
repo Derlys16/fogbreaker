@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.10"] = { title = "Flight diagnostic", notes = {
+    "New command /fog diag flights, to type with a flight master's map open: it lists what the game says about each flight path, to fix known-flight detection on WoW Forever.",
+  } },
   ["1.0.9"] = { title = "Reliable known flights", notes = {
     "Fix: flight paths you never took (Bloodvenom Post, Everlook…) showed as \"known\". The world map returns every flight path of the zone, and without a clear flag the addon thought they were discovered. Only flights the game explicitly marks as discovered count now.",
     "Your known flights reset once: open a flight master's map to sync them again (flights to check are marked \"?\" meanwhile).",

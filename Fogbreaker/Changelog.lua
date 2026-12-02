@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.10", date = "2026-12-02", title = "Diagnostic des vols",
+    notes = {
+      "Nouvelle commande /fog diag vols, à taper avec la carte d'un maître de vol ouverte : elle liste ce que le jeu dit de chaque point de vol, pour corriger la détection des vols connus sur WoW Forever.",
+    },
+  },
+  {
     v = "1.0.9", date = "2026-12-02", title = "Vols connus fiables",
     notes = {
       "Correctif : des points de vol jamais pris (Poste de la Vénéneuse, Long-guet…) apparaissaient « connus ». La carte du monde renvoie tous les points de vol de la zone, et sans indication claire l'addon les croyait découverts. Seuls les vols que le jeu marque explicitement comme découverts comptent maintenant.",

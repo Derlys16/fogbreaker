@@ -1027,6 +1027,9 @@ do
   C_TaxiMap = nil; faction = oldFaction
 end
 
+SlashCmdList.FOGBREAKER("diag vols")
+check(true, "/fog diag vols sans erreur")
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

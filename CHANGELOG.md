@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.10 — Diagnostic des vols (2026-12-02)
+
+- Nouvelle commande /fog diag vols, à taper avec la carte d'un maître de vol ouverte : elle liste ce que le jeu dit de chaque point de vol, pour corriger la détection des vols connus sur WoW Forever.
+
 ## v1.0.9 — Vols connus fiables (2026-12-02)
 
 - Correctif : des points de vol jamais pris (Poste de la Vénéneuse, Long-guet…) apparaissaient « connus ». La carte du monde renvoie tous les points de vol de la zone, et sans indication claire l'addon les croyait découverts. Seuls les vols que le jeu marque explicitement comme découverts comptent maintenant.

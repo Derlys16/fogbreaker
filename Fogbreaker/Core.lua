@@ -605,6 +605,35 @@ local function ScanTaxi()
   fp.synced = true
 end
 
+-- Détail brut de la carte du maître de vol (à ouvrir avant) : ce que le jeu dit de chaque
+-- point, pour comprendre comment ce client distingue les vols découverts des autres
+function ns.DumpTaxi()
+  local n = NumTaxiNodes and NumTaxiNodes() or 0
+  if n == 0 then Print(T("ouvre d'abord la carte d'un maître de vol, puis retape /fog diag vols.")) return end
+  Print(string.format(T("carte du maître de vol : %d point(s)."), n))
+  for i = 1, n do
+    local name = TaxiNodeName and TaxiNodeName(i) or "?"
+    local kind = TaxiNodeGetType and TaxiNodeGetType(i) or "?"
+    local x, y = nil, nil
+    if TaxiNodePosition then x, y = TaxiNodePosition(i) end
+    print(string.format("  %d. %s · %s%s", i, tostring(name), tostring(kind),
+      x and string.format(" · %.2f, %.2f", x, y or 0) or ""))
+  end
+  local m = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local cont = m
+  while cont and C_Map.GetMapInfo(cont) and C_Map.GetMapInfo(cont).mapType and C_Map.GetMapInfo(cont).mapType > 2 do
+    cont = C_Map.GetMapInfo(cont).parentMapID
+  end
+  if C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and cont then
+    local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, cont)
+    if ok and nodes then
+      for _, nd in ipairs(nodes) do
+        print(string.format("  · %s · state=%s · undiscovered=%s", tostring(nd.name), tostring(nd.state), tostring(nd.isUndiscovered)))
+      end
+    end
+  end
+end
+
 -- Sans passer par un maître de vol : la carte du monde connaît les points de vol de la zone.
 -- Selon la version du jeu, elle ne renvoie que les points découverts, ou tous avec un
 -- indicateur « non découvert ». Dans les deux cas, on ne retient que les découverts.
@@ -1687,6 +1716,8 @@ SlashCmdList.FOGBREAKER = function(msg)
     else
       Print(T("langue actuelle : %s. /fog lang fr, en, de ou es", ns.LANG_NAMES[ns.lang] or ns.lang))
     end
+  elseif cmd == "diag" and (arg == "vols" or arg == "flights") then
+    ns.DumpTaxi()
   elseif cmd == "diag" then
     ns.PrintDiagnostic(false)
   elseif cmd == "pourquoi" or cmd == "why" then
