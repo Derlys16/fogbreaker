@@ -1,5 +1,10 @@
 # Notes de version — Explore Forever
 
+## v2.4.1 — Conseil de vol moins frileux (2026-12-02)
+
+- Le vol dans une zone est conseillé dès qu'il fait gagner 30 secondes (la règle des 20 % le bloquait de justesse, par exemple Grom'gol > Baie-du-Butin pour l'île aux Jagueros).
+- Estimation du vol plus réaliste : 30 s d'attente au lieu d'une minute, et des routes aériennes 15 % plus longues que la ligne droite.
+
 ## v2.4.0 — Les vrais vols de Forever (2026-12-02)
 
 - Base des points de vol refaite d'après la liste officielle de Forever : 67 maîtres de vol, noms français exacts (Corniches des flammes, Darkshire, Feathermoon…), factions et coordonnées corrigées.

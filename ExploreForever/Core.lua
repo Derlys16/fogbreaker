@@ -596,9 +596,10 @@ end
 ---------------------------------------------------------------- raccourci en vol dans la zone
 -- Pour la prochaine destination : à pied (distance × relief, à ta vitesse) contre
 -- « rejoindre ton maître de vol + vol + trajet depuis l'arrivée ». On propose le vol
--- s'il fait gagner au moins 20 % et au moins 30 secondes.
+-- dès qu'il fait gagner au moins 30 secondes.
 local FLIGHT_SPEED = 29          -- m/s, vitesse d'un vol
-local FLIGHT_OVERHEAD = 1        -- min : parler au maître de vol, décollage, atterrissage
+local FLIGHT_DETOUR = 1.15       -- les routes aériennes ne sont pas droites
+local FLIGHT_OVERHEAD = 0.5      -- min : parler au maître de vol, décollage, atterrissage
 function ns.FlyShortcut(st, zone, px, py)
   local function no(reason) ns.hopReason = reason; return nil end
   if not px then return no("ta position est inconnue") end
@@ -635,14 +636,14 @@ function ns.FlyShortcut(st, zone, px, py)
       if dep ~= arr then
         local toDep, flight, fromArr = M(px, py, dep[2], dep[3]), M(dep[2], dep[3], arr[2], arr[3]), M(arr[2], arr[3], target.x, target.y)
         if toDep and flight and fromArr then
-          local flyMin = (toDep * ratio + fromArr * ratio) / speed + (flight / FLIGHT_SPEED / 60) + FLIGHT_OVERHEAD
+          local flyMin = (toDep * ratio + fromArr * ratio) / speed + (flight * FLIGHT_DETOUR / FLIGHT_SPEED / 60) + FLIGHT_OVERHEAD
           if not best or flyMin < best.min then best = { dep = dep, arr = arr, min = flyMin } end
         end
       end
     end
   end
   if not best then return no("aucun trajet en vol possible") end
-  if best.min > walkMin * 0.8 or walkMin - best.min < 0.5 then
+  if walkMin - best.min < 0.5 then
     return no(string.format("le vol (%s > %s) prendrait ~%.1f min contre ~%.1f min à pied : pas assez de gain",
       FPName(best.dep), FPName(best.arr), best.min, walkMin))
   end

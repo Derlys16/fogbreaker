@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.4.1", date = "2026-12-02", title = "Conseil de vol moins frileux",
+    notes = {
+      "Le vol dans une zone est conseillé dès qu'il fait gagner 30 secondes (la règle des 20 % le bloquait de justesse, par exemple Grom'gol > Baie-du-Butin pour l'île aux Jagueros).",
+      "Estimation du vol plus réaliste : 30 s d'attente au lieu d'une minute, et des routes aériennes 15 % plus longues que la ligne droite.",
+    },
+  },
+  {
     v = "2.4.0", date = "2026-12-02", title = "Les vrais vols de Forever",
     notes = {
       "Base des points de vol refaite d'après la liste officielle de Forever : 67 maîtres de vol, noms français exacts (Corniches des flammes, Darkshire, Feathermoon…), factions et coordonnées corrigées.",

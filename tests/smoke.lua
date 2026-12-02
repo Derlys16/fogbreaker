@@ -429,7 +429,7 @@ ns.SelectTab(1)
 -- raccourci en vol dans la zone : Grom'gol > Baie-du-Butin pour l'île aux Jagueros
 do
   local oldW = C_Map.GetWorldPosFromMapPos
-  C_Map.GetWorldPosFromMapPos = function(m, v) return 0, { GetXY = function() return v.x * 4000, v.y * 4000 end } end  -- 40 m par unité
+  C_Map.GetWorldPosFromMapPos = function(m, v) return 0, { GetXY = function() return v.x * 3900, v.y * 3900 end } end  -- 39 m par unité, comme Strangleronce
   faction = "Horde"
   ExploreForeverDB.fp = nil
   taxi = { "Camp de base de Grom'gol, Vallée de Strangleronce", "Baie-du-Butin, Vallée de Strangleronce" }
@@ -439,7 +439,7 @@ do
   local hop = ns.state.route[1]
   check(hop and hop.hop and hop.arrName == "Baie-du-Butin" and hop.depName:find("Grom'gol", 1, true), "Strangleronce : « Vol vers Baie-du-Butin » proposé en premier")
   check(ns.state.route[2].name == "Ile aux jagueros" and ns.state.route[2].index == 1, "puis l'île aux Jagueros, toujours numérotée 1")
-  check(hop.flyMin < hop.walkMin, string.format("vol ~%.1f min contre ~%.1f min à pied", hop.flyMin, hop.walkMin))
+  check(hop.walkMin - hop.flyMin > 0.8, string.format("marge nette : vol ~%.1f min contre ~%.1f min à pied", hop.flyMin, hop.walkMin))
   ns.ItemTooltip(nil, hop); ns.ItemClick(hop, "LeftButton"); ns.DrawMapPins(); ns.SelectTab(1)
   -- arrivé à Baie-du-Butin : plus de raccourci
   ppx, ppy = 0.27, 0.77
