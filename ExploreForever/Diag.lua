@@ -1,4 +1,4 @@
--- Explore Forever - autodiagnostic
+-- Fogbreaker - autodiagnostic
 -- Vérifie dans le vrai client ce qui ne peut pas être testé ailleurs.
 -- Au chargement : silencieux si tout va bien, une ligne s'il y a un problème.
 local ADDON, ns = ...

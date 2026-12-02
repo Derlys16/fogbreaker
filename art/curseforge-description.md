@@ -1,7 +1,9 @@
-# Explore Forever
+# Fogbreaker
+
+*Exploration Legacy route planner for WoW Forever.*
 
 **Finish the exploration Legacy challenges of WoW Forever as fast as possible.**
-Explore Forever tells you which subzones you're missing, in which order to visit them, and how to get there: on foot, by flight path, boat, zeppelin or tram — for your faction, at your speed.
+Fogbreaker tells you which subzones you're missing, in which order to visit them, and how to get there: on foot, by flight path, boat, zeppelin or tram — for your faction, at your speed.
 
 ## What it does
 
@@ -35,7 +37,7 @@ World of Warcraft is a trademark of Blizzard Entertainment; this addon is not af
 ## Français
 
 **Termine les défis d'Héritage d'exploration de WoW Forever au plus vite.**
-Explore Forever te dit quelles sous-zones il te manque, dans quel ordre les faire et comment t'y rendre : à pied, en vol, en bateau, en zeppelin ou en tram, selon ta faction et ta vitesse.
+Fogbreaker te dit quelles sous-zones il te manque, dans quel ordre les faire et comment t'y rendre : à pied, en vol, en bateau, en zeppelin ou en tram, selon ta faction et ta vitesse.
 
 - Trajet optimisé dans chaque zone (distances réelles, relief, dangers) et sur tout Azeroth pour les 3 points d'Héritage.
 - « Et ensuite ? » : compare la marche, le bateau et le vol pour la zone suivante.

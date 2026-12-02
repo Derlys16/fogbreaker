@@ -1,4 +1,4 @@
--- Explore Forever - carte des dangers
+-- Fogbreaker - carte des dangers
 -- Là où les joueurs meurent ou se font attaquer pendant qu'ils explorent : camps d'élites,
 -- villes de la faction adverse, gardes… La carte est découpée en cases de 2 % (50 × 50).
 -- Un danger compte s'il a touché un joueur de ton niveau ou plus (sinon il ne te concerne pas),

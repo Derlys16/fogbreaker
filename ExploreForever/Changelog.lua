@@ -1,8 +1,15 @@
--- Explore Forever - notes de version
+-- Fogbreaker - notes de version
 -- La version la plus récente en premier. Le "v" doit correspondre au "## Version" des .toc
 -- (le script de build le vérifie).
 local _, ns = ...
 ns.CHANGELOG = {
+  {
+    v = "2.14.0", date = "2026-12-02", title = "Explore Forever devient Fogbreaker",
+    notes = {
+      "Nouveau nom : Fogbreaker (le nom Explore Forever était déjà pris sur CurseForge). Rien ne change pour toi : même dossier, tes relevés, chemins et bilans sont conservés.",
+      "Description de l'addon dans la liste des addons du jeu en 4 langues.",
+    },
+  },
   {
     v = "2.13.0", date = "2026-12-02", title = "Deutsch, Español, grottes",
     notes = {

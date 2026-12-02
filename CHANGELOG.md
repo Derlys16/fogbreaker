@@ -1,4 +1,9 @@
-# Notes de version — Explore Forever
+# Notes de version — Fogbreaker
+
+## v2.14.0 — Explore Forever devient Fogbreaker (2026-12-02)
+
+- Nouveau nom : Fogbreaker (le nom Explore Forever était déjà pris sur CurseForge). Rien ne change pour toi : même dossier, tes relevés, chemins et bilans sont conservés.
+- Description de l'addon dans la liste des addons du jeu en 4 langues.
 
 ## v2.13.0 — Deutsch, Español, grottes (2026-12-02)
 

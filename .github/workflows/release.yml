@@ -39,5 +39,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/ExploreForever-*.zip \
-            --title "Explore Forever ${GITHUB_REF_NAME}" --notes-file dist/RELEASE_NOTES.md
+          gh release create "${GITHUB_REF_NAME}" dist/Fogbreaker-*.zip \
+            --title "Fogbreaker ${GITHUB_REF_NAME}" --notes-file dist/RELEASE_NOTES.md

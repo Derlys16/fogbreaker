@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build d'Explore Forever.
+"""Build de Fogbreaker (dossier de l'addon : ExploreForever).
 
-  python3 build.py            vérifie, teste et produit dist/ExploreForever-vX.Y.Z.zip
+  python3 build.py            vérifie, teste et produit dist/Fogbreaker-vX.Y.Z.zip
   python3 build.py bump 1.4.0 change la version dans les deux .toc (pense à ajouter
                               l'entrée correspondante dans Changelog.lua)
 
@@ -78,7 +78,7 @@ class Lua:
 CHANGELOG_TO_MD = r'''
 local ns = {}
 assert(loadfile("ExploreForever/Changelog.lua"))("ExploreForever", ns)
-local out = { "# Notes de version — Explore Forever", "" }
+local out = { "# Notes de version — Fogbreaker", "" }
 for _, e in ipairs(ns.CHANGELOG) do
   out[#out + 1] = string.format("## v%s — %s (%s)", e.v, e.title or "", e.date or "")
   out[#out + 1] = ""
@@ -180,7 +180,7 @@ def main():
     if e:
         fail(f"test de fumée : {e}")
 
-    out = ROOT / "dist" / f"ExploreForever-v{version}.zip"
+    out = ROOT / "dist" / f"Fogbreaker-v{version}.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(ADDON.rglob("*")):
             if f.is_file():

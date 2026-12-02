@@ -1,4 +1,4 @@
--- Explore Forever - base de coordonnées (d'après la carte Classic, approximatives)
+-- Fogbreaker - base de coordonnées (d'après la carte Classic, approximatives)
 -- Format d'un point : { "Nom anglais", x, y, "mots-clés", source }
 -- Source : "v" = vérifié en jeu, "c" = cartes communautaires, absent = estimé d'après Classic.
 -- Mots-clés : alternatives séparées par "|", "a+b" = les deux doivent être présents.

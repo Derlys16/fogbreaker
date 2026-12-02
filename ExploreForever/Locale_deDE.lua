@@ -1,4 +1,4 @@
--- Explore Forever - deutsche Übersetzung (Schlüssel = französischer Text im Code)
+-- Fogbreaker - deutsche Übersetzung (Schlüssel = französischer Text im Code)
 local _, ns = ...
 ns.DE = ns.DE or {}
 local X = ns.DE

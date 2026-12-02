@@ -1,4 +1,4 @@
--- Explore Forever - export / import des relevés
+-- Fogbreaker - export / import des relevés
 -- Positions relevées (auto, corrections), passages entre zones et noms de vols appris,
 -- sous forme de texte à copier : pour les partager, ou pour enrichir la base de l'addon.
 local ADDON, ns = ...

@@ -1,4 +1,4 @@
--- Explore Forever - trajet sur la carte du monde
+-- Fogbreaker - trajet sur la carte du monde
 -- Repères numérotés reliés par le trajet proposé, pour la zone affichée sur la carte.
 local ADDON, ns = ...
 local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)

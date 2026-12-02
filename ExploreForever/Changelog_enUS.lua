@@ -1,6 +1,10 @@
--- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
+-- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.14.0"] = { title = "Explore Forever is now Fogbreaker", notes = {
+    "New name: Fogbreaker (the name Explore Forever was already taken on CurseForge). Nothing changes for you: same folder, your records, paths and recaps are kept.",
+    "Addon description in the in-game addon list in 4 languages.",
+  } },
   ["2.13.0"] = { title = "Deutsch, Español, caves", notes = {
     "The interface is now also available in German and Spanish. Default: your game's language (French, German, Spanish, English for the others). FR / EN / DE / ES buttons in the Data tab, or /explo lang de. Patch notes stay in English in those two languages.",
     "Flight paths are also recognized by their position on the flight master's map: they are detected whatever the game's language.",

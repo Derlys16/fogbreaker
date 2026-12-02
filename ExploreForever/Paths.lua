@@ -1,4 +1,4 @@
--- Explore Forever - chemins connus
+-- Fogbreaker - chemins connus
 -- Chaque seconde, ta position est posée sur une grille de la zone (200 × 200 cases, une case
 -- = 0,5 % de la carte, quelques mètres). On retient les passages d'une case à sa voisine, dans
 -- un sens : une falaise qu'on saute n'est pas forcément une falaise qu'on remonte. Ces passages

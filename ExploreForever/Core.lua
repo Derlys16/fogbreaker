@@ -1,4 +1,4 @@
--- Explore Forever - moteur (données, calculs, marqueurs, événements, commandes)
+-- Fogbreaker - moteur (données, calculs, marqueurs, événements, commandes)
 -- L'interface est dans UI.lua ; elle s'abonne aux événements internes via ns.On().
 local ADDON, ns = ...
 local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
@@ -15,7 +15,7 @@ function ns.XY(x, y)
   return f(x) .. ", " .. f(y)
 end
 
-function ns.Print(msg) DEFAULT_CHAT_FRAME:AddMessage(ns.COLOR .. "Explore Forever|r : " .. msg) end
+function ns.Print(msg) DEFAULT_CHAT_FRAME:AddMessage(ns.COLOR .. "Fogbreaker|r : " .. msg) end
 local Print = ns.Print
 
 ---------------------------------------------------------------- bus d'événements internes

@@ -1,4 +1,4 @@
--- Explore Forever - flèche intégrée
+-- Fogbreaker - flèche intégrée
 -- Une flèche déplaçable vers la prochaine étape : direction, distance, temps restant.
 -- Elle passe toute seule à l'étape suivante à chaque découverte. Utile surtout sans TomTom.
 local ADDON, ns = ...

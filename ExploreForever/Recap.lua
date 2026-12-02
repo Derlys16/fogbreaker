@@ -1,4 +1,4 @@
--- Explore Forever - bilan de zone et estimations calibrées
+-- Fogbreaker - bilan de zone et estimations calibrées
 -- Pour chaque zone commencée : le temps passé à explorer (seulement quand tu te déplaces,
 -- hors vols ; les pauses ne comptent pas) et l'estimation de l'addon au départ. À la fin de
 -- la zone, un bilan dans le chat ; l'écart moyen corrige ensuite les estimations de temps.

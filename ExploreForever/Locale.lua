@@ -1,4 +1,4 @@
--- Explore Forever - langue de l'interface
+-- Fogbreaker - langue de l'interface
 -- Les textes sont écrits en français dans le code et passent par ns.T() ; les traductions
 -- sont dans Locale_enUS.lua, Locale_deDE.lua et Locale_esES.lua (le build refuse un texte
 -- sans traduction). Langue : celle choisie par le joueur (retenue), sinon celle du jeu

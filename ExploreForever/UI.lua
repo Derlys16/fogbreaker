@@ -1,4 +1,4 @@
--- Explore Forever - interface (fenêtre à onglets, bouton minicarte, célébrations, notes de version)
+-- Fogbreaker - interface (fenêtre à onglets, bouton minicarte, célébrations, notes de version)
 local ADDON, ns = ...
 local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
 local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
@@ -107,7 +107,7 @@ headIcon:SetTexture(MAP_ICON)
 
 local headTitle = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 headTitle:SetPoint("TOPLEFT", headIcon, "TOPRIGHT", 10, -2)
-headTitle:SetText("Explore Forever")
+headTitle:SetText("Fogbreaker")
 
 local headSub = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 headSub:SetPoint("TOPLEFT", headTitle, "BOTTOMLEFT", 0, -4)
@@ -1514,7 +1514,7 @@ end)
 mb:SetScript("OnEnter", function(self)
   local st = ns.state
   GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-  GameTooltip:AddLine("Explore Forever " .. GREY .. "v" .. ns.VERSION .. "|r")
+  GameTooltip:AddLine("Fogbreaker " .. GREY .. "v" .. ns.VERSION .. "|r")
   if st and st.ach then
     GameTooltip:AddLine(string.format("%s : %d / %d", st.ach.mapName or st.zoneName or "", #st.done, st.total), 1, 1, 1)
   else

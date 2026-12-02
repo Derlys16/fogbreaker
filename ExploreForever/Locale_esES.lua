@@ -1,4 +1,4 @@
--- Explore Forever - traducción al español (clave = texto francés del código)
+-- Fogbreaker - traducción al español (clave = texto francés del código)
 local _, ns = ...
 ns.ES = ns.ES or {}
 local X = ns.ES

@@ -1,4 +1,4 @@
--- Explore Forever - déplacements entre zones et itinéraire optimisé
+-- Fogbreaker - déplacements entre zones et itinéraire optimisé
 -- Graphe des zones : voisinages à pied, transports (bateaux, zeppelins, tram), points de vol.
 -- Les coûts sont des minutes approximatives : ils servent à comparer, pas à chronométrer.
 local ADDON, ns = ...

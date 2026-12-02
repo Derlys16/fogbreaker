@@ -1,4 +1,4 @@
-# Explore Forever
+# Fogbreaker
 
 Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te reste à découvrir pour les hauts faits d'exploration, et pose les marqueurs dans l'ordre de parcours le plus court.
 
@@ -65,5 +65,5 @@ Les points de vol, les liaisons entre zones et les transports sont dans `Data.lu
 
 - Version : `## Version` des deux `.toc`, au format X.Y.Z.
 - Notes de version : `ExploreForever/Changelog.lua` (la plus récente en tête). `CHANGELOG.md` en est généré.
-- `python3 build.py bump X.Y.Z` change la version ; `python3 build.py` vérifie tout, lance le test de fumée et produit `dist/ExploreForever-vX.Y.Z.zip`.
+- `python3 build.py bump X.Y.Z` change la version ; `python3 build.py` vérifie tout, lance le test de fumée et produit `dist/Fogbreaker-vX.Y.Z.zip`.
 - Chaque version publiée est un tag git `vX.Y.Z`.

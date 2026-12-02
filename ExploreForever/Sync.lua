@@ -1,4 +1,4 @@
--- Explore Forever - partage automatique entre joueurs
+-- Fogbreaker - partage automatique entre joueurs
 -- Un canal discret, commun à tous les utilisateurs de l'addon (même royaume, même faction).
 -- On y diffuse ses propres relevés par petits paquets ; on écoute ceux des autres.
 -- Une donnée reçue ne sert que si au moins 3 joueurs différents la confirment (médiane).

@@ -1,4 +1,4 @@
--- Explore Forever - points d'entrée des sous-zones
+-- Fogbreaker - points d'entrée des sous-zones
 -- Une découverte se déclenche dès qu'on franchit le bord de la sous-zone, souvent bien avant
 -- la position « centrale » du guide. Chaque découverte enregistre l'endroit exact du
 -- déclenchement ; avec plusieurs joueurs venus de directions différentes, une sous-zone a

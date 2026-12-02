@@ -1,4 +1,4 @@
--- Explore Forever - traduction anglaise (clé = texte français du code)
+-- Fogbreaker - traduction anglaise (clé = texte français du code)
 -- Le build vérifie que chaque texte passé à T(), L() ou ns.TS() a sa traduction ici.
 local _, ns = ...
 ns.EN = ns.EN or {}

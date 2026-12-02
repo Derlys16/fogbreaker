@@ -1,4 +1,4 @@
--- Explore Forever - positions exactes par critère de haut fait (WoW Forever)
+-- Fogbreaker - positions exactes par critère de haut fait (WoW Forever)
 -- Source : guide « Explore Azeroth Legacy Challenge » de Wowhead (coordonnées des macros TomTom),
 -- indexées par identifiant de critère : indépendantes de la langue du jeu.
 -- [critèreID] = { x, y, carte }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Envoie dist/ExploreForever-vX.Y.Z.zip sur CurseForge (API d'envoi de fichiers).
+"""Envoie dist/Fogbreaker-vX.Y.Z.zip sur CurseForge (API d'envoi de fichiers).
 
 Variables d'environnement :
   CF_API_KEY       jeton d'API CurseForge (secret du dépôt GitHub, jamais dans le code)
@@ -80,7 +80,7 @@ def main():
     if not project or project == "0":
         fail("## X-Curse-Project-ID n'est pas renseigné dans ExploreForever.toc.")
     version = toc_field("Version")
-    zip_path = ROOT / "dist" / f"ExploreForever-v{version}.zip"
+    zip_path = ROOT / "dist" / f"Fogbreaker-v{version}.zip"
     if not zip_path.exists():
         fail(f"{zip_path.name} introuvable : lance d'abord python3 build.py")
     notes_path = ROOT / "dist" / "RELEASE_NOTES.md"
@@ -93,7 +93,7 @@ def main():
     metadata = {
         "changelog": notes,
         "changelogType": "markdown",
-        "displayName": f"Explore Forever v{version}",
+        "displayName": f"Fogbreaker v{version}",
         "gameVersions": ids,
         "releaseType": os.environ.get("CF_RELEASE_TYPE", "release"),
     }
