@@ -566,19 +566,26 @@ end
 local FLIGHT_SPEED = 29          -- m/s, vitesse d'un vol
 local FLIGHT_OVERHEAD = 1        -- min : parler au maître de vol, décollage, atterrissage
 function ns.FlyShortcut(st, zone, px, py)
-  if not (px and zone and ns.FP and ns.FP[zone]) then return nil end
-  if UnitOnTaxi and UnitOnTaxi("player") then return nil end
+  local function no(reason) ns.hopReason = reason; return nil end
+  if not px then return no("ta position est inconnue") end
+  if not (zone and ns.FP and ns.FP[zone]) then return no("aucun point de vol connu de la base dans cette zone") end
+  if UnitOnTaxi and UnitOnTaxi("player") then return no("tu es déjà en vol") end
   local target
   for _, it in ipairs(st.route) do
     if it.x and not it.flagged then target = it; break end
   end
-  if not target then return nil end
+  if not target then return no("aucune sous-zone avec position à rejoindre") end
   local my = MyFaction()
   local known = {}
   for _, f in ipairs(ns.FP[zone]) do
     if (f[4] == my or f[4] == "N") and FPKnown(f) then known[#known + 1] = f end
   end
-  if #known < 2 then return nil end
+  if #known < 2 then
+    local names = {}
+    for _, f in ipairs(known) do names[#names + 1] = FPName(f) end
+    return no(string.format("il faut 2 points de vol connus dans la zone, j'en connais %d%s. Ouvre la carte d'un maître de vol pour que je sache lesquels tu as.",
+      #known, #names > 0 and (" (" .. table.concat(names, ", ") .. ")") or ""))
+  end
   local mapID = st.mapID
   local function M(x1, y1, x2, y2) return Distance(mapID, x1, y1, x2, y2) end
   local speed = BASE_SPEED_MS * (ns.SpeedFactor and ns.SpeedFactor() or 1) * 60   -- m/min
@@ -586,7 +593,7 @@ function ns.FlyShortcut(st, zone, px, py)
   local ratio, kind = ns.Ratio(zone, nil, target.key)
   if not kind then ratio = 1.3 end
   local walk = M(px, py, target.x, target.y)
-  if not walk then return nil end
+  if not walk then return no("distances indisponibles sur cette carte") end
   local walkMin = walk * ratio / speed
   local best
   for _, dep in ipairs(known) do
@@ -600,7 +607,12 @@ function ns.FlyShortcut(st, zone, px, py)
       end
     end
   end
-  if not best or best.min > walkMin * 0.8 or walkMin - best.min < 0.5 then return nil end
+  if not best then return no("aucun trajet en vol possible") end
+  if best.min > walkMin * 0.8 or walkMin - best.min < 0.5 then
+    return no(string.format("le vol (%s > %s) prendrait ~%.1f min contre ~%.1f min à pied : pas assez de gain",
+      FPName(best.dep), FPName(best.arr), best.min, walkMin))
+  end
+  ns.hopReason = nil
   return {
     hop = true, key = "hop:" .. best.dep[1] .. ">" .. best.arr[1],
     name = "Vol vers " .. FPName(best.arr), depName = FPName(best.dep), arrName = FPName(best.arr),
@@ -1134,6 +1146,7 @@ local function Help()
     "/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)",
     "/explo carte — trajet numéroté sur la carte du monde (on/off)",
     "/explo suite — la prochaine zone la plus rentable depuis ta position",
+    "/explo pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone",
     "/explo export / import — partager tes relevés de positions",
     "/explo partage [on|off] — partage automatique avec les autres joueurs (état sans argument)",
     "/explo notes — notes de version",
@@ -1213,6 +1226,15 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     Print("trajet sur la carte du monde : " .. (ExploreForeverDB.mapPins and "|cff7fff7factivé|r" or "|cffff7f7fdésactivé|r"))
     if ns.DrawMapPins then ns.DrawMapPins() end
     if ns.placed then ns.Update(true) end
+  elseif cmd == "pourquoi" or cmd == "why" then
+    local st = ns.Update(false)
+    if st.hop then
+      Print(string.format("vol conseillé : %s > %s (~%.1f min contre ~%.1f min à pied).", st.hop.depName, st.hop.arrName, st.hop.flyMin, st.hop.walkMin))
+    else
+      Print("pas de vol conseillé : " .. (ns.hopReason or "rien à rejoindre ici") .. ".")
+    end
+    local f, label = ns.SpeedFactor()
+    Print(string.format("vitesse retenue : %s · points de vol synchronisés : %s", label, ns.FlightsSynced() and "oui" or "non"))
   elseif cmd == "partage" or cmd == "share" then
     if arg == "off" or arg == "on" then
       ns.SetShare(arg == "on")

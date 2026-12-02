@@ -278,5 +278,49 @@ ns.On("DISCOVERY", function(it)
   if p and p.x then ns.ShareSoon(string.format("P,%s,%.1f,%.1f", tostring(it.key), p.x, p.y)) end
 end)
 
+---------------------------------------------------------------- statistiques (onglet Données)
+local function count(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
+
+function ns.DataStats()
+  local db = ExploreForeverDB
+  local d = { auto = 0, manual = 0 }
+  for _, p in pairs(db.pos or {}) do
+    if p.src == "auto" then d.auto = d.auto + 1 elseif p.src ~= "import" then d.manual = d.manual + 1 end
+  end
+  d.flags, d.passes = count(db.flags), count(db.passes)
+  d.legs, d.rugged = 0, 0
+  for _, s in pairs(db.legs or {}) do if not s.imported then d.legs = d.legs + 1 end end
+  for _, s in pairs(db.rugged or {}) do if not s.imported then d.rugged = d.rugged + 1 end end
+  local tm = db.times or {}
+  d.flights, d.crossings = count(tm.fly), count(tm.cross)
+
+  local store = Store()
+  local function kind(k, test)
+    local r = { total = 0, kept = 0 }
+    for key in pairs(store[k]) do
+      r.total = r.total + 1
+      if test(key) then r.kept = r.kept + 1 end
+    end
+    return r
+  end
+  local was = db.share
+  db.share = true          -- compter ce qui serait retenu, même partage coupé
+  d.netP = kind("P", function(k) return ns.NetPosition(k) ~= nil end)
+  d.netE = kind("E", function(k) return (ns.NetFlagged(k)) end)
+  d.netL = kind("L", function(k) return ns.NetLeg(k) ~= nil end)
+  d.netR = kind("R", function(k) return ns.NetRugged(k) ~= nil end)
+  d.netW = kind("W", function(k) return ns.NetPass(k) ~= nil end)
+  db.share = was
+  d.netTotal = d.netP.total + d.netE.total + d.netL.total + d.netR.total + d.netW.total
+  d.netKept = d.netP.kept + d.netE.kept + d.netL.kept + d.netR.kept + d.netW.kept
+  return d
+end
+
+function ns.ClearReceived()
+  ExploreForeverDB.net = nil
+  ns.net.heard = {}
+  ns.net.received = 0
+end
+
 ns.Hash = Hash
 ns.SyncSend = Send

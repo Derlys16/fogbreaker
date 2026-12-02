@@ -4,6 +4,15 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "2.3.0", date = "2026-12-02", title = "Onglet Données",
+    notes = {
+      "Nouvel onglet Données : le partage automatique (interrupteur et état), tes relevés (compteurs, export, import) et ce qui vient des autres joueurs (reçu et retenu), avec un bouton pour effacer les données reçues.",
+      "L'onglet Notes ne contient plus que les notes de version.",
+      "/explo pourquoi : explique pourquoi un vol est, ou n'est pas, conseillé pour la prochaine sous-zone (vols non synchronisés, gain insuffisant…).",
+      "Astuce dans le petit cadre quand la prochaine sous-zone est loin et que tes vols ne sont pas encore connus de l'addon.",
+    },
+  },
+  {
     v = "2.2.0", date = "2026-12-02", title = "Partage automatique",
     notes = {
       "Les relevés circulent tout seuls entre les joueurs qui ont l'addon (même royaume, même faction), sur un canal discret et masqué : positions relevées, signalements, relief, passages entre zones.",

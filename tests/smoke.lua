@@ -150,7 +150,7 @@ ns.Update(false)
 check(discovered == "Collines hirsutes", "découverte détectée")
 
 -- commandes
-for _, i in ipairs({ 1, 2, 3, 4 }) do ns.SelectTab(i) end
+for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
 check(true, "les quatre onglets s'affichent sans erreur")
 for _, c in ipairs({ "", "go", "stop", "auto", "tout", "notes", "version", "aide", "ici 1", "oubli 1", "minimap" }) do
   SlashCmdList.EXPLOREFOREVER(c)
@@ -204,7 +204,7 @@ local both = {}
 for _, f in ipairs(ns.MissingFlights({ name = "Tanaris" }, 1)) do both[#both + 1] = f.name end
 check(table.concat(both, ",") == "Gadgetzan", "vol neutre (Gadgetzan) proposé aux deux factions")
 SlashCmdList.EXPLOREFOREVER("vols")
-for _, i in ipairs({ 1, 2, 3, 4 }) do ns.SelectTab(i) end
+for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
 check(true, "commande /explo vols et onglets avec vols sans erreur")
 
 -- trajet sur la carte du monde
@@ -449,6 +449,10 @@ do
   ppx, ppy = 0.38, 0.75
   ns.Update(false)
   check(not ns.state.route[1].hop, "destination proche : pas de vol proposé")
+  check(ns.hopReason and ns.hopReason:find("pas assez de gain", 1, true), "diagnostic : raison expliquée (" .. tostring(ns.hopReason) .. ")")
+  SlashCmdList.EXPLOREFOREVER("pourquoi")
+  ExploreForeverDB.fp = nil; ns.Update(false)
+  check(ns.hopReason and ns.hopReason:find("Ouvre la carte d'un maître de vol", 1, true), "diagnostic : vols non synchronisés détectés")
   C_Map.GetWorldPosFromMapPos = oldW
   faction = "Alliance"
 end

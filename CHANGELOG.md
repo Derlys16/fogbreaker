@@ -1,5 +1,12 @@
 # Notes de version — Explore Forever
 
+## v2.3.0 — Onglet Données (2026-12-02)
+
+- Nouvel onglet Données : le partage automatique (interrupteur et état), tes relevés (compteurs, export, import) et ce qui vient des autres joueurs (reçu et retenu), avec un bouton pour effacer les données reçues.
+- L'onglet Notes ne contient plus que les notes de version.
+- /explo pourquoi : explique pourquoi un vol est, ou n'est pas, conseillé pour la prochaine sous-zone (vols non synchronisés, gain insuffisant…).
+- Astuce dans le petit cadre quand la prochaine sous-zone est loin et que tes vols ne sont pas encore connus de l'addon.
+
 ## v2.2.0 — Partage automatique (2026-12-02)
 
 - Les relevés circulent tout seuls entre les joueurs qui ont l'addon (même royaume, même faction), sur un canal discret et masqué : positions relevées, signalements, relief, passages entre zones.
