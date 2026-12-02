@@ -90,7 +90,7 @@ local SEED_SHORTCUTS = {
 
 ns.TRAVEL = { ADJ = ADJ, TRANSPORTS = TRANSPORTS }
 
--- Raccourcis : les tiens d'abord, puis ceux confirmés par 3 joueurs, puis ceux connus d'avance
+-- Raccourcis : les tiens d'abord, puis ceux reçus assez crédibles, puis ceux connus d'avance
 function ns.Shortcuts()
   local out = {}
   for k, s in pairs(SEED_SHORTCUTS) do out[k] = s end

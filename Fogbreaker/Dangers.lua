@@ -62,7 +62,7 @@ function ns.DangerReceive(sender, mapID, id, d, c, lv)
   return true
 end
 
--- Score d'une case pour toi : le tien, plus celui des autres si 2 joueurs l'ont signalée
+-- Score d'une case pour toi : le tien, plus celui des autres s'ils sont assez crédibles
 local function Score(mapID, id, lvl)
   local s = 0
   local o = Own(mapID)
@@ -71,11 +71,12 @@ local function Score(mapID, id, lvl)
   local N = Net()
   local e = N and N[mapID] and N[mapID][id]
   if e and FogbreakerDB.share ~= false then
-    local n, ns_ = 0, 0
-    for _, v in pairs(e) do
-      if v.lv + LEVEL_MARGIN >= lvl then n = n + 1; ns_ = ns_ + v.d * DEATH + v.c * COMBAT end
+    local who, ns_ = {}, 0
+    for sender, v in pairs(e) do
+      if v.lv + LEVEL_MARGIN >= lvl then who[#who + 1] = sender; ns_ = ns_ + v.d * DEATH + v.c * COMBAT end
     end
-    if n >= 2 then s = s + ns_ end
+    -- un danger demande plus de certitude qu'une position : deux joueurs, ou un joueur déjà vérifié
+    if #who > 0 and ns.Confidence and ns.Confidence(who) >= (ns.TRUST_RELAY or 0.75) then s = s + ns_ end
   end
   return s
 end
@@ -137,9 +138,9 @@ function ns.DangerRelayRecords()
   local N = Net()
   for m, t in pairs(N or {}) do
     for id, e in pairs(t) do
-      local n, d, c, lv = 0, 0, 0, 0
-      for _, v in pairs(e) do n = n + 1; d = d + v.d; c = c + v.c; lv = math.max(lv, v.lv) end
-      if n >= 2 then out[#out + 1] = string.format("D,%s,%d,%d,%d,%d", m, id, d, c, lv) end
+      local who, d, c, lv = {}, 0, 0, 0
+      for sender, v in pairs(e) do who[#who + 1] = sender; d = d + v.d; c = c + v.c; lv = math.max(lv, v.lv) end
+      if #who > 0 and ns.Confidence and ns.Confidence(who) >= (ns.TRUST_RELAY or 0.75) then out[#out + 1] = string.format("D,%s,%d,%d,%d,%d", m, id, d, c, lv) end
     end
   end
   return out

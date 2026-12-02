@@ -359,7 +359,12 @@ function ns.ItemTooltip(owner, it)
       GameTooltip:AddLine(T("Fiabilité : ") .. label, c[1], c[2], c[3])
       if it.entry then GameTooltip:AddLine(T("Vise le bord de la sous-zone le plus proche (point d'entrée appris), pas son centre."), 0.55, 0.83, 1, true) end
       if ns.IsNext(it) then GameTooltip:AddLine(T("Choisie comme prochain point."), 1, 0.82, 0) end
-      if it.netCount then GameTooltip:AddLine(T("Confirmée par ") .. it.netCount .. T(" joueurs."), 0.5, 1, 0.5) end
+      if it.netCount then
+        local pct = math.floor((it.netConf or 0) * 100 + 0.5)
+        local line = it.netCount == 1 and string.format(T("Relevée par un joueur (confiance %d %%)."), pct)
+          or string.format(T("Confirmée par %d joueurs (confiance %d %%)."), it.netCount, pct)
+        GameTooltip:AddLine(line, 0.5, 1, 0.5)
+      end
     else
       GameTooltip:AddLine(T("Position inconnue."), 1, 0.5, 0.5)
     end
@@ -1269,11 +1274,12 @@ local function RefreshData()
   cbShare:SetChecked(s.enabled)
   cbPaths:SetChecked(FogbreakerDB.pathLayer and true or false)
   cbArrow:SetChecked(ns.ArrowShown() or FogbreakerDB.arrow == true)
-  shareHelp:SetText(GREY .. T("Tes relevés circulent en arrière-plan entre les joueurs qui ont l'addon (ton royaume, ta faction). Une donnée reçue ne sert que si au moins 3 joueurs la confirment. Aucun nom n'est conservé.") .. "|r")
+  shareHelp:SetText(GREY .. T("Tes relevés circulent en arrière-plan entre les joueurs qui ont l'addon (ton royaume, ta faction). Chaque donnée reçue a une confiance : un seul joueur suffit quand on n'a rien de mieux, et ton propre jeu vérifie les autres (juste, il gagne du crédit ; faux, il est écarté). Aucun nom n'est conservé.") .. "|r")
   shareLabel:SetText(s.enabled and (GREEN .. T("Activé|r")) or (RED .. T("Désactivé|r")))
   if s.enabled then
     shareStatus:SetText(string.format(T("%s  ·  %d joueur(s) entendu(s)  ·  %d paquet(s) envoyé(s)"),
-      s.joined and (GREEN .. T("Canal rejoint|r")) or (GREY .. T("Connexion au canal…|r")), s.heard, s.sent))
+      s.joined and (GREEN .. T("Canal rejoint|r")) or (GREY .. T("Connexion au canal…|r")), s.heard, s.sent)
+      .. string.format(T("  ·  %d fiable(s), %d écarté(s)"), s.trusted or 0, s.banned or 0))
   else
     shareStatus:SetText(GREY .. T("Rien n'est envoyé ni utilisé.|r"))
   end
@@ -1283,7 +1289,7 @@ local function RefreshData()
     T("Vols chronométrés : %s%d|r   ·   traversées mesurées : %s%d|r"),
     GOLD, d.auto, GOLD, d.manual, GOLD, d.passes, GOLD, d.legs, GOLD, d.rugged, GOLD, d.flights, GOLD, d.crossings))
   netText:SetText(string.format(
-    T("Données reçues : %s%d|r, dont %s%d|r retenue(s) (confirmées par 3 joueurs ou plus)\n") ..
+    T("Données reçues : %s%d|r, dont %s%d|r retenue(s) (assez fiables)\n") ..
     T("Positions : %s%d|r / %d\n") ..
     T("Relief : %s%d|r / %d   ·   passages : %s%d|r / %d"),
     GOLD, d.netTotal, GREEN, d.netKept,

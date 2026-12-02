@@ -4,6 +4,15 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.22", date = "2026-12-02", title = "Confiance pondérée entre joueurs",
+    notes = {
+      "Fini le seuil fixe de 3 joueurs : chaque donnée reçue a une confiance. Un seul joueur suffit quand on n'a rien de mieux (ton relevé et le guide passent toujours avant), deux joueurs d'accord la confirment.",
+      "Ton jeu vérifie les autres : quand tu découvres une sous-zone ou franchis un passage, les joueurs qui l'avaient bien placé gagnent du crédit, ceux qui s'étaient trompés en perdent. Trois erreurs sans rien de juste : le joueur est écarté.",
+      "L'infobulle indique la confiance (« Relevée par un joueur (confiance 50 %) », « Confirmée par 4 joueurs (confiance 94 %) »). L'onglet Données compte les joueurs fiables et écartés.",
+      "Les dangers restent plus exigeants (deux joueurs, ou un joueur déjà vérifié), et seul ce qui est assez sûr est relayé.",
+    },
+  },
+  {
     v = "1.0.21", date = "2026-12-02", title = "Export complet des données reçues",
     notes = {
       "L'export contient maintenant aussi tout ce que les autres joueurs t'ont envoyé, même ce qui n'est pas encore confirmé (avec un seul ami, rien ne l'est jamais : il faut 2 ou 3 joueurs). Le développeur fait le tri avant de l'ajouter à la base. Aucun nom, seulement une empreinte par joueur.",

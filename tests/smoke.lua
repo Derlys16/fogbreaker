@@ -449,10 +449,12 @@ do
   end
   check(not zoneInconnue().x, "sans partage : position inconnue")
   ns.Receive("P,10302,50.0,40.0", "Aria-Royaume")
+  local z1 = zoneInconnue()
+  check(z1.x == 50 and z1.netCount == 1 and math.abs(z1.netConf - 0.5) < 1e-9, "un seul joueur, rien de mieux : position utilisée (confiance 50 %)")
   ns.Receive("P,10302,51.0,41.0", "Bram-Royaume")
-  check(not zoneInconnue().x, "2 joueurs seulement : pas encore retenu")
+  check(math.abs(zoneInconnue().netConf - 0.75) < 1e-9, "deux joueurs d'accord : confiance 75 %")
   ns.Receive("P,10302,10.0,90.0", "Troll-Royaume")   -- donnée fantaisiste
-  check(not zoneInconnue().x, "2 joueurs d'accord + 1 fantaisiste : toujours pas retenu")
+  check(zoneInconnue().x == 50.5 and zoneInconnue().netCount == 2, "le fantaisiste, seul de son côté, ne l'emporte pas")
   ns.Receive("P,10302,50.5,40.5", "Cyra-Royaume")
   local z = zoneInconnue()
   check(z.x == 50.5 and z.y == 40.5 and z.src == "network" and z.netCount == 3, "3 joueurs d'accord : position retenue (médiane 50.5, 40.5), le fantaisiste est ignoré")
@@ -468,6 +470,26 @@ do
   playerMap = 1418
   for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("E,1015,61.8,70.0", who) end
   check(not FogbreakerDB.net.E, "anciens signalements reçus ignorés")
+  -- crédit des joueurs : ton jeu vérifie leurs données
+  FogbreakerDB.rep = nil
+  ns.Receive("P,10399,20.0,20.0", "Bon-R"); ns.Receive("P,10399,80.0,80.0", "Faux-R")
+  local who = {}
+  for h, v in pairs(FogbreakerDB.net.P[10399]) do who[v.x] = h end
+  ns.VerifyPosition(10399, 20.4, 19.6, 1418)
+  check(ns.SenderWeight(who[20]) > 0.5 and ns.SenderWeight(who[80]) < 0.5, "découverte vérifiée : le bon joueur gagne du crédit, le mauvais en perd")
+  ns.VerifyPosition(10399, 20, 20, 1418)
+  check(math.abs(ns.SenderWeight(who[20]) - 0.75) < 1e-9, "deux vérifications justes : crédit 75 %, ses données seules suffisent au relais")
+  ns.VerifyPosition(10399, 20, 20, 1418)
+  check(ns.SenderWeight(who[80]) == 0, "trois erreurs sans rien de juste : joueur écarté")
+  ns.Receive("P,10398,70.0,70.0", "Faux-R")
+  check(ns.NetPosition(10398) == nil, "un joueur écarté n'est plus écouté")
+  ns.Receive("W,Elwynn>Westfall,1429,31.0,80.0", "P1-R"); ns.Receive("W,Elwynn>Westfall,1429,60.0,20.0", "P2-R")
+  local pw = {}
+  for h, v in pairs(FogbreakerDB.net.W["Elwynn>Westfall"]) do pw[v.x] = h end
+  ns.VerifyPass("Elwynn>Westfall", 31.2, 80.4, 1429)
+  check(ns.SenderWeight(pw[31]) > 0.5 and ns.SenderWeight(pw[60]) < 0.5, "passage franchi : le bon relevé est crédité, le faux pénalisé")
+  check(ns.NetStatus().trusted == 1 and ns.NetStatus().banned == 2, "statut : 1 joueur fiable, 2 écartés")
+  FogbreakerDB.rep = nil
   ACH[5].crit[1][2] = false
   FogbreakerDB.pos[1015] = nil              -- joueur qui n'y est jamais allé
   for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("P,1015,63.0,68.0", who) end
@@ -731,7 +753,11 @@ do
   -- un seul joueur : pas encore retenu ; deux joueurs : confirmé
   FogbreakerDB.paths = nil
   ns.Receive("G,1418," .. chain, "Una-R")
-  check(select(1, ns.PathNetStats()) == 0, "chemin reçu d'un seul joueur : en attente")
+  check(select(1, ns.PathNetStats()) == 0 and #ns.PathSegments(1418) == 21, "chemin reçu d'un seul joueur : utilisable, pas encore confirmé")
+  local solo = false
+  clock = clock + 61
+  for i = 1, 6 do local m = ns.PackForTest(); if m and m:find("G,1418,", 1, true) then solo = true end end
+  check(not solo, "chemin d'un seul joueur : pas relayé")
   ns.Receive("G,1418," .. chain, "Dos-R")
   check(select(1, ns.PathNetStats()) == 21, "confirmé par 2 joueurs : 21 passages retenus")
   local path = ns.PathBetween(1418, 30, 30, 40, 30.5)
@@ -742,6 +768,7 @@ do
   -- relais : ce qui est confirmé repart dans tes paquets
   FogbreakerDB.pos = {}; FogbreakerDB.passes = {}; FogbreakerDB.legs = {}; FogbreakerDB.rugged = {}; FogbreakerDB.shortcuts = {}
   local relayed = false
+  clock = clock + 61
   for i = 1, 6 do local m = ns.PackForTest(); if m and m:find("G,1418,", 1, true) then relayed = true end end
   check(relayed, "relais : les chemins confirmés repartent sur le canal")
   for _, who in ipairs({ "A1-R", "A2-R", "A3-R" }) do ns.Receive("P,77001,22.0,33.0", who) end
@@ -773,10 +800,11 @@ do
   ns.AddEntry("eb", 1418, 64, 50)
   r = ns.OrderItems({ { key = "ea", name = "A", x = 50, y = 50, map = 1418 }, B, C }, 75, 50, nil)
   check(r[1].key == "eb" and r[1].x == 64, "étape suivante visée au bord appris, ordre recalculé avec")
-  -- réseau : 2 joueurs pour qu'un point d'entrée compte
+  -- réseau : un joueur suffit faute de mieux, deux confirment
   FogbreakerDB.entries = nil
   ns.Receive("T,ed,1418,33.0,70.0", "Ent1-R")
-  check(#ns.EntryPoints("ed", 1418, 40, 70) == 0, "point d'entrée d'un seul joueur : en attente")
+  local e1 = ns.EntryPoints("ed", 1418, 40, 70)
+  check(#e1 == 1 and e1[1].x == 33, "point d'entrée d'un seul joueur : utilisé faute de mieux")
   ns.Receive("T,ed,1418,33.4,70.2", "Ent2-R")
   local e = ns.EntryPoints("ed", 1418, 40, 70)
   check(#e == 1 and math.abs(e[1].x - 33.2) < 0.01, "confirmé par 2 joueurs : point médian retenu")
@@ -822,6 +850,8 @@ do
   check(not ns.DangerCells(1418)[600], "danger signalé par un seul joueur : en attente")
   ns.Receive("D,1418,600,1,0,45", "Dg2-R")
   check(ns.DangerCells(1418)[600], "signalé par 2 joueurs : retenu")
+  ns.Receive("D,1418,700,1,0,40", "Dg1-R")
+  check(not ns.DangerCells(1418)[700], "un joueur inconnu seul ne suffit pas pour un danger")
   check(ns.ExportText():find("\nD;1418;", 1, true) ~= nil, "export : dangers inclus")
   FogbreakerDB.pathLayer = true; ns.DrawMapPins(); FogbreakerDB.pathLayer = nil
   FogbreakerDB.danger = nil; FogbreakerDB.net = nil

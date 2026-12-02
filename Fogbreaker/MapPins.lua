@@ -110,7 +110,7 @@ local PATH_LIMIT = 4000
 local function DrawPaths(mapID, w, h, inv)
   if not (FogbreakerDB.pathLayer and ns.PathSegments and mapID) then HidePaths(); return end
   local store, net = ns.PathStore(mapID), ns.PathNetStore and ns.PathNetStore(mapID)
-  local sig = table.concat({ mapID, store and store.n or 0, net and net.ok or 0, math.floor(w), math.floor(h), math.floor(inv * 1000),
+  local sig = table.concat({ mapID, store and store.n or 0, net and ((net.ok or 0) + (net.n or 0)) or 0, ns.repVersion or 0, math.floor(w), math.floor(h), math.floor(inv * 1000),
     ns.cacheVersion or 0, ns.netVersion or 0 }, ":")
   if sig == pathSig then return end
   HidePaths()

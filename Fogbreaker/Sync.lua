@@ -1,7 +1,7 @@
 -- Fogbreaker - partage automatique entre joueurs
 -- Un canal discret, commun à tous les utilisateurs de l'addon (même royaume, même faction).
 -- On y diffuse ses propres relevés par petits paquets ; on écoute ceux des autres.
--- Une donnée reçue ne sert que si au moins 3 joueurs différents la confirment (médiane).
+-- Chaque donnée reçue a une confiance pondérée par le crédit de ceux qui l'envoient (voir plus bas).
 -- Les noms des joueurs ne sont jamais conservés : seulement une empreinte pour les compter.
 local ADDON, ns = ...
 local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
@@ -11,7 +11,7 @@ local PREFIX = "Fogbrk1"
 local CHANNEL = "FogbreakerData"
 local SEND_EVERY = 20           -- s entre deux paquets
 local MAX_LEN = 240             -- octets par message (limite du jeu : 255)
-local QUORUM = 3                -- joueurs différents pour qu'une donnée soit retenue
+local USE, RELAY = 0.5, 0.75  -- confiance pour utiliser / relayer une donnée reçue
 local MAX_SENDERS = 12          -- empreintes gardées par donnée
 
 local channelId, queue, cursor = nil, {}, 1
@@ -83,8 +83,7 @@ local function OwnRecords()
   return out
 end
 
--- Relais : on renvoie aussi ce que le réseau a confirmé (3 joueurs, 2 pour les passages et
--- chemins). Les données circulent ainsi de proche en proche, même entre joueurs jamais
+-- Relais : on renvoie aussi ce que le réseau a confirmé (confiance de relais, voir plus bas). Les données circulent ainsi de proche en proche, même entre joueurs jamais
 -- connectés en même temps. Liste reconstruite au plus une fois par minute.
 local relay = { t = nil, list = {} }
 local function RelayRecords()
@@ -93,14 +92,16 @@ local function RelayRecords()
   local out = {}
   if ns.NetConsensus then
     local net = ns.NetConsensus()
-    for k, v in pairs(net.P) do out[#out + 1] = string.format("P,%s,%.1f,%.1f", tostring(k), v.x, v.y) end
-    for k, v in pairs(net.W) do out[#out + 1] = string.format("W,%s,%s,%.1f,%.1f", k, tostring(v.m or 0), v.x, v.y) end
-    for k, v in pairs(net.L) do out[#out + 1] = string.format("L,%s,%.2f", (tostring(k):gsub("|", "~")), v.r) end
-    for k, v in pairs(net.R) do out[#out + 1] = string.format("R,%s,%.2f", k, v.r) end
+    -- on ne relaie que ce qui est assez sûr (deux joueurs, ou un joueur déjà vérifié)
+    local function sure(v) return (v.conf or 0) >= RELAY end
+    for k, v in pairs(net.P) do if sure(v) then out[#out + 1] = string.format("P,%s,%.1f,%.1f", tostring(k), v.x, v.y) end end
+    for k, v in pairs(net.W) do if sure(v) then out[#out + 1] = string.format("W,%s,%s,%.1f,%.1f", k, tostring(v.m or 0), v.x, v.y) end end
+    for k, v in pairs(net.L) do if sure(v) then out[#out + 1] = string.format("L,%s,%.2f", (tostring(k):gsub("|", "~")), v.r) end end
+    for k, v in pairs(net.R) do if sure(v) then out[#out + 1] = string.format("R,%s,%.2f", k, v.r) end end
   end
   if ns.NetShortcuts then
     for k, v in pairs(ns.NetShortcuts()) do
-      if v.x then out[#out + 1] = string.format("S,%s,%.1f,%s,%d,%d", k, v.min, tostring(v.m or 0), v.x, v.y) end
+      if v.x and (v.conf or 0) >= RELAY then out[#out + 1] = string.format("S,%s,%.1f,%s,%d,%d", k, v.min, tostring(v.m or 0), v.x, v.y) end
     end
   end
   if ns.EntryRelayRecords then for _, r in ipairs(ns.EntryRelayRecords()) do out[#out + 1] = r end end
@@ -223,20 +224,92 @@ function ns.Receive(text, senderName)
 end
 
 ---------------------------------------------------------------- consensus
--- Position : au moins QUORUM joueurs, dont QUORUM à moins de `tol` unités de la médiane.
-local function PointConsensus(entry, tol)
-  if not entry then return nil end
-  local xs, ys, pts = {}, {}, {}
-  for _, v in pairs(entry) do xs[#xs + 1] = v.x; ys[#ys + 1] = v.y; pts[#pts + 1] = v end
-  if #pts < QUORUM then return nil end
-  local mx, my = Median(xs), Median(ys)
-  -- le groupe d'accord : les points proches de la médiane ; la valeur finale ne vient que de lui
-  local cx, cy = {}, {}
-  for _, v in ipairs(pts) do
-    if math.abs(v.x - mx) <= tol and math.abs(v.y - my) <= tol then cx[#cx + 1] = v.x; cy[#cy + 1] = v.y end
+---------------------------------------------------------------- confiance pondérée
+-- Plus de seuil fixe de joueurs : chaque donnée reçue a une confiance, qui combine le crédit de
+-- ceux qui l'ont envoyée (1 - produit des « chances d'erreur »). Le crédit d'un joueur part de
+-- 0,5 et évolue quand ton propre jeu vérifie ses données (découverte, passage franchi) : juste,
+-- il monte ; faux, il baisse, et un tricheur finit à zéro. Les joueurs restent des empreintes.
+--   confiance >= 0,5 (un joueur inconnu suffit) : la donnée sert, là où on n'a rien de mieux ;
+--   confiance >= 0,75 (deux joueurs, ou un joueur déjà vérifié) : elle est aussi relayée.
+ns.TRUST_USE, ns.TRUST_RELAY = USE, RELAY
+ns.repVersion = 0
+
+function ns.SenderWeight(sender)
+  local r = FogbreakerDB and FogbreakerDB.rep and FogbreakerDB.rep[sender]
+  local ok, bad = r and r.ok or 0, r and r.bad or 0
+  if bad >= 3 and ok == 0 then return 0 end
+  return (ok + 1) / (ok + bad + 2)
+end
+
+function ns.Confidence(senders)
+  local p = 1
+  for _, sd in ipairs(senders) do p = p * (1 - ns.SenderWeight(sd)) end
+  return 1 - p
+end
+
+local function Vouch(sender, good)
+  FogbreakerDB.rep = FogbreakerDB.rep or {}
+  local r = FogbreakerDB.rep[sender] or { ok = 0, bad = 0 }
+  if good then r.ok = r.ok + 1 else r.bad = r.bad + 1 end
+  FogbreakerDB.rep[sender] = r
+  ns.repVersion = ns.repVersion + 1
+  Dirty()
+end
+ns.Vouch = Vouch
+
+-- Ton jeu vérifie : tu viens de découvrir une sous-zone en (x, y)
+function ns.VerifyPosition(key, x, y, m)
+  if not (FogbreakerDB.net and x) then return end
+  for sender, v in pairs((Store().P[key]) or {}) do
+    local d = math.max(math.abs(v.x - x), math.abs(v.y - y))
+    if d <= 6 then Vouch(sender, true) elseif d > 15 then Vouch(sender, false) end
   end
-  if #cx < QUORUM then return nil end
-  return Median(cx), Median(cy), #cx
+  -- points d'entrée : un point proche du tien est confirmé (un point loin vient d'ailleurs, pas faux)
+  for _, bucket in pairs((FogbreakerDB.net.T and FogbreakerDB.net.T[key]) or {}) do
+    for sender, v in pairs(bucket) do
+      if (not m or not v.m or v.m == m) and math.abs(v.x - x) <= 4 and math.abs(v.y - y) <= 4 then Vouch(sender, true) end
+    end
+  end
+end
+
+-- Ton jeu vérifie : tu viens de franchir le passage `key` en (x, y)
+function ns.VerifyPass(key, x, y, m)
+  if not (FogbreakerDB.net and x) then return end
+  for sender, v in pairs((Store().W[key]) or {}) do
+    if not (m and v.m and v.m ~= m) then
+      local d = math.max(math.abs(v.x - x), math.abs(v.y - y))
+      if d <= 6 then Vouch(sender, true) elseif d > 20 then Vouch(sender, false) end
+    end
+  end
+end
+
+-- Groupe de points d'accord (à `tol` près) le plus crédible : médiane, nombre, confiance
+local function Cluster(entry, tol)
+  if not entry then return nil end
+  local pts = {}
+  for sender, v in pairs(entry) do
+    if type(v) == "table" and v.x and ns.SenderWeight(sender) > 0 then pts[#pts + 1] = { s = sender, v = v } end
+  end
+  local best
+  for _, c in ipairs(pts) do
+    local group, xs, ys = {}, {}, {}
+    for _, p in ipairs(pts) do
+      if math.abs(p.v.x - c.v.x) <= tol and math.abs(p.v.y - c.v.y) <= tol then
+        group[#group + 1] = p.s; xs[#xs + 1] = p.v.x; ys[#ys + 1] = p.v.y
+      end
+    end
+    local conf = ns.Confidence(group)
+    if not best or conf > best.conf then best = { x = Median(xs), y = Median(ys), n = #group, conf = conf, m = c.v.m } end
+  end
+  return best
+end
+ns.TrustCluster = Cluster
+
+-- Position : le groupe d'accord le plus crédible, s'il atteint la confiance d'usage
+local function PointConsensus(entry, tol)
+  local c = Cluster(entry, tol)
+  if not c or c.conf < USE then return nil end
+  return c.x, c.y, c.n, c.conf
 end
 
 function ns.NetPosition(key)
@@ -246,10 +319,14 @@ end
 
 local function RatioConsensus(entry)
   if not entry then return nil end
-  local rs = {}
-  for _, v in pairs(entry) do rs[#rs + 1] = v.r end
-  if #rs < QUORUM then return nil end
-  return Median(rs), #rs
+  local rs, senders = {}, {}
+  for sender, v in pairs(entry) do
+    if type(v) == "table" and v.r and ns.SenderWeight(sender) > 0 then rs[#rs + 1] = v.r; senders[#senders + 1] = sender end
+  end
+  if #rs == 0 then return nil end
+  local conf = ns.Confidence(senders)
+  if conf < USE then return nil end
+  return Median(rs), #rs, conf
 end
 
 function ns.NetLeg(legKey)
@@ -259,29 +336,27 @@ function ns.NetRugged(zone)
   if Enabled() then return Memo("R", zone, function() return RatioConsensus(Store().R[zone]) end) end
 end
 
--- Passage : 2 joueurs suffisent (donnée peu risquée), à moins de 3 unités
+-- Passage : le groupe d'accord le plus crédible (à 3 unités près)
 function ns.NetPass(key)
   if not Enabled() then return nil end
-  local entry = Store().W[key]
-  if not entry then return nil end
-  local xs, ys, m, n = {}, {}, nil, 0
-  for _, v in pairs(entry) do xs[#xs + 1] = v.x; ys[#ys + 1] = v.y; m = m or v.m; n = n + 1 end
-  if n < 2 then return nil end
-  local mx, my = Median(xs), Median(ys)
-  local close = 0
-  for _, v in pairs(entry) do if math.abs(v.x - mx) <= 3 and math.abs(v.y - my) <= 3 then close = close + 1 end end
-  if close < 2 then return nil end
-  return { x = mx, y = my, m = m }
+  local c = Cluster(Store().W[key], 3)
+  if not c or c.conf < USE then return nil end
+  return { x = c.x, y = c.y, m = c.m, n = c.n, conf = c.conf }
 end
 
--- Raccourcis confirmés par au moins QUORUM joueurs : temps médian, départ médian
+-- Raccourcis : temps et départ médians, si la confiance d'usage est atteinte
 function ns.NetShortcuts()
   local out = {}
   if not Enabled() then return out end
   for key, entry in pairs(Store().S) do
-    local mins, xs, ys, m = {}, {}, {}, nil
-    for _, v in pairs(entry) do mins[#mins + 1] = v.min; xs[#xs + 1] = v.x; ys[#ys + 1] = v.y; m = m or v.m end
-    if #mins >= QUORUM then out[key] = { min = Median(mins), x = Median(xs), y = Median(ys), m = m } end
+    local mins, xs, ys, m, senders = {}, {}, {}, nil, {}
+    for sender, v in pairs(entry) do
+      if type(v) == "table" and v.min and ns.SenderWeight(sender) > 0 then
+        mins[#mins + 1] = v.min; xs[#xs + 1] = v.x; ys[#ys + 1] = v.y; m = m or v.m; senders[#senders + 1] = sender
+      end
+    end
+    local conf = #senders > 0 and ns.Confidence(senders) or 0
+    if conf >= USE then out[key] = { min = Median(mins), x = Median(xs), y = Median(ys), m = m, conf = conf } end
   end
   return out
 end
@@ -291,8 +366,13 @@ function ns.NetStatus()
   for _ in pairs(ns.net.heard) do heard = heard + 1 end
   local keys = 0
   for _, kind in pairs(Store()) do for _ in pairs(kind) do keys = keys + 1 end end
+  local trusted, banned = 0, 0
+  for sender in pairs(FogbreakerDB.rep or {}) do
+    local w = ns.SenderWeight(sender)
+    if w >= 0.75 then trusted = trusted + 1 elseif w < 0.34 then banned = banned + 1 end
+  end
   return { enabled = Enabled(), joined = channelId ~= nil, heard = heard, received = ns.net.received,
-    sent = ns.net.sent, keys = keys }
+    sent = ns.net.sent, keys = keys, trusted = trusted, banned = banned }
 end
 
 ---------------------------------------------------------------- canal
@@ -402,10 +482,10 @@ function ns.NetConsensus()
   local was = FogbreakerDB.share
   FogbreakerDB.share = true
   local st = Store()
-  for k in pairs(st.P) do local x, y, n = ns.NetPosition(k); if x then out.P[k] = { x = x, y = y, n = n } end end
+  for k in pairs(st.P) do local x, y, n, c = ns.NetPosition(k); if x then out.P[k] = { x = x, y = y, n = n, conf = c } end end
   for k in pairs(st.W) do local w = ns.NetPass(k); if w then out.W[k] = w end end
-  for k in pairs(st.L) do local r, n = ns.NetLeg(k); if r then out.L[k] = { r = r, n = n } end end
-  for k in pairs(st.R) do local r, n = ns.NetRugged(k); if r then out.R[k] = { r = r, n = n } end end
+  for k in pairs(st.L) do local r, n, c = ns.NetLeg(k); if r then out.L[k] = { r = r, n = n, conf = c } end end
+  for k in pairs(st.R) do local r, n, c = ns.NetRugged(k); if r then out.R[k] = { r = r, n = n, conf = c } end end
   FogbreakerDB.share = was
   return out
 end

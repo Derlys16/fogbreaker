@@ -1,6 +1,12 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.22"] = { title = "Weighted trust between players", notes = {
+    "No more fixed 3-player threshold: each piece of received data has a confidence score. A single player is enough when nothing better exists (your own records and the guide still come first); two players agreeing confirm it.",
+    "Your game checks the others: when you discover a subzone or cross a pass, players who had it right earn trust, those who were wrong lose it. Three mistakes with nothing correct and the player is ignored.",
+    "The tooltip shows the confidence (\"Recorded by one player (confidence 50 %)\", \"Confirmed by 4 players (confidence 94 %)\"). The Data tab counts trusted and ignored players.",
+    "Dangers stay stricter (two players, or one already verified), and only data that is sure enough is relayed.",
+  } },
   ["1.0.21"] = { title = "Full export of received data", notes = {
     "The export now also contains everything other players sent you, even what isn't confirmed yet (with a single friend, nothing ever is: it takes 2 or 3 players). The developer sorts it before adding it to the base. No names, only a fingerprint per player.",
     "Stonetalon and Tirisfal records (entry points, terrain) added to the base.",

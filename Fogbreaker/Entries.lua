@@ -65,16 +65,16 @@ end
 
 local function Median(t) table.sort(t); local n = #t; if n % 2 == 1 then return t[(n + 1) / 2] end return (t[n / 2] + t[n / 2 + 1]) / 2 end
 
--- Points confirmés par au moins 2 joueurs (le relais en compte un)
+-- Points reçus assez crédibles (un joueur fiable, ou plusieurs qui s'accordent)
 local function NetEntries(key)
   local T = NetT()
   local byKey = T and T[key]
   local out = {}
   if not byKey then return out end
   for _, bucket in pairs(byKey) do
-    local xs, ys, m, n = {}, {}, nil, 0
-    for _, v in pairs(bucket) do xs[#xs + 1] = v.x; ys[#ys + 1] = v.y; m = m or v.m; n = n + 1 end
-    if n >= 2 then out[#out + 1] = { m = m, x = Median(xs), y = Median(ys), n = n } end
+    -- le groupe d'accord le plus crédible du secteur (confiance pondérée, voir Sync.lua)
+    local c = ns.TrustCluster and ns.TrustCluster(bucket, 3)
+    if c and c.conf >= (ns.TRUST_USE or 0.5) then out[#out + 1] = { m = c.m, x = c.x, y = c.y, n = c.n, conf = c.conf } end
   end
   return out
 end
@@ -106,7 +106,7 @@ end
 function ns.EntryRelayRecords()
   local out = {}
   for key in pairs(NetT() or {}) do
-    for _, e in ipairs(NetEntries(key)) do out[#out + 1] = string.format("T,%s,%s,%.1f,%.1f", tostring(key), tostring(e.m), e.x, e.y) end
+    for _, e in ipairs(NetEntries(key)) do if (e.conf or 0) >= (ns.TRUST_RELAY or 0.75) then out[#out + 1] = string.format("T,%s,%s,%.1f,%.1f", tostring(key), tostring(e.m), e.x, e.y) end end
   end
   return out
 end

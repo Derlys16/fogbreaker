@@ -190,12 +190,12 @@ local function Criteria(a)
         item.src = (best[5] == "v" and "verified") or (best[5] == "c" and "community") or "estimate"
       end
     end
-    -- partage entre joueurs : une position confirmée par au moins 3 joueurs remplace les estimations
+    -- partage entre joueurs : une position reçue assez crédible remplace les estimations
     if ns.NetPosition and not item.custom then
       local trusted = item.src == "guide" or item.src == "verified"
-      local nx, ny, count = ns.NetPosition(item.key)
+      local nx, ny, count, conf = ns.NetPosition(item.key)
       if nx and not trusted then
-        item.x, item.y, item.map, item.src, item.netCount = nx, ny, item.map or a.mapID, "network", count
+        item.x, item.y, item.map, item.src, item.netCount, item.netConf = nx, ny, item.map or a.mapID, "network", count, conf
       end
     end
     out[#out + 1] = item
@@ -1357,6 +1357,7 @@ function ns.RecordDiscovery(it, st)
   end
   if db.nextKey == it.key then db.nextKey = nil end   -- le point imposé est atteint
   if x and ns.AddEntry then ns.AddEntry(it.key, st.mapID, x, y) end
+  if x and ns.VerifyPosition then ns.VerifyPosition(it.key, x, y, st.mapID) end   -- crédit des joueurs
   ns.Invalidate()
   ns.CloseTrail(it.key, st.ach and st.ach.data and st.ach.data.name)
   ns.SampleDiscovery()
@@ -1404,6 +1405,7 @@ local function Tick()
     FogbreakerDB.passes = FogbreakerDB.passes or {}
     FogbreakerDB.passes[pendingEntry.to .. ">" .. pendingEntry.from] =
       { m = mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
+    if ns.VerifyPass then ns.VerifyPass(pendingEntry.to .. ">" .. pendingEntry.from, x, y, mapID) end
     pendingEntry = nil
     ns.Invalidate()
   end
@@ -1421,6 +1423,7 @@ function ns.OnZoneEnter()
     FogbreakerDB.passes = FogbreakerDB.passes or {}
     FogbreakerDB.passes[visit.zone .. ">" .. zone] =
       { m = lastPos.m, x = math.floor(lastPos.x + 0.5), y = math.floor(lastPos.y + 0.5) }
+    if ns.VerifyPass then ns.VerifyPass(visit.zone .. ">" .. zone, lastPos.x, lastPos.y, lastPos.m) end
     pendingEntry = { from = visit.zone, to = zone }
   end
   -- la visite précédente était une simple traversée ?

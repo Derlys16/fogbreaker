@@ -20,7 +20,7 @@ Fogbreaker tells you which subzones you're missing, in which order to visit them
 
 To learn faster, the addon exchanges anonymous exploration data with other players who have it, on a hidden chat channel (same realm and faction): discovery points, walked paths, terrain ratios, passes between zones, dangerous spots.
 - No player names are stored (only a hash, to count distinct players).
-- Received data is only used once confirmed by several players (2 or 3 depending on the data).
+- Received data carries a confidence score: a single player is enough when nothing better exists, and your own game checks other players' data (correct data earns them trust, wrong data gets them ignored).
 - You can turn it off at any time: *Data* tab or `/fog share off`.
 
 ## Commands
@@ -46,4 +46,4 @@ Fogbreaker te dit quelles sous-zones il te manque, dans quel ordre les faire et 
 - Apprend le vrai terrain : chemins parcourus, détours, points de déclenchement exacts, endroits dangereux.
 - Bilans de zone et estimations calibrées sur ton rythme.
 - Commandes : `/fog` (en français ou en anglais, ex. `/fog suite` ou `/fog next`).
-- **Partage automatique** anonyme entre joueurs (canal discret, même royaume et faction, aucun nom conservé, données utilisées seulement si plusieurs joueurs les confirment), désactivable : onglet *Données* ou `/fog partage off`.
+- **Partage automatique** anonyme entre joueurs (canal discret, même royaume et faction, aucun nom conservé, chaque donnée reçue pondérée par la fiabilité de ses auteurs, vérifiée par ton propre jeu), désactivable : onglet *Données* ou `/fog partage off`.

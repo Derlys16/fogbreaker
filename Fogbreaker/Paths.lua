@@ -130,15 +130,21 @@ local CELL = 100 / GRID     -- taille d'une case, en % de la carte
 local floor, sqrt = math.floor, math.sqrt
 local index = {}
 
+-- Un passage reçu sert s'il est confirmé par 2 joueurs, ou relevé par un joueur assez crédible
+local function NetEdgeOK(v, need)
+  if v == true then return true end
+  return ns.SenderWeight ~= nil and ns.SenderWeight(v) >= (need or ns.TRUST_USE or 0.5)
+end
+
 local function Index(mapID)
   local p = Store(mapID)
   local g = ns.PathNetStore and ns.PathNetStore(mapID)
-  local own, net = p and p.n or 0, g and g.ok or 0
+  local own, net = p and p.n or 0, g and ((g.ok or 0) + (g.n or 0)) or 0
   if own == 0 and net == 0 then return nil end
   local danger = ns.DangerCells and ns.DangerCells(mapID) or {}
   local nd = 0
   for _ in pairs(danger) do nd = nd + 1 end
-  local ver = own .. "+" .. net .. "+" .. nd
+  local ver = own .. "+" .. net .. "+" .. nd .. "+" .. (ns.repVersion or 0)
   local ix = index[mapID]
   if ix and ix.n == ver then return ix end
   ix = { n = ver, adj = {}, any = {} }
@@ -160,7 +166,7 @@ local function Index(mapID)
     ix.any[a] = true; ix.any[b] = true
   end
   if p then for k in pairs(p.e) do add(k, p.sw) end end
-  if g then for k, v in pairs(g.e) do if v == true then add(k, g.sw) end end end
+  if g then for k, v in pairs(g.e) do if NetEdgeOK(v) then add(k, g.sw) end end end
   index[mapID] = ix
   return ix
 end
@@ -305,7 +311,7 @@ end
 ---------------------------------------------------------------- partage des chemins
 -- Les passages voyagent sur le canal sous forme de « chaînes » : une case de départ (3 caractères)
 -- puis une lettre par pas dans l'une des 8 directions (a-h à pied, i-p à la nage).
--- Un passage reçu ne sert que si 2 joueurs différents l'ont envoyé.
+-- Un passage reçu sert selon la confiance de ceux qui l'ont envoyé (NetEdgeOK).
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 local DIRS = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 } }
 local DIR_OF = {}
@@ -389,8 +395,8 @@ end
 function ns.PathRelayRecords()
   local list = {}
   for m, g in pairs((FogbreakerDB.net and FogbreakerDB.net.G) or {}) do
-    if g.ok and g.ok > 0 then
-      for _, c in ipairs(Chains(g.e, g.sw, function(v) return v == true end)) do list[#list + 1] = "G," .. m .. "," .. c end
+    if ((g.ok or 0) + (g.n or 0)) > 0 then
+      for _, c in ipairs(Chains(g.e, g.sw, function(v) return NetEdgeOK(v, ns.TRUST_RELAY or 0.75) end)) do list[#list + 1] = "G," .. m .. "," .. c end
     end
   end
   return list
@@ -414,8 +420,8 @@ function ns.PathReceive(sender, mapID, chain)
     local nb = cx * GRID + cy
     local k = cur * EDGE_MUL + nb
     local v = g.e[k]
-    if v == nil then g.e[k] = sender
-    elseif v ~= true and v ~= sender then g.e[k] = true; g.ok = g.ok + 1 end
+    if v == nil then g.e[k] = sender; g.n = (g.n or 0) + 1
+    elseif v ~= true and v ~= sender then g.e[k] = true; g.ok = g.ok + 1; g.n = math.max(0, (g.n or 1) - 1) end
     if swim then g.sw[cur] = true; g.sw[nb] = true end
     cur = nb; n = n + 1
   end
@@ -438,10 +444,10 @@ function ns.PathSegments(mapID, limit)
   local out, seen = {}, {}
   if p then out, seen = OwnSegments(p, limit) end
   local g = NetStore(mapID)
-  if g and g.ok and g.ok > 0 then
+  if g and ((g.ok or 0) + (g.n or 0)) > 0 then
     for k, v in pairs(g.e) do
       if limit and #out >= limit then break end
-      if v == true then
+      if NetEdgeOK(v) then
         local a, b = floor(k / EDGE_MUL), k % EDGE_MUL
         local u = math.min(a, b) * EDGE_MUL + math.max(a, b)
         if not seen[u] then
