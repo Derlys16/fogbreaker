@@ -1,5 +1,12 @@
 # Notes de version — Explore Forever
 
+## v2.9.0 — Viser le bord, pas le centre (2026-12-02)
+
+- Chaque découverte enregistre l'endroit exact où elle s'est déclenchée : un point d'entrée de la sous-zone. Avec les points venus de directions différentes, le trajet vise le bord le plus proche de ton arrivée (en tenant compte de l'étape suivante), au lieu du centre.
+- L'ordre de visite est recalculé avec ces points : une sous-zone dont le bord est sur ton chemin passe plus tôt.
+- Les points d'entrée sont partagés (2 joueurs pour être retenus), relayés et exportés. Tes 24 premiers relevés (Terres ingrates, Orneval, Durotar, Azshara, Strangleronce) sont déjà dans la base.
+- Dans la liste, l'infobulle indique quand une étape vise un point d'entrée appris.
+
 ## v2.8.0 — Chemins partagés et relais (2026-12-02)
 
 - Tes chemins partent sur le canal de partage, sous une forme très compacte (une lettre par pas). Un chemin reçu sert dès que 2 joueurs différents l'ont parcouru.

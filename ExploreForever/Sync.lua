@@ -77,6 +77,7 @@ local function OwnRecords()
     out[#out + 1] = string.format("W,%s,%s,%.1f,%.1f", k, tostring(w.m or 0), w.x, w.y)
   end
   -- chemins parcourus (Paths.lua)
+  if ns.EntryOwnRecords then for _, r in ipairs(ns.EntryOwnRecords()) do out[#out + 1] = r end end
   if ns.PathOwnRecords then for _, r in ipairs(ns.PathOwnRecords()) do out[#out + 1] = r end end
   return out
 end
@@ -101,6 +102,7 @@ local function RelayRecords()
       if v.x then out[#out + 1] = string.format("S,%s,%.1f,%s,%d,%d", k, v.min, tostring(v.m or 0), v.x, v.y) end
     end
   end
+  if ns.EntryRelayRecords then for _, r in ipairs(ns.EntryRelayRecords()) do out[#out + 1] = r end end
   if ns.PathRelayRecords then for _, r in ipairs(ns.PathRelayRecords()) do out[#out + 1] = r end end
   relay.t, relay.list, relay.v = now, out, ns.netVersion
   return out
@@ -208,6 +210,8 @@ function ns.Receive(text, senderName)
     elseif kind == "W" then
       local x, y = Num(f[4], 0, 100), Num(f[5], 0, 100)
       if f[2] and x and y then Remember("W", f[2], sender, { m = tonumber(f[3]), x = x, y = y }); ns.net.received = ns.net.received + 1 end
+    elseif kind == "T" and ns.EntryReceive then
+      if ns.EntryReceive(sender, f[2], f[3], f[4], f[5]) then Dirty(); ns.net.received = ns.net.received + 1 end
     elseif kind == "G" and ns.PathReceive then
       if ns.PathReceive(sender, f[2], f[3]) > 0 then Dirty(); ns.net.received = ns.net.received + 1 end
     end

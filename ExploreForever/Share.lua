@@ -28,6 +28,10 @@ function ns.ExportText()
     lines[#lines + 1] = table.concat({ "W", Clean(k), Clean(w.m), w.x, w.y }, ";")
   end
   for k, v in pairs(db.fpNames or {}) do lines[#lines + 1] = table.concat({ "F", Clean(k), Clean(v) }, ";") end
+  -- points d'entrée des sous-zones (là où la découverte s'est déclenchée)
+  for k, list in pairs(db.entries or {}) do
+    for _, e in ipairs(list) do lines[#lines + 1] = table.concat({ "T", Clean(k), Clean(e.m), string.format("%.1f", e.x), string.format("%.1f", e.y) }, ";") end
+  end
   -- raccourcis appris
   for k, s in pairs(db.shortcuts or {}) do
     if s.n and s.n > 0 and not s.imported then
@@ -124,6 +128,9 @@ function ns.ImportText(text)
       if mn and not db.shortcuts[f[2]] then
         db.shortcuts[f[2]] = { sum = mn, n = 1, m = tonumber(f[4]), x = tonumber(f[5]), y = tonumber(f[6]), imported = true }
       end
+    elseif f[1] == "T" and #f >= 5 then
+      local x, y, m = tonumber(f[4]), tonumber(f[5]), tonumber(f[3])
+      if x and y and m and ns.AddEntry then ns.AddEntry(tonumber(f[2]) or f[2], m, x, y) end
     elseif f[1] == "F" and #f >= 3 then
       if not db.fpNames[f[2]] then db.fpNames[f[2]] = f[3]; nf = nf + 1 end
     end

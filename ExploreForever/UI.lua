@@ -349,6 +349,7 @@ function ns.ItemTooltip(owner, it)
       local label, color = ns.SourceLabel(it.src)
       local c = color == "Green" and { 0.5, 1, 0.5 } or (color == "Yellow" and { 1, 0.82, 0 } or { 0.6, 0.6, 0.6 })
       GameTooltip:AddLine(T("Fiabilité : ") .. label, c[1], c[2], c[3])
+      if it.entry then GameTooltip:AddLine(T("Vise le bord de la sous-zone le plus proche (point d'entrée appris), pas son centre."), 0.55, 0.83, 1, true) end
       if ns.IsNext(it) then GameTooltip:AddLine(T("Choisie comme prochain point."), 1, 0.82, 0) end
       if it.netCount then GameTooltip:AddLine(T("Confirmée par ") .. it.netCount .. T(" joueurs."), 0.5, 1, 0.5) end
     else

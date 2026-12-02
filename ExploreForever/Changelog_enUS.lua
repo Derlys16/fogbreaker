@@ -1,6 +1,12 @@
 -- Explore Forever - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["2.9.0"] = { title = "Aim for the edge, not the center", notes = {
+    "Each discovery records the exact spot where it triggered: an entry point of the subzone. With points coming from different directions, the route aims at the edge nearest to where you arrive (taking the next step into account), instead of the center.",
+    "The visit order is recomputed with these points: a subzone whose edge lies on your way comes earlier.",
+    "Entry points are shared (2 players to be kept), relayed and exported. The first 24 recorded points (Badlands, Ashenvale, Durotar, Azshara, Stranglethorn) are already in the base.",
+    "In the list, the tooltip shows when a step aims at a learned entry point.",
+  } },
   ["2.8.0"] = { title = "Shared paths and relay", notes = {
     "Your paths are sent on the sharing channel in a very compact form (one letter per step). A received path is used as soon as 2 different players walked it.",
     "Other players' paths show in white in the \"Paths\" layer, and are used for drawing and route planning just like yours.",

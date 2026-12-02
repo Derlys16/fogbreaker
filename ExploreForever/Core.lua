@@ -500,7 +500,29 @@ local function Order(items, px, py, zone)
       return est
     end
   end
-  for _, k in ipairs(Solve(nodes, #known, solveCost)) do out[#out + 1] = known[k] end
+  -- points d'entrée appris (Entries.lua) : chaque étape vise le bord le plus proche
+  local withCands = false
+  if ns.EntryPoints then
+    for _, it in ipairs(known) do
+      if not it.fp and not it.hop then
+        it.cx, it.cy = it.cx or it.x, it.cy or it.y
+        it.cands = ns.EntryPoints(it.key, it.map, it.cx, it.cy)
+        if #it.cands > 0 then withCands = true else it.cands = nil end
+      end
+    end
+  end
+  local seq = {}
+  for _, k in ipairs(Solve(nodes, #known, solveCost)) do seq[#seq + 1] = known[k] end
+  if withCands and ns.PickEntries(seq, start.x, start.y) then
+    -- les points visés ont bougé : on réoptimise l'ordre une fois avec eux
+    if M then M = ns.PathMatrix(mapID, nodes, #known) end
+    local again = {}
+    for _, k in ipairs(Solve(nodes, #known, solveCost)) do again[#again + 1] = known[k] end
+    for _, it in ipairs(again) do if it.cands then it.x, it.y = it.cx, it.cy end end
+    ns.PickEntries(again, start.x, start.y)
+    seq = again
+  end
+  for _, it in ipairs(seq) do out[#out + 1] = it end
   for _, it in ipairs(unknown) do out[#out + 1] = it end
   return out
 end
@@ -1144,6 +1166,7 @@ function ns.RecordDiscovery(it, st)
       name = it.name, zone = st.ach and st.ach.data and st.ach.data.name }
   end
   if db.nextKey == it.key then db.nextKey = nil end   -- le point imposé est atteint
+  if x and ns.AddEntry then ns.AddEntry(it.key, st.mapID, x, y) end
   ns.Invalidate()
   ns.CloseTrail(it.key, st.ach and st.ach.data and st.ach.data.name)
   ns.SampleDiscovery()

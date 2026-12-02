@@ -116,7 +116,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("ExploreForever", ns)
 end
@@ -362,7 +362,7 @@ check(not ExploreForeverDB.flags, "anciens signalements supprimés")
 playerMap = 1418
 ns.Update(false)
 local byName = {}
-for _, it in ipairs(ns.state.missing) do byName[it.name] = it end
+for _, it in ipairs(ns.state.missing) do byName[it.name] = it; it.x, it.y = it.cx or it.x, it.cy or it.y end   -- centres (avant points d'entrée)
 check(byName["Camp Boff"].x == 61.8 and byName["Camp Boff"].y == 70 and byName["Camp Boff"].src == "guide", "Camp Boff : position exacte 61.8, 70 (guide)")
 check(byName["Goulet de la Bourrasque"].x == 65.8, "nom français inconnu de la base, position trouvée par l'ID du critère")
 check(byName["La Terrasse du Faiseur"].x == 47.1 and byName["Site de fouilles de Martèlorteil"].x == 53.8, "Terrasse du Faiseur et Martèlorteil placés")
@@ -474,7 +474,7 @@ do
   ns.Update(false)
   local boff
   for _, it in ipairs(ns.state.route) do if it.name == "Camp Boff" then boff = it end end
-  check(boff.src == "guide" and boff.x == 61.8, "position du guide conservée face au réseau")
+  check(boff.src == "guide" and (boff.cx or boff.x) == 61.8, "position du guide conservée face au réseau")
   -- relief et passages partagés
   for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("R,Searing Gorge,1.5", who) end
   check(math.abs(select(1, ns.Ratio("Searing Gorge")) - 1.5) < 0.01, "relief d'une zone appris par le partage")
@@ -748,6 +748,44 @@ do
   local all = table.concat(packs, ";")
   check(all:find("P,77001,22.0,33.0", 1, true) ~= nil, "relais : une position confirmée par 3 joueurs repart aussi")
   ExploreForeverDB.net = nil
+end
+
+-- 2.9 : points d'entrée
+do
+  ExploreForeverDB.paths = nil; ExploreForeverDB.net = nil; ExploreForeverDB.entries = nil; ExploreForeverDB.share = true
+  local A = { key = "ea", name = "A", x = 50, y = 50, map = 1418 }
+  ns.AddEntry("ea", 1418, 40, 50); ns.AddEntry("ea", 1418, 60, 50); ns.AddEntry("ea", 1418, 40.5, 50.5)
+  check(#ExploreForeverDB.entries.ea == 2, "points d'entrée : doublons fusionnés")
+  local r = ns.OrderItems({ A }, 30, 50, nil)
+  check(r[1].x == 40 and r[1].entry, "en venant de l'ouest : on vise le bord ouest (40, 50), pas le centre")
+  A = { key = "ea", name = "A", x = 50, y = 50, map = 1418 }
+  r = ns.OrderItems({ A }, 75, 50, nil)
+  check(r[1].x == 60, "en venant de l'est : le bord est (60, 50)")
+  A = { key = "ea", name = "A", x = 50, y = 50, map = 1418 }
+  r = ns.OrderItems({ A }, 50, 10, nil)
+  check(r[1].x == 50 and not r[1].entry, "en venant du nord : le centre reste le plus proche")
+  -- ordre revu avec les bords : B est sur le chemin de A grâce à son bord ouest
+  local B = { key = "eb", name = "B", x = 80, y = 50, map = 1418 }
+  local C = { key = "ec", name = "C", x = 50, y = 20, map = 1418 }
+  ns.AddEntry("eb", 1418, 64, 50)
+  r = ns.OrderItems({ { key = "ea", name = "A", x = 50, y = 50, map = 1418 }, B, C }, 75, 50, nil)
+  check(r[1].key == "eb" and r[1].x == 64, "étape suivante visée au bord appris, ordre recalculé avec")
+  -- réseau : 2 joueurs pour qu'un point d'entrée compte
+  ExploreForeverDB.entries = nil
+  ns.Receive("T,ed,1418,33.0,70.0", "Ent1-R")
+  check(#ns.EntryPoints("ed", 1418, 40, 70) == 0, "point d'entrée d'un seul joueur : en attente")
+  ns.Receive("T,ed,1418,33.4,70.2", "Ent2-R")
+  local e = ns.EntryPoints("ed", 1418, 40, 70)
+  check(#e == 1 and math.abs(e[1].x - 33.2) < 0.01, "confirmé par 2 joueurs : point médian retenu")
+  check(#ns.EntryPoints("ed", 1418, 90, 10) == 0, "point trop loin du centre de la sous-zone : ignoré")
+  -- export / relais
+  ExploreForeverDB.entries = nil; ns.AddEntry("ef", 1418, 12, 13)
+  check(ns.ExportText():find("\nT;ef;1418;12.0;13.0", 1, true) ~= nil, "export : tes points d'entrée")
+  clock = clock + 61
+  local all = {}
+  for i = 1, 12 do all[#all + 1] = ns.PackForTest() or "" end
+  check(table.concat(all, ";"):find("T,ed,1418,33.2,70.1", 1, true) ~= nil, "relais : point d'entrée confirmé renvoyé")
+  ExploreForeverDB.entries = nil; ExploreForeverDB.net = nil
 end
 
 -- notes de version
