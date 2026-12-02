@@ -1,6 +1,12 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.7"] = { title = "Zone-by-zone guidance", notes = {
+    "Picking a zone in \"What's next?\" makes it your destination: the arrow, the line and the waypoint lead you zone by zone (e.g. Stonetalon > Ashenvale > Felwood). In each new zone, the waypoint moves to the next departure by itself.",
+    "The small frame shows the destination and the remaining steps. \"What's next?\" lists every zone to cross, not only the first one.",
+    "Clicking a subzone drops the destination, and guidance stops once you arrive.",
+    "Stonetalon <> Ashenvale pass: the waypoint now aims at the Talondeep Path tunnel, northeast of Windshear Crag, instead of the map corner.",
+  } },
   ["1.0.6"] = { title = "Desolace and Stonetalon records", notes = {
     "Desolace - Stonetalon pass moved onto the real path: 54, 3 on the Desolace side, 30, 78 on the Stonetalon side (at the exit of the Charred Vale).",
     "Learned shortcut: from Mulgore (northwest) to Desolace in ~2 min through Shen'dralas and Skywatch Plateau. Routes suggest it.",

@@ -983,6 +983,24 @@ do
   ns.arrowTarget = nil; ns.Invalidate(); ns.Update(false)
 end
 
+-- destination choisie : la flèche guide zone après zone
+do
+  playerMap = 1; ppx, ppy = 0.40, 0.40
+  ns.Invalidate(); ns.Update(false)
+  local here = ns.CurrentDataZone()
+  ns.travelGoal = { zone = "Badlands", name = "Terres ingrates" }
+  local oldWD = ns.WalkDepart
+  ns.WalkDepart = function(a, b, m) return oldWD(a, b, m) or { x = 90, y = 50, map = m, name = "vers la sortie" } end
+  local g = ns.ArrowTarget()
+  check(g and g.goal and g.x and #g.hops >= 1, string.format("destination Terres ingrates depuis %s : %d étape(s), flèche vers le premier départ", tostring(here), g and #g.hops or 0))
+  ns.RefreshAll(); ns.DrawMapPins()
+  ns.WalkDepart = oldWD
+  ns.Goto(ns.state.route[1])
+  check(not ns.travelGoal, "clic sur une sous-zone : la destination est abandonnée")
+  ns.travelGoal = { zone = here, name = "ici" }
+  check(not ns.GoalTarget() and not ns.travelGoal, "arrivé à destination : guidage terminé")
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

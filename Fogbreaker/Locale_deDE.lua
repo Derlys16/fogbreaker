@@ -417,3 +417,5 @@ X["%s ne se déclenche pas ? Le point est peut-être en hauteur, en contrebas ou
 X["les commandes marchent aussi en anglais : all, here, forget, flights, map, paths, arrow, recap, next, why, share."] = "die Befehle funktionieren auch auf Französisch: tout, ici, oubli, vols, carte, chemins, fleche, bilan, suite, pourquoi, partage."
 X["la flèche a rencontré une erreur et a été masquée. Envoie ce message au développeur : "] = "der Pfeil hatte einen Fehler und wurde ausgeblendet. Schicke diese Meldung an den Entwickler: "
 X["Par Shen'dralas, le plateau de Guette-ciel, jusqu'à Désolace"] = "Durch Shen'dralas über das Himmelswacht-Plateau nach Desolace"
+X["tu es arrivé : %s."] = "du bist angekommen: %s."
+X["Cap sur "] = "Kurs auf "

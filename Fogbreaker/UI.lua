@@ -255,7 +255,7 @@ function ns.NextItems()
     end
     out[#out + 1] = {
       nextOpt = true, best = (i == 1), name = o.row.name, zone = o.zone,
-      step = ns.FirstStepText(o.first, ZoneNameOf), hops = ns.HopsText(o.hops, ZoneNameOf),
+      step = ns.FirstStepText(o.first, ZoneNameOf), hops = ns.HopsText(o.hops, ZoneNameOf), nhops = #o.hops,
       cost = math.max(1, math.floor(o.cost + 0.5)), tag = o.row.tag, focus = o.focus, left = o.row.total - o.row.done,
       departName = d and d.name, x = d and d.x, y = d and d.y, map = st and st.mapID,
     }
@@ -274,6 +274,8 @@ function ns.ItemClick(it, button)
   end
   if it.nextOpt then
     if button == "RightButton" then return end
+    -- la zone choisie devient la destination : la flèche guide zone après zone jusqu'à elle
+    ns.travelGoal = it.zone and { zone = it.zone, name = it.name } or nil
     if it.x and it.map and ns.Goto(it) then
       Sound("MAP_PING"); ns.Print(T("marqueur posé ") .. it.departName .. ".")
     else
@@ -446,7 +448,7 @@ local function RefreshZone()
       i = i + 1
       local r = ZoneRow(i); r.item = it; r:Show()
       r.num:SetText(it.best and (GOLD .. "»|r") or (GREY .. "·|r")); r.num:Show(); r.check:Hide()
-      r.name:SetText((it.best and GOLD or "") .. it.name .. "|r" .. GREY .. "  " .. it.step .. "|r")
+      r.name:SetText((it.best and GOLD or "") .. it.name .. "|r" .. GREY .. "  " .. ((it.nhops or 0) > 1 and it.hops or it.step) .. "|r")
       r.info:SetText("~" .. it.cost .. T(" min"))
     end
     return i
@@ -1397,23 +1399,31 @@ local function RefreshMini()
       l.right:SetText(GREY .. "~" .. it.cost .. T(" min|r"))
       n = n + 1
       local l2 = MiniLine(n); l2.item = it; l2:Show()
-      l2.left:SetText(GREY .. "   " .. it.step .. "|r"); l2.right:SetText("")
+      -- plusieurs zones à traverser : toutes les étapes (à pied > Orneval > Gangrebois)
+      l2.left:SetText(GREY .. "   " .. ((it.nhops or 0) > 1 and it.hops or it.step) .. "|r"); l2.right:SetText("")
     end
+  end
+  -- destination en cours : rappel des étapes restantes
+  local goal = ns.GoalTarget and ns.GoalTarget()
+  if goal then
+    n = n + 1; MiniMessage(n, BLUE .. T("Cap sur ") .. goal.name .. "|r")
+    n = n + 1; MiniMessage(n, GREY .. "   " .. ns.HopsText(goal.hops or {}, ZoneNameOf) .. "|r")
   end
   if not st.ach then
     mTitle:SetText(st.zoneName or T("Zone inconnue"))
-    n = 1; MiniMessage(1, GREY .. T("Pas d'exploration ici.|r"))
+    n = n + 1; MiniMessage(n, GREY .. T("Pas d'exploration ici.|r"))
     MiniNext()
   elseif #st.route == 0 then
     mTitle:SetText(st.ach.mapName or st.zoneName or "")
-    n = 1; MiniMessage(1, GREEN .. T("Tout est exploré !|r"))
+    n = n + 1; MiniMessage(n, GREEN .. T("Tout est exploré !|r"))
     MiniNext()
   else
     mTitle:SetText(string.format("%s  %s%d/%d|r", st.ach.mapName or st.zoneName or "", GREY, #st.done, st.total))
+    local base = n
     for i, it in ipairs(st.route) do
       if i > MAX_LINES then break end
-      n = i
-      local l = MiniLine(i); l.item = it; l:Show()
+      n = base + i
+      local l = MiniLine(n); l.item = it; l:Show()
       if it.hop then
         l.left:SetText(FLY_ICON .. " " .. BLUE .. it.name .. "|r" .. GREY .. " (" .. it.depName .. ")|r")
       elseif it.fp then

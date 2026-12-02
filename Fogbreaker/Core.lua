@@ -993,6 +993,7 @@ end
 local GotoRaw
 function ns.Goto(it)
   ns.arrowTarget = it          -- la flèche (Arrow.lua) suit le point choisi
+  if not it.nextOpt then ns.travelGoal = nil end
   local ok = GotoRaw(it)
   if ns.RefreshArrow then ns.RefreshArrow() end
   if ns.DrawMapPins then ns.DrawMapPins() end

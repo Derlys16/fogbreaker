@@ -4,6 +4,15 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.7", date = "2026-12-02", title = "Guidage zone après zone",
+    notes = {
+      "Choisir une zone dans « Et ensuite ? » en fait ta destination : la flèche, le trait et le marqueur te mènent de zone en zone (par exemple Serres-Rocheuses > Orneval > Gangrebois). À chaque nouvelle zone, le marqueur passe tout seul au départ suivant.",
+      "Le petit cadre affiche la destination et les étapes qui restent. « Et ensuite ? » montre toutes les zones à traverser, pas seulement la première.",
+      "Cliquer sur une sous-zone abandonne la destination, et le guidage s'arrête une fois arrivé.",
+      "Passage Serres-Rocheuses <> Orneval : le marqueur vise maintenant le tunnel du Sentier des Serres, au nord-est de la combe des Cisailles, et plus le coin de la carte.",
+    },
+  },
+  {
     v = "1.0.6", date = "2026-12-02", title = "Relevés de Désolace et des Serres-Rocheuses",
     notes = {
       "Passage Désolace - Serres-Rocheuses recalé sur le vrai trajet : 54, 3 côté Désolace, 30, 78 côté Serres-Rocheuses (à la sortie du Val calciné).",

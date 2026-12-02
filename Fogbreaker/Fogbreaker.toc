@@ -7,7 +7,7 @@
 ## Notes-esMX: Explora Azeroth lo más rápido posible: recorrido optimizado, vuelos, caminos y relieve compartidos para los desafíos de Legado de exploración.
 ## Author: Derlys16
 ## IconTexture: Interface\Icons\INV_Misc_Map_01
-## Version: 1.0.6
+## Version: 1.0.7
 ## SavedVariables: FogbreakerDB
 ## OptionalDeps: TomTom
 ## X-Curse-Project-ID: 1846346

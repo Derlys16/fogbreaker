@@ -71,6 +71,10 @@ local SEED_PASSES = {
   ["The Barrens>Stonetalon Mountains"] = { m = 1413, x = 35, y = 28 },
   -- Désolace <> Serres-Rocheuses : la piste au sud-ouest du Val calciné, col de la combe de Nijel
   -- (relevé en jeu)
+  -- Serres-Rocheuses <> Orneval : le tunnel du Sentier des Serres (Talondeep Path), au nord-est
+  -- de la combe des Cisailles
+  ["Stonetalon Mountains>Ashenvale"] = { m = 1442, x = 78, y = 42 },
+  ["Ashenvale>Stonetalon Mountains"] = { m = 1440, x = 42, y = 71 },
   ["Desolace>Stonetalon Mountains"] = { m = 1443, x = 54, y = 3 },
   ["Stonetalon Mountains>Desolace"] = { m = 1442, x = 30, y = 78 },
 }
@@ -247,6 +251,18 @@ end
 ---------------------------------------------------------------- itinéraire
 -- filter : "EK", "K" ou nil (les deux). budget : minutes de session (nil = tout).
 -- Renvoie { steps, later, unreachable, total, start, flightsKnown, cut, sessionMinutes }
+-- Cap sur une zone choisie : le prochain départ depuis ta zone actuelle (à pied, bateau, vol…)
+-- et la suite des étapes. Utilisé par la flèche pour guider zone après zone.
+function ns.FirstHopTo(goal)
+  local here = ns.CurrentDataZone and ns.CurrentDataZone()
+  if not (here and goal) or here == goal then return nil end
+  local E = Edges(KnownFlightZones(), ns.MyFaction(), ns.Hearth and ns.Hearth())
+  local dist, prev = Dijkstra(E, here)
+  if not dist[goal] then return nil end
+  local hops = PathTo(prev, goal)
+  return hops[1], hops, dist[goal]
+end
+
 local PlanRouteRaw, NextOptionsRaw
 local function HereKey()
   local st = ns.state

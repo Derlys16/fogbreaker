@@ -50,10 +50,39 @@ local function NextTarget()
   return nextCache.it
 end
 
+-- Destination choisie dans « Et ensuite ? » : la flèche mène zone après zone jusqu'à elle
+-- (sortie à pied, quai, maître de vol), puis les étapes de la zone prennent le relais.
+local goalCache = { t = nil, it = nil, zone = nil }
+function ns.GoalTarget()
+  local goal = ns.travelGoal
+  if not goal then return nil end
+  local here = ns.CurrentDataZone and ns.CurrentDataZone()
+  if here == goal.zone then
+    ns.travelGoal = nil
+    ns.Print(string.format(T("tu es arrivé : %s."), goal.name or goal.zone))
+    return nil
+  end
+  local now = GetTime and GetTime() or 0
+  if goalCache.t and goalCache.zone == here and now - goalCache.t < 2 then return goalCache.it end
+  goalCache.t, goalCache.zone, goalCache.it = now, here, nil
+  if not ns.FirstHopTo then return nil end
+  local hop, hops = ns.FirstHopTo(goal.zone)
+  if not hop then return nil end
+  local mapID = ns.PlayerZone and ns.PlayerZone()
+  local d = hop.depart
+  if hop.kind == "walk" and ns.WalkDepart then d = ns.WalkDepart(hop.from, hop.to, mapID) end
+  if not (d and d.x) then return nil end
+  goalCache.it = { nextOpt = true, goal = true, x = d.x, y = d.y, map = mapID, key = "goal:" .. goal.zone,
+    name = goal.name or goal.zone, departName = d.name, hops = hops }
+  return goalCache.it
+end
+
 -- La cible : le point choisi au clic (s'il reste à faire), sinon la première étape du trajet
 function ns.ArrowTarget()
   local st = ns.state
   local route = st and st.route or {}
+  local g = ns.GoalTarget()
+  if g then return g end
   local chosen = ns.arrowTarget
   if chosen then
     for _, it in ipairs(route) do if it.key == chosen.key and it.x then return it end end
@@ -152,7 +181,17 @@ ns.On("LOGIN", function()
   if p then f:ClearAllPoints(); f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) end
   ns.RefreshArrow()
 end)
-ns.On("UPDATE", function() ns.RefreshArrow() end)
+-- En route vers une destination : à chaque nouvelle zone, le marqueur passe au départ suivant
+local lastZone
+ns.On("UPDATE", function()
+  local here = ns.CurrentDataZone and ns.CurrentDataZone()
+  if ns.travelGoal and here ~= lastZone then
+    local g = ns.GoalTarget()
+    if g then ns.Goto(g) end
+  end
+  lastZone = here
+  ns.RefreshArrow()
+end)
 
 ---------------------------------------------------------------- grottes, hauteurs
 -- Arrivé à moins de 30 m d'une sous-zone qui ne se déclenche pas au bout de 30 s : elle est
