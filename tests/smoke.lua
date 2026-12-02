@@ -547,7 +547,9 @@ do
   -- le joueur attend 20 s au quai de Baie-du-Butin, puis 5 min plus tard arrive à Durotar
   playerMap = 1434; ppx, ppy = 0.26, 0.73
   for _ = 1, 20 do clock = clock + 1; ns.TrailTick() end
+  local oldSpeed = speed; speed = 0                                   -- à bord : on avance sans bouger soi-même
   for k = 1, 30 do clock = clock + 10; ppx = 0.26 + k * 0.004; ns.TrailTick() end
+  speed = oldSpeed
   playerMap = 1411; ppx, ppy = 0.60, 0.80
   clock = clock + 1; ns.TrailTick(); ns.OnZoneEnter()
   local own = FogbreakerDB.shortcuts and FogbreakerDB.shortcuts["Stranglethorn Vale>Durotar"]
@@ -1095,6 +1097,19 @@ do
   check(g and g.viaHop and g.x == 32.5 and g.final and g.final.x, "départ lointain : la flèche vise d'abord le maître de vol, puis le départ")
   ns.DrawMapPins()
   ns.FlyShortcut, ns.WalkDepart, ns.travelGoal = oldF, oldWD, nil
+end
+
+-- portail de mage : saut de position sans trajet en transport, rien n'est appris
+do
+  FogbreakerDB.shortcuts = nil
+  playerMap = 1434; ppx, ppy = 0.30, 0.50; speed = 0
+  for _ = 1, 40 do clock = clock + 1; ns.TrailTick() end      -- attente immobile devant le portail
+  playerMap = 1411; ppx, ppy = 0.60, 0.80
+  clock = clock + 1; ns.TrailTick(); ns.OnZoneEnter()
+  check(not (FogbreakerDB.shortcuts and FogbreakerDB.shortcuts["Stranglethorn Vale>Durotar"]), "portail de mage : pas de raccourci appris")
+  FogbreakerDB.shortcuts = { ["Durotar>Tirisfal Glades"] = { sum = 1, n = 1, m = 1411, x = 50, y = 10 } }
+  scripts.OnEvent(nil, "ADDON_LOADED", "Fogbreaker")
+  check(not FogbreakerDB.shortcuts["Durotar>Tirisfal Glades"], "raccourci d'une minute appris par erreur (portail) : retiré au chargement")
 end
 
 -- notes de version

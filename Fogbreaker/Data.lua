@@ -769,7 +769,8 @@ ns.FP = {
   },
   ["Dun Morogh"] = {
     { "Ironforge", 52.5, 36.7, "A", "ironforge", "Forgefer" },
-    { "Wavestrider Coast", 19, 15.2, "N", "wavestrider", "Côte de Vaguerouage" },
+    -- Alliance : absent des points de vol que le jeu montre à la Horde (vérifié en jeu)
+    { "Wavestrider Coast", 19, 15.2, "A", "wavestrider", "Côte de Vaguerouage" },
   },
   ["Tirisfal Glades"] = {
     { "Undercity", 61.9, 72.3, "H", "undercity", "Fossoyeuse" },

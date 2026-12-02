@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.19 — Portails et Côte de Vaguerouage (2026-12-02)
+
+- Un portail de mage (ou une invocation) n'est plus appris comme un « raccourci » : un saut de position n'est accepté qu'après un vrai trajet en bateau ou en zeppelin. Le faux raccourci Durotar > Clairières de Tirisfal en 1 min est effacé.
+- Côte de Vaguerouage (Dun Morogh) passe en Alliance seulement : le jeu ne la montre pas à la Horde. La liste des vols de la Horde est maintenant vérifiée en jeu sur les deux continents.
+
 ## v1.0.18 — Liste des vols vérifiée en jeu (2026-12-02)
 
 - Liste des vols de la Horde en Kalimdor vérifiée avec le jeu : elle correspond.

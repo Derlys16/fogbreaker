@@ -1255,7 +1255,8 @@ function ns.RecordHistory(cont, wx, wy)
   local mapID = PlayerZone()
   local x, y = PlayerXY(mapID)
   history[#history + 1] = { t = NowT(), zone = ns.CurrentDataZone(), m = mapID, x = x, y = y, wx = wx, wy = wy, cont = cont,
-    taxi = (UnitOnTaxi and UnitOnTaxi("player")) or nil, dead = (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) or nil }
+    taxi = (UnitOnTaxi and UnitOnTaxi("player")) or nil, dead = (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) or nil,
+    speed = GetUnitSpeed and GetUnitSpeed("player") or nil }
   if #history > HISTORY_MAX then table.remove(history, 1) end
 end
 
@@ -1303,6 +1304,24 @@ function ns.CheckShortcut(zone)
     if s.taxi or s.dead then return end
   end
   if lastTeleport >= depart.t then return end
+  -- un saut de position (écran de chargement) n'est accepté qu'après un vrai trajet en bateau ou
+  -- en zeppelin : on se déplace alors sans bouger soi-même pendant un moment. Un portail de mage,
+  -- une pierre de foyer ou une invocation sautent directement.
+  for k = #history, 2, -1 do
+    local a, b = history[k - 1], history[k]
+    if a.t < depart.t then break end            -- seulement les sauts après le départ
+    local jump = (a.cont and b.cont and a.cont ~= b.cont)
+      or (a.wx and b.wx and math.sqrt((a.wx - b.wx) ^ 2 + (a.wy - b.wy) ^ 2) > TELEPORT_YARDS)
+    if jump then
+      local riding = 0
+      for q = k - 1, 2, -1 do
+        local c, d = history[q - 1], history[q]
+        if d.t < depart.t or b.t - d.t > 180 then break end
+        if d.speed == 0 and c.wx and d.wx and (math.abs(c.wx - d.wx) > 1 or math.abs(c.wy - d.wy) > 1) then riding = riding + 1 end
+      end
+      if riding < 15 then return end
+    end
+  end
   local minutes = (NowT() - depart.t) / 60
   if minutes < 0.5 or minutes > 30 or not depart.x then return end
   local db = FogbreakerDB
@@ -1860,6 +1879,11 @@ ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 ev:SetScript("OnEvent", function(_, event, arg1, ...)
   if event == "ADDON_LOADED" and arg1 == ADDON then
     FogbreakerDB = FogbreakerDB or {}
+    -- raccourcis appris par erreur avant la 1.0.19 (portail de mage…) : un vrai raccourci entre
+    -- zones non voisines prend toujours plus d'une minute et demie
+    for k, v in pairs(FogbreakerDB.shortcuts or {}) do
+      if type(v) == "table" and v.n and v.n > 0 and v.sum / v.n < 1.5 then FogbreakerDB.shortcuts[k] = nil end
+    end
     for k, v in pairs(FogbreakerDB.fpNames or {}) do
       if type(v) == "string" and v:lower():find("^zz") then FogbreakerDB.fpNames[k] = nil end
     end

@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.19"] = { title = "Portals and Wavestrider Coast", notes = {
+    "A mage portal (or a summon) is no longer learned as a \"shortcut\": a position jump is only accepted after a real boat or zeppelin ride. The false Durotar > Tirisfal Glades 1-min shortcut is erased.",
+    "Wavestrider Coast (Dun Morogh) is now Alliance only: the game doesn't show it to the Horde. The Horde flight list is now checked in game on both continents.",
+  } },
   ["1.0.18"] = { title = "Flight list checked in game", notes = {
     "Horde flight list for Kalimdor checked against the game: it matches.",
     "Powderfuse Port removed from flight paths: the game only keeps an old, abandoned point there that can't be discovered. You still get there by the boat from Tanaris.",
