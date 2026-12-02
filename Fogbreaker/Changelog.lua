@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.5", date = "2026-12-02", title = "Flèche et trait vers la zone suivante",
+    notes = {
+      "Quand ta zone est terminée, la flèche montre d'elle-même le départ vers la meilleure zone suivante (sortie à pied, quai, maître de vol).",
+      "Un clic sur une option de « Et ensuite ? » : la flèche et un trait sur la carte du monde mènent jusqu'au marqueur. Ils s'effacent une fois le départ atteint ou quand tu changes de zone.",
+    },
+  },
+  {
     v = "1.0.4", date = "2026-12-02", title = "Passage Désolace - Serres-Rocheuses",
     notes = {
       "Le marqueur « À pied vers les Serres-Rocheuses » vise maintenant le vrai passage : le col de la combe de Nijel au nord de Désolace, qui débouche au sud-ouest du Val calciné. Il visait avant un point au hasard dans les montagnes.",

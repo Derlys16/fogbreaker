@@ -989,8 +989,15 @@ function ns.PlaceMarkers(list)
 end
 
 -- Un seul marqueur, sur une sous-zone précise
+local GotoRaw
 function ns.Goto(it)
   ns.arrowTarget = it          -- la flèche (Arrow.lua) suit le point choisi
+  local ok = GotoRaw(it)
+  if ns.RefreshArrow then ns.RefreshArrow() end
+  if ns.DrawMapPins then ns.DrawMapPins() end
+  return ok
+end
+GotoRaw = function(it)
   ns.ClearMarkers()
   local ok = AddOne(it, it.name)
   ns.placed = ok

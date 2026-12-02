@@ -188,6 +188,16 @@ function ns.DrawMapPins()
   if FogbreakerDB.mapPins == false then return end
 
   local route, px, py = ns.RouteForMap(mapID)
+  -- zone terminée, ou point choisi hors du trajet (« Et ensuite ? ») : un trait du joueur
+  -- jusqu'au départ suivi par la flèche
+  local target = ns.ArrowTarget and ns.ArrowTarget()
+  local inRoute = false
+  for _, it in ipairs(route or {}) do if it == target then inRoute = true end end
+  if target and not inRoute and target.x and target.map == mapID then
+    if not px and ns.PlayerZone and ns.PlayerZone() == mapID then px, py = ns.PlayerXY(mapID) end
+    route = { { x = target.x, y = target.y, map = mapID, index = "»", key = target.key or "next",
+      name = target.departName or target.name, nextOpt = true } }
+  end
   if not route or #route == 0 then return end
 
   -- points : le joueur (s'il est sur cette carte), puis le trajet

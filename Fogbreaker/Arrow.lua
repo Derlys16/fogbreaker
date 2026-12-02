@@ -37,6 +37,19 @@ f:SetScript("OnEnter", function(self)
 end)
 f:SetScript("OnLeave", GameTooltip_Hide)
 
+-- Départ conseillé vers la zone suivante (recalculé au plus toutes les 2 s)
+local nextCache = { t = nil, it = nil }
+local function NextTarget()
+  local now = GetTime and GetTime() or 0
+  if nextCache.t and now - nextCache.t < 2 then return nextCache.it end
+  nextCache.t, nextCache.it = now, nil
+  local here = ns.PlayerZone and ns.PlayerZone()
+  for _, o in ipairs(ns.NextItems and ns.NextItems() or {}) do
+    if o.x and o.map and o.map == here then nextCache.it = o; break end
+  end
+  return nextCache.it
+end
+
 -- La cible : le point choisi au clic (s'il reste à faire), sinon la première étape du trajet
 function ns.ArrowTarget()
   local st = ns.state
@@ -44,10 +57,18 @@ function ns.ArrowTarget()
   local chosen = ns.arrowTarget
   if chosen then
     for _, it in ipairs(route) do if it.key == chosen.key and it.x then return it end end
+    -- un point hors du trajet de la zone (« Et ensuite ? » : sortie à pied, quai, maître de vol) :
+    -- la flèche le suit tant que tu es sur sa carte et que tu ne l'as pas atteint
+    local here = ns.PlayerZone and ns.PlayerZone()
+    if not chosen.done and chosen.x and chosen.map and chosen.map == here then
+      local _, dist = ns.ArrowVector(chosen)
+      if not dist or dist > 15 then return chosen end
+    end
     ns.arrowTarget = nil
   end
   for _, it in ipairs(route) do if it.x then return it end end
-  return nil
+  -- zone terminée (ou capitale) : la flèche montre le départ du meilleur « Et ensuite ? »
+  return NextTarget()
 end
 
 -- Direction (radians, depuis le nord, sens trigonométrique), distance en mètres

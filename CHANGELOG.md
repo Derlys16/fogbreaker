@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.5 — Flèche et trait vers la zone suivante (2026-12-02)
+
+- Quand ta zone est terminée, la flèche montre d'elle-même le départ vers la meilleure zone suivante (sortie à pied, quai, maître de vol).
+- Un clic sur une option de « Et ensuite ? » : la flèche et un trait sur la carte du monde mènent jusqu'au marqueur. Ils s'effacent une fois le départ atteint ou quand tu changes de zone.
+
 ## v1.0.4 — Passage Désolace - Serres-Rocheuses (2026-12-02)
 
 - Le marqueur « À pied vers les Serres-Rocheuses » vise maintenant le vrai passage : le col de la combe de Nijel au nord de Désolace, qui débouche au sud-ouest du Val calciné. Il visait avant un point au hasard dans les montagnes.

@@ -957,6 +957,32 @@ do
   check(w and w.x == 55 and w.y == 4, "sortie de Désolace vers les Serres-Rocheuses : col de la combe de Nijel")
 end
 
+-- flèche hors trajet : suit le départ choisi dans « Et ensuite ? »
+do
+  playerMap = 1; for _, c in ipairs(ACH[2].crit) do c[2] = true end
+  ns.Invalidate(); ns.Update(false)
+  check(#ns.state.route == 0, "zone terminée : plus d'étape dans la zone")
+  local opts = ns.NextItems()
+  local o
+  for _, x in ipairs(opts) do if x.x and x.map == 1 then o = x; break end end
+  if o then
+    check(ns.ArrowTarget() and ns.ArrowTarget().nextOpt, "zone terminée : la flèche montre d'elle-même le départ vers la zone suivante")
+    ns.ItemClick(o, "LeftButton")
+    check(ns.ArrowTarget() == o, "clic sur « Et ensuite ? » : la flèche suit ce départ")
+    ns.ArrowTick()
+  end
+  -- départ choisi hors du trajet, zone terminée : la flèche et le trait le suivent
+  ppx, ppy = 0.40, 0.40
+  local dep = { nextOpt = true, x = 70, y = 20, map = 1, name = "Les Serres-Rocheuses", departName = "vers la sortie" }
+  ns.Goto(dep)
+  check(ns.ArrowTarget() == dep, "zone terminée : la flèche suit le départ choisi")
+  ns.ArrowTick(); ns.DrawMapPins()
+  ppx, ppy = 0.70, 0.20
+  check(ns.ArrowTarget() ~= dep, "départ atteint : la flèche le lâche")
+  for _, c in ipairs(ACH[2].crit) do c[2] = false end
+  ns.arrowTarget = nil; ns.Invalidate(); ns.Update(false)
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

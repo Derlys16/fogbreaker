@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.5"] = { title = "Arrow and line to the next zone", notes = {
+    "When your zone is done, the arrow points by itself to the departure toward the best next zone (exit on foot, dock, flight master).",
+    "Click a \"What's next?\" option: the arrow and a line on the world map lead to the waypoint. They go away once you reach it or change zones.",
+  } },
   ["1.0.4"] = { title = "Desolace - Stonetalon pass", notes = {
     "The \"On foot to Stonetalon Mountains\" waypoint now aims at the real pass: Nijel's Point pass north of Desolace, which comes out southwest of the Charred Vale. It used to aim at a random spot in the mountains.",
   } },
