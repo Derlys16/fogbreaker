@@ -92,8 +92,6 @@ local SEED_PASSES = {
 }
 
 local SEED_SHORTCUTS = {
-  ["Stranglethorn Vale>Durotar"] = { min = 6, m = 1434, x = 26, y = 73,
-    label = L("Bateau de Baie-du-Butin, puis saute à l'eau vers Durotar") },
   -- relevé en jeu : ~2 min de Mulgore (nord-ouest) à Désolace par Shen'dralas
   ["Mulgore>Desolace"] = { min = 2.2, m = 1412, x = 40, y = 18,
     label = L("Par Shen'dralas, le plateau de Guette-ciel, jusqu'à Désolace") },

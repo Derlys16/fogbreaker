@@ -11,6 +11,24 @@ local BAR_TEX = "Interface\\TargetingFrame\\UI-StatusBar"
 local CHECK_TEX = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local FLY_ICON = "|TInterface\\TaxiFrame\\UI-Taxi-Icon-Green:14|t"
 local BLUE = "|cff8fd3ff"
+-- style « carnet de voyage » (fenêtre principale) : textures générées par art/journal_textures.py
+local J = "Interface\\AddOns\\Fogbreaker\\Media\\journal\\"
+local TITLE_FONT = "Fonts\\MORPHEUS.TTF"
+local TICK_TEX = J .. "tick"
+local TAXI_TEX = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green"
+
+-- Titre de section à la manière d'un carnet : lettres gravées, filet d'encre dorée dessous
+local function JournalTitle(fs, size)
+  if fs.SetFont then fs:SetFont(TITLE_FONT, size or 15) end
+  fs:SetTextColor(0.96, 0.82, 0.52)
+  if fs.SetShadowColor then fs:SetShadowColor(0, 0, 0, 0.9); fs:SetShadowOffset(1, -1) end
+end
+local function Divider(parent, layer)
+  local t = parent:CreateTexture(nil, layer or "ARTWORK")
+  t:SetTexture(J .. "divider"); t:SetHeight(8)
+  return t
+end
+ns.JournalTitle, ns.JournalDivider = JournalTitle, Divider
 
 local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 
@@ -47,7 +65,16 @@ local function Bar(parent, height)
   bar:SetStatusBarTexture(BAR_TEX)
   bar:SetMinMaxValues(0, 1)
   local bg = bar:CreateTexture(nil, "BACKGROUND")
-  bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.5)
+  bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.04, 0.02, 0.75)
+  -- liseré doré, comme une jauge dessinée dans le carnet
+  for _, side in ipairs({
+    { "TOPLEFT", -1, 1, "TOPRIGHT", 1, 1, "h" }, { "BOTTOMLEFT", -1, -1, "BOTTOMRIGHT", 1, -1, "h" },
+    { "TOPLEFT", -1, 1, "BOTTOMLEFT", -1, -1, "v" }, { "TOPRIGHT", 1, 1, "BOTTOMRIGHT", 1, -1, "v" } }) do
+    local l = bar:CreateTexture(nil, "OVERLAY")
+    l:SetColorTexture(0.84, 0.67, 0.38, 0.55)
+    l:SetPoint(side[1], side[2], side[3]); l:SetPoint(side[4], side[5], side[6])
+    if side[7] == "h" then l:SetHeight(1) else l:SetWidth(1) end
+  end
   bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   bar.text:SetPoint("CENTER")
   function bar:Set(done, total)
@@ -89,11 +116,24 @@ main:SetClampedToScreen(true)
 main:Hide()
 if main.SetBackdrop then
   main:SetBackdrop({
-    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-    tile = true, tileSize = 32, edgeSize = 32,
-    insets = { left = 11, right = 12, top = 12, bottom = 11 },
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = false, edgeSize = 16,
+    insets = { left = 4, right = 4, top = 4, bottom = 4 },
   })
+  if main.SetBackdropBorderColor then main:SetBackdropBorderColor(0.72, 0.55, 0.3, 1) end
+end
+-- la page du carnet, une rose des vents en filigrane, des ornements dorés aux angles
+local pageTex = main:CreateTexture(nil, "BACKGROUND")
+pageTex:SetPoint("TOPLEFT", 4, -4); pageTex:SetPoint("BOTTOMRIGHT", -4, 4)
+pageTex:SetTexture(J .. "page")
+local rose = main:CreateTexture(nil, "BORDER")
+rose:SetSize(230, 230); rose:SetPoint("BOTTOMRIGHT", -14, 14)
+rose:SetTexture(J .. "compass"); rose:SetAlpha(0.07)
+for _, c in ipairs({ { "TOPLEFT", 0, 1, 0, 1, 6, -6 }, { "TOPRIGHT", 1, 0, 0, 1, -6, -6 },
+                     { "BOTTOMLEFT", 0, 1, 1, 0, 6, 6 }, { "BOTTOMRIGHT", 1, 0, 1, 0, -6, 6 } }) do
+  local t = main:CreateTexture(nil, "BORDER")
+  t:SetSize(36, 36); t:SetPoint(c[1], c[6], c[7])
+  t:SetTexture(J .. "corner"); t:SetTexCoord(c[2], c[3], c[4], c[5]); t:SetAlpha(0.85)
 end
 main:SetScript("OnDragStart", main.StartMoving)
 main:SetScript("OnDragStop", function(self)
@@ -108,8 +148,9 @@ headIcon:SetSize(38, 38); headIcon:SetPoint("TOPLEFT", 20, -18)
 headIcon:SetTexture(LOGO)
 
 local headTitle = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-headTitle:SetPoint("TOPLEFT", headIcon, "TOPRIGHT", 10, -2)
+headTitle:SetPoint("TOPLEFT", headIcon, "TOPRIGHT", 10, 0)
 headTitle:SetText("Fogbreaker")
+JournalTitle(headTitle, 22)
 
 local headSub = main:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 headSub:SetPoint("TOPLEFT", headTitle, "BOTTOMLEFT", 0, -4)
@@ -162,12 +203,26 @@ local currentTab = 1
 local Refresh
 
 local TAB_NAMES = { L("Zone"), L("Azeroth"), L("Vols"), L("Données"), L("Notes") }
+local TAB_ICONS = { "Interface\\Icons\\INV_Misc_Spyglass_02", "Interface\\Icons\\INV_Misc_Map_01",
+  "Interface\\Icons\\Ability_Mount_Wyvern_01", "Interface\\Icons\\INV_Misc_Book_09", "Interface\\Icons\\INV_Scroll_03" }
+-- le bord des onglets : ils sont posés sur ce filet, comme des marque-pages de cuir
+local tabLine = main:CreateTexture(nil, "ARTWORK")
+tabLine:SetHeight(1); tabLine:SetPoint("TOPLEFT", 14, -93); tabLine:SetPoint("TOPRIGHT", -14, -93)
+tabLine:SetColorTexture(0.84, 0.67, 0.38, 0.6)
 for i, name in ipairs(TAB_NAMES) do
-  local b = CreateFrame("Button", nil, main, "UIPanelButtonTemplate")
-  b:SetSize(69, 24)
-  b:SetPoint("TOPLEFT", 20 + (i - 1) * 71, -66)
-  ns.TS(b, name)
-  b:SetScript("OnClick", function() ns.SelectTab(i) end)
+  local b = CreateFrame("Button", nil, main)
+  b:SetSize(69, 27)
+  b:SetPoint("TOPLEFT", 18 + (i - 1) * 71, -66)
+  b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetTexture(J .. "tab")
+  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(16, 16); b.icon:SetPoint("LEFT", 6, -1)
+  b.icon:SetTexture(TAB_ICONS[i]); b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  b.label:SetPoint("LEFT", b.icon, "RIGHT", 3, 0); b.label:SetPoint("RIGHT", -3, -1)
+  b.label:SetJustifyH("LEFT"); b.label:SetWordWrap(false)
+  ns.TS(b.label, name)
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 2, -2); hl:SetPoint("BOTTOMRIGHT", -2, 0)
+  hl:SetColorTexture(1, 0.85, 0.5, 0.1)
+  b:SetScript("OnClick", function() ns.SelectTab(i); Sound("IG_MAINMENU_OPTION_CHECKBOX_ON") end)
   tabs[i] = b
 
   local p = CreateFrame("Frame", nil, main)
@@ -180,8 +235,11 @@ end
 function ns.SelectTab(i)
   currentTab = i
   for j = 1, #tabs do
-    if j == i then tabs[j]:LockHighlight(); pages[j]:Show()
-    else tabs[j]:UnlockHighlight(); pages[j]:Hide() end
+    local on = j == i
+    tabs[j].bg:SetTexture(J .. (on and "tab_on" or "tab"))
+    tabs[j].label:SetTextColor(on and 1 or 0.72, on and 0.86 or 0.6, on and 0.55 or 0.42)
+    tabs[j].icon:SetDesaturated(not on); tabs[j].icon:SetAlpha(on and 1 or 0.75)
+    if on then pages[j]:Show() else pages[j]:Hide() end
   end
   Refresh()
 end
@@ -191,6 +249,7 @@ local zp = pages[1]
 
 local zName = zp:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 zName:SetPoint("TOPLEFT", 0, -2); zName:SetPoint("RIGHT", 0, 0); zName:SetJustifyH("LEFT")
+JournalTitle(zName, 19)
 
 local zBar = Bar(zp, 18)
 zBar:SetPoint("TOPLEFT", 0, -28); zBar:SetPoint("RIGHT", 0, 0)
@@ -256,7 +315,7 @@ local function DestItem(o, best)
     step = ns.FirstStepText(o.first, ZoneNameOf), hops = ns.HopsText(o.hops, ZoneNameOf), nhops = #o.hops,
     cost = math.max(1, math.floor(o.cost + 0.5)), tag = o.row.tag, focus = o.focus, left = o.row.total - o.row.done,
     cont = o.row.info and o.row.info[1], lmin = o.row.info and o.row.info[2], lmax = o.row.info and o.row.info[3],
-    hostile = o.row.hostile,
+    hostile = o.row.hostile, icon = o.row.icon,
     departName = d and d.name, x = d and d.x, y = d and d.y, map = d and d.map or (st and st.mapID),
     learned = d and d.learned, kind = o.first and o.first.kind, via = o.first and ns.PassVia and ns.PassVia(o.first.from, o.first.to),
   }
@@ -452,17 +511,21 @@ local function ZoneRow(i)
   local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
   r.stripe = r:CreateTexture(nil, "BACKGROUND"); r.stripe:SetAllPoints()
   r.stripe:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.03 or 0)
-  -- en-tête de section : un filet doré sous le titre
-  r.line = r:CreateTexture(nil, "ARTWORK")
-  r.line:SetHeight(1); r.line:SetPoint("BOTTOMLEFT", 0, 3); r.line:SetPoint("RIGHT", 0, 0)
-  r.line:SetColorTexture(1, 0.82, 0, 0.3)
+  -- en-tête de section : un filet d'encre dorée sous le titre
+  r.line = Divider(r)
+  r.line:SetPoint("BOTTOMLEFT", 30, 1); r.line:SetPoint("BOTTOMRIGHT", -30, 1)
   r.icon = r:CreateTexture(nil, "OVERLAY")
-  r.icon:SetSize(18, 18); r.icon:SetPoint("LEFT", 18, 0)
+  r.icon:SetSize(20, 20); r.icon:SetPoint("LEFT", 14, 0)
+  -- pastille numérotée des étapes
+  r.seal = r:CreateTexture(nil, "ARTWORK")
+  r.seal:SetSize(22, 22); r.seal:SetPoint("LEFT", 13, 0); r.seal:SetTexture(J .. "seal")
+  r.sealNum = r:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  r.sealNum:SetPoint("CENTER", r.seal, "CENTER", 0, 0)
 
   r.num = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   r.num:SetPoint("LEFT", 2, 0); r.num:SetWidth(36); r.num:SetJustifyH("RIGHT")
   r.check = r:CreateTexture(nil, "OVERLAY")
-  r.check:SetSize(16, 16); r.check:SetPoint("LEFT", 10, 0); r.check:SetTexture(CHECK_TEX)
+  r.check:SetSize(16, 16); r.check:SetPoint("LEFT", 16, 0); r.check:SetTexture(TICK_TEX)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
   r.info = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -479,13 +542,15 @@ end
 local function UseRow(i, it, kind)
   local r = ZoneRow(i)
   r.item = it; r:Show()
-  r.num:Hide(); r.check:Hide(); r.icon:Hide(); r.line:Hide(); r.info:SetText("")
+  r.num:Hide(); r.check:Hide(); r.icon:Hide(); r.line:Hide(); r.seal:Hide(); r.sealNum:Hide(); r.info:SetText("")
+  r.icon:SetTexCoord(0, 1, 0, 1)
   r.stripe:SetShown(kind == nil)
   r.name:ClearAllPoints()
+  r.name:SetJustifyH(kind == "head" and "CENTER" or "LEFT")
   if kind == "head" then
     r.line:Show()
-    r.name:SetFontObject("GameFontNormal")
-    r.name:SetPoint("LEFT", 2, 0); r.name:SetPoint("RIGHT", -110, 0)
+    r.name:SetFontObject("GameFontNormal"); JournalTitle(r.name, 15)
+    r.name:SetPoint("TOPLEFT", 0, -1); r.name:SetPoint("TOPRIGHT", 0, -1)
   elseif kind == "link" then
     r.name:SetFontObject("GameFontHighlightSmall")
     r.name:SetPoint("LEFT", 42, 0); r.name:SetPoint("RIGHT", -110, 0)
@@ -494,6 +559,15 @@ local function UseRow(i, it, kind)
     r.name:SetPoint("LEFT", 42, 0); r.name:SetPoint("RIGHT", -110, 0)
   end
   return r
+end
+
+local function ShowSeal(r, text)
+  r.seal:Show(); r.sealNum:SetText(text); r.sealNum:Show()
+end
+local function ShowIcon(r, tex, crop)
+  r.icon:SetTexture(tex)
+  if crop then r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+  r.icon:Show()
 end
 
 local MOODS = {
@@ -535,13 +609,14 @@ local function RefreshZone()
     i = i + 1
     local r = UseRow(i, it)
     local goal = IsGoal(it)
-    r.num:SetText(goal and (GREEN .. "»|r") or mark); r.num:Show()
+    ShowIcon(r, it.icon or MAP_ICON, true)
+    if not (goal or it.best) then r.icon:SetDesaturated(true) else r.icon:SetDesaturated(false) end
     local detail
     if mark then detail = (it.nhops or 0) > 1 and it.hops or it.step
     else
       detail = string.format(T("%d à explorer · niv. %d-%d"), it.left or 0, it.lmin or 0, it.lmax or 0)
     end
-    local color = goal and GOLD or (it.best and GOLD) or (it.tag == "high" and GREY) or ""
+    local color = (goal or it.best) and GOLD or (it.tag == "high" and GREY) or ""
     r.name:SetText(color .. it.name .. "|r" .. GREY .. "  " .. detail .. "|r")
     r.info:SetText((goal and (GREEN .. T("cap  ") .. "|r") or "") .. "~" .. it.cost .. T(" min"))
   end
@@ -549,12 +624,12 @@ local function RefreshZone()
   -- « Et ensuite ? » : les suggestions, puis le choix libre
   local function ShowNext()
     local items = ns.NextItems()
-    Head(GOLD .. T("Et ensuite ?") .. "|r")
-    for _, it in ipairs(items) do DestRow(it, it.best and (GOLD .. "»|r") or (GREY .. "·|r")) end
+    Head(T("Et ensuite ?"))
+    for _, it in ipairs(items) do DestRow(it, true) end
     i = i + 1
     local r = UseRow(i, { action = OpenPicker, tip = { T("Choisir une autre destination"),
       T("Toutes les zones qui te restent à explorer, de la plus proche à la plus lointaine, même hors des suggestions (autre continent, zone de plus haut niveau…).") } }, "link")
-    r.icon:SetTexture(PICK_ICON); r.icon:Show()
+    ShowIcon(r, PICK_ICON, true)
     r.name:SetText(BLUE .. T("Choisir une autre destination…") .. "|r")
   end
 
@@ -569,7 +644,7 @@ local function RefreshZone()
       local any = false
       for _, it in ipairs(items) do
         if it.cont == cont then
-          if not any then Head(GOLD .. (cont == "EK" and T("Royaumes de l'Est") or T("Kalimdor")) .. "|r"); any = true end
+          if not any then Head(cont == "EK" and T("Royaumes de l'Est") or T("Kalimdor")); any = true end
           DestRow(it, nil)
         end
       end
@@ -636,7 +711,7 @@ local function RefreshZone()
       for _, it in ipairs(st.route) do   -- points de vol à prendre avant de partir
         i = i + 1
         local r = UseRow(i, it)
-        r.num:SetText(FLY_ICON); r.num:Show()
+        ShowIcon(r, TAXI_TEX)
         r.name:SetText(BLUE .. T("Vol : ") .. it.name .. "|r")
         r.info:SetText(InfoText(it))
       end
@@ -656,16 +731,17 @@ local function RefreshZone()
   zMood:SetText(mood .. (ns.placed and (GREEN .. T("  Marqueurs posés.|r")) or "") .. relief)
   bPlace:Enable()
 
-  Head(GOLD .. string.format(T("À explorer (%d)"), #st.missing) .. "|r")
+  Head(string.format(T("À explorer (%d)"), #st.missing))
   for _, it in ipairs(st.route) do
     i = i + 1
     local row = UseRow(i, it)
-    row.num:SetText((it.hop and FLY_ICON or (it.fp and (GOLD .. it.index .. "|r" .. FLY_ICON)) or (GOLD .. it.index .. ".|r"))
-      .. (ns.IsNext(it) and "|TInterface\\COMMON\\Indicator-Yellow:10|t" or "")); row.num:Show()
+    local nextMark = ns.IsNext(it) and " |TInterface\\COMMON\\Indicator-Yellow:10|t" or ""
     if it.hop then
+      ShowIcon(row, TAXI_TEX)
       row.name:SetText(BLUE .. it.name .. "|r" .. GREY .. T("  depuis ") .. it.depName .. "|r")
     else
-      row.name:SetText(it.fp and (BLUE .. T("Vol : ") .. it.name .. "|r") or it.name)
+      ShowSeal(row, GOLD .. it.index .. "|r")
+      row.name:SetText((it.fp and (BLUE .. T("Vol : ") .. it.name .. "|r") or it.name) .. nextMark)
     end
     row.info:SetText(InfoText(it))
   end
@@ -867,11 +943,10 @@ local function NewHeadRow()
   local r = CreateFrame("Frame", nil, aContent)
   r:SetHeight(HEAD_H)
   r.text = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  r.text:SetPoint("BOTTOMLEFT", 2, 3); r.text:SetPoint("RIGHT", -4, 0); r.text:SetJustifyH("LEFT")
-  r.text:SetWordWrap(false)
-  local line = r:CreateTexture(nil, "ARTWORK")
-  line:SetHeight(1); line:SetPoint("BOTTOMLEFT", 0, 0); line:SetPoint("BOTTOMRIGHT", 0, 0)
-  line:SetColorTexture(1, 0.82, 0, 0.3)
+  r.text:SetPoint("BOTTOMLEFT", 0, 7); r.text:SetPoint("BOTTOMRIGHT", 0, 7); r.text:SetJustifyH("CENTER")
+  r.text:SetWordWrap(false); JournalTitle(r.text, 14)
+  local line = Divider(r)
+  line:SetPoint("BOTTOMLEFT", 30, 0); line:SetPoint("BOTTOMRIGHT", -30, 0)
   return r
 end
 
@@ -1193,10 +1268,10 @@ local function FlightHead(i)
   local h = CreateFrame("Frame", nil, vContent)
   h:SetHeight(22)
   h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  h.text:SetPoint("BOTTOMLEFT", 2, 3)
-  local line = h:CreateTexture(nil, "ARTWORK")
-  line:SetHeight(1); line:SetPoint("BOTTOMLEFT", 0, 0); line:SetPoint("BOTTOMRIGHT", 0, 0)
-  line:SetColorTexture(1, 0.82, 0, 0.3)
+  h.text:SetPoint("BOTTOMLEFT", 0, 7); h.text:SetPoint("BOTTOMRIGHT", 0, 7); h.text:SetJustifyH("CENTER")
+  JournalTitle(h.text, 14)
+  local line = Divider(h)
+  line:SetPoint("BOTTOMLEFT", 30, 0); line:SetPoint("BOTTOMRIGHT", -30, 0)
   vHeads[i] = h
   return h
 end
@@ -1285,10 +1360,10 @@ local dp = pages[4]
 
 local function Section(text, y)
   local fs = dp:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  fs:SetPoint("TOPLEFT", 0, y); ns.TS(fs, text)
-  local line = dp:CreateTexture(nil, "ARTWORK")
-  line:SetHeight(1); line:SetPoint("TOPLEFT", 0, y - 16); line:SetPoint("RIGHT", dp, "RIGHT", 0, 0)
-  line:SetColorTexture(1, 0.82, 0, 0.3)
+  fs:SetPoint("TOPLEFT", 0, y + 1); fs:SetPoint("RIGHT", dp, "RIGHT", 0, 0); fs:SetJustifyH("CENTER")
+  JournalTitle(fs, 14); ns.TS(fs, text)
+  local line = Divider(dp)
+  line:SetPoint("TOPLEFT", 30, y - 14); line:SetPoint("RIGHT", dp, "RIGHT", -30, 0)
   return fs
 end
 local function Lines(y)

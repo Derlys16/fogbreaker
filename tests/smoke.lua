@@ -456,9 +456,12 @@ do
   local h1, hs = ns.FirstHopTo("Tanaris")
   local kinds = {}
   for _, h in ipairs(hs or {}) do kinds[#kinds + 1] = h.kind .. ">" .. h.to end
-  check(h1 and h1.kind == "boat" and h1.to == "The Barrens", "Strangleronce > Tanaris : bateau pour Cabestan puis vol (" .. table.concat(kinds, ", ") .. ")")
+  local learned = false
+  for _, h in ipairs(hs or {}) do if h.kind == "learned" then learned = true end end
+  check(h1 and (h1.kind == "boat" or h1.kind == "zep") and not learned and hs[#hs].kind == "fly",
+    "Strangleronce > Tanaris : un transport puis le vol, sans saut du bateau (" .. table.concat(kinds, ", ") .. ")")
   local hd = ns.FirstHopTo("Durotar")
-  check(hd and hd.kind == "learned", "Strangleronce > Durotar : le saut du bateau reste le plus court")
+  check(hd and hd.kind ~= "learned", "Strangleronce > Durotar : plus de saut du bateau (" .. tostring(hd and hd.kind) .. ")")
   ns.FPKnown = oldKnown; ns.Invalidate()
   C_Map.GetWorldPosFromMapPos = oldW
   faction = "Alliance"
@@ -591,7 +594,7 @@ end
 do
   FogbreakerDB.shortcuts = nil
   local shortcut = ns.Shortcuts()["Stranglethorn Vale>Durotar"]
-  check(shortcut and shortcut.min == 6 and not shortcut.own, "raccourci connu d'avance : bateau de Baie-du-Butin puis nage vers Durotar")
+  check(not shortcut, "plus de raccourci « saute du bateau » connu d'avance : le bateau pour Cabestan suffit")
   -- le joueur attend 20 s au quai de Baie-du-Butin, puis 5 min plus tard arrive à Durotar
   playerMap = 1434; ppx, ppy = 0.26, 0.73
   for _ = 1, 20 do clock = clock + 1; ns.TrailTick() end

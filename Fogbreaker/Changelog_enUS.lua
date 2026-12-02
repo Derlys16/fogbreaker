@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.27"] = { title = "The travel journal", notes = {
+    "New look for the main window, like a travel journal: aged page, gold corner ornaments, a faint compass rose, leather tabs with icons, engraved section titles underlined with an ink flourish.",
+    "Zone tab: numbered steps in seals, ink ticks for explored subzones, each zone's icon in \"What next?\".",
+    "The \"jump off the boat toward Durotar\" shortcut is removed from the base: the boat to Ratchet (or the zeppelin) does better.",
+  } },
   ["1.0.26"] = { title = "More sensible routes after a shortcut", notes = {
     "Fix: to reach Tanaris from Stranglethorn, the addon suggested jumping off the boat toward Durotar and then taking a flight. It now suggests the boat to Ratchet, then the flight. A learned shortcut (jumping off a boat, a tunnel…) rarely ends at a flight master: a flight right after it now counts the walk to reach one.",
   } },

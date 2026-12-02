@@ -1,5 +1,11 @@
 # Notes de version — Fogbreaker
 
+## v1.0.27 — Le carnet de voyage (2026-12-02)
+
+- Nouvelle apparence de la fenêtre principale, façon carnet de voyage : page vieillie, ornements dorés aux angles, rose des vents en filigrane, onglets de cuir avec icônes, titres de section gravés soulignés d'un filet d'encre.
+- Onglet Zone : étapes numérotées dans des pastilles, coches à l'encre pour les sous-zones explorées, icône de chaque zone dans « Et ensuite ? ».
+- Le raccourci « saute du bateau vers Durotar » est retiré de la base : le bateau jusqu'à Cabestan (ou le zeppelin) fait mieux.
+
 ## v1.0.26 — Trajets plus logiques après un raccourci (2026-12-02)
 
 - Correction : pour aller vers Tanaris depuis Strangleronce, l'addon proposait de sauter du bateau vers Durotar puis de prendre un vol. Il propose maintenant le bateau jusqu'à Cabestan puis le vol. Un raccourci appris (saut du bateau, tunnel…) arrive rarement au maître de vol : un vol juste après compte désormais le trajet pour le rejoindre.
