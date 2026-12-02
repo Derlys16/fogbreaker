@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.20", date = "2026-12-02", title = "L'icône de Fogbreaker",
+    notes = {
+      "Fogbreaker a son icône (la boussole sur la carte dans le brouillard) : dans la liste des addons, en haut de la fenêtre et sur le bouton de la minicarte.",
+    },
+  },
+  {
     v = "1.0.19", date = "2026-12-02", title = "Portails et Côte de Vaguerouage",
     notes = {
       "Un portail de mage (ou une invocation) n'est plus appris comme un « raccourci » : un saut de position n'est accepté qu'après un vrai trajet en bateau ou en zeppelin. Le faux raccourci Durotar > Clairières de Tirisfal en 1 min est effacé.",

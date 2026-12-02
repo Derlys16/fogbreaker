@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.20"] = { title = "The Fogbreaker icon", notes = {
+    "Fogbreaker has its own icon (the compass on a fogged map): in the addon list, at the top of the window and on the minimap button.",
+  } },
   ["1.0.19"] = { title = "Portals and Wavestrider Coast", notes = {
     "A mage portal (or a summon) is no longer learned as a \"shortcut\": a position jump is only accepted after a real boat or zeppelin ride. The false Durotar > Tirisfal Glades 1-min shortcut is erased.",
     "Wavestrider Coast (Dun Morogh) is now Alliance only: the game doesn't show it to the Horde. The Horde flight list is now checked in game on both continents.",

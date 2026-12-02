@@ -5,6 +5,8 @@ local L = function(s) return s end                     -- texte à traduire plus
 local W, H = 390, 500
 local GOLD, GREY, GREEN, RED = "|cffffd100", "|cff9d9d9d", "|cff7fff7f", "|cffff7f7f"
 local MAP_ICON = "Interface\\Icons\\INV_Misc_Map_01"
+local LOGO = "Interface\\AddOns\\Fogbreaker\\Media\\icon"          -- l'icône de Fogbreaker
+local LOGO_ROUND = "Interface\\AddOns\\Fogbreaker\\Media\\minimap"
 local BAR_TEX = "Interface\\TargetingFrame\\UI-StatusBar"
 local CHECK_TEX = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local FLY_ICON = "|TInterface\\TaxiFrame\\UI-Taxi-Icon-Green:14|t"
@@ -103,7 +105,7 @@ tinsert(UISpecialFrames, "FogbreakerMain")   -- Échap ferme la fenêtre
 
 local headIcon = main:CreateTexture(nil, "ARTWORK")
 headIcon:SetSize(38, 38); headIcon:SetPoint("TOPLEFT", 20, -18)
-headIcon:SetTexture(MAP_ICON)
+headIcon:SetTexture(LOGO)
 
 local headTitle = main:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 headTitle:SetPoint("TOPLEFT", headIcon, "TOPRIGHT", 10, -2)
@@ -444,7 +446,7 @@ local function RefreshZone()
   local st = ns.state or ns.ZoneState()
   for _, r in ipairs(zRows) do r:Hide(); r.item = nil end
   cbAuto:SetChecked(FogbreakerDB.auto)
-  headIcon:SetTexture((st.ach and st.ach.icon) or MAP_ICON)
+  headIcon:SetTexture(LOGO)
 
   local function ShowNext(startIndex)
     local i = startIndex
@@ -1490,8 +1492,8 @@ local mbBg = mb:CreateTexture(nil, "BACKGROUND")
 mbBg:SetSize(20, 20); mbBg:SetPoint("TOPLEFT", 7, -5)
 mbBg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
 local mbIcon = mb:CreateTexture(nil, "ARTWORK")
-mbIcon:SetSize(18, 18); mbIcon:SetPoint("TOPLEFT", 7, -6)
-mbIcon:SetTexture(MAP_ICON); mbIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+mbIcon:SetSize(20, 20); mbIcon:SetPoint("TOPLEFT", 6, -5)
+mbIcon:SetTexture(LOGO_ROUND)
 local mbBorder = mb:CreateTexture(nil, "OVERLAY")
 mbBorder:SetSize(53, 53); mbBorder:SetPoint("TOPLEFT")
 mbBorder:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
