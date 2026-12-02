@@ -80,7 +80,7 @@ function ns.Shortcuts()
   local out = {}
   for k, s in pairs(SEED_SHORTCUTS) do out[k] = s end
   if ns.NetShortcuts then for k, s in pairs(ns.NetShortcuts()) do out[k] = s end end
-  for k, s in pairs(ExploreForeverDB.shortcuts or {}) do
+  for k, s in pairs(FogbreakerDB.shortcuts or {}) do
     if s.n and s.n > 0 then
       out[k] = { min = s.sum / s.n, m = s.m, x = s.x, y = s.y, label = out[k] and out[k].label, own = true }
     end
@@ -365,7 +365,7 @@ NextOptionsCore = function(max)
   if st and st.ach and st.ach.data then here = st.ach.data.name
   elseif st and st.zoneName then local z = ns.FindDataZone(ns.norm(st.zoneName)); here = z and z.name end
   if not here then return {} end
-  local filter = ExploreForeverDB.azFilter
+  local filter = FogbreakerDB.azFilter
   local E = Edges(KnownFlightZones(), my, ns.Hearth and ns.Hearth())
   local dist, prev = Dijkstra(E, here)
   local cands = {}
@@ -418,7 +418,7 @@ local function MapOfZone(zone)
 end
 
 function ns.WalkDepart(fromZone, toZone, fromMap)
-  local learned = (ExploreForeverDB.passes and ExploreForeverDB.passes[fromZone .. ">" .. toZone])
+  local learned = (FogbreakerDB.passes and FogbreakerDB.passes[fromZone .. ">" .. toZone])
     or (ns.NetPass and ns.NetPass(fromZone .. ">" .. toZone))
     or SEED_PASSES[fromZone .. ">" .. toZone]
   if learned then return { x = learned.x, y = learned.y, map = learned.m, name = T("au passage"), learned = true } end

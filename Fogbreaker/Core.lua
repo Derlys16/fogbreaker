@@ -168,7 +168,7 @@ local function Criteria(a)
   for i = 1, n do
     local str, _, done, _, _, _, _, _, _, critID = GetAchievementCriteriaInfo(a.id, i)
     local item = { name = str, key = KeyFor(a.id, critID, i), map = a.mapID, done = done and true or false }
-    local o = ExploreForeverDB.pos[item.key]
+    local o = FogbreakerDB.pos[item.key]
     local exact = ns.CRIT and critID and ns.CRIT[critID]
     -- priorité : tes relevés > position exacte du guide > import > estimation de la base
     if o and o.src ~= "import" then
@@ -235,7 +235,7 @@ local cache = {}
 ns.cacheVersion = 0
 function ns.Invalidate() ns.cacheVersion = ns.cacheVersion + 1 end
 function ns.Cached(name, key, ttl, fn)
-  local db = ExploreForeverDB or {}
+  local db = FogbreakerDB or {}
   local k = table.concat({ tostring(key), ns.cacheVersion, ns.netVersion or 0, ns.lang or "",
     tostring(db.azFilter), tostring(db.flights), tostring(db.hideDone) }, "#")
   local now = GetTime and GetTime() or 0
@@ -281,7 +281,7 @@ local SEED_LEGS = {
 local SEED_RUGGED = { ["Ashenvale"] = 1.404, ["Durotar"] = 1.182, ["Azshara"] = 1.049 }
 
 function ns.Ratio(zone, ka, kb)
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   if db.legs and ka and kb then
     local s = db.legs[LegKey(ka, kb)]
     if s and s.n > 0 then return s.sum / s.n, "pair" end
@@ -474,7 +474,7 @@ local function Order(items, px, py, zone)
   end
   local out = {}
   local start = { x = px or 50, y = py or 50 }
-  local forced = ExploreForeverDB.nextKey
+  local forced = FogbreakerDB.nextKey
   if forced ~= nil then
     for i, it in ipairs(known) do
       if it.key == forced then
@@ -545,15 +545,15 @@ ns.MyFaction = MyFaction
 
 local function CharFP()
   local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
-  ExploreForeverDB.fp = ExploreForeverDB.fp or {}
-  ExploreForeverDB.fp[key] = ExploreForeverDB.fp[key] or { known = {}, synced = false }
-  ExploreForeverDB.fp[key].mapSync = ExploreForeverDB.fp[key].mapSync or {}
-  return ExploreForeverDB.fp[key]
+  FogbreakerDB.fp = FogbreakerDB.fp or {}
+  FogbreakerDB.fp[key] = FogbreakerDB.fp[key] or { known = {}, synced = false }
+  FogbreakerDB.fp[key].mapSync = FogbreakerDB.fp[key].mapSync or {}
+  return FogbreakerDB.fp[key]
 end
 
 -- Nom affiché d'un point de vol : celui vu en jeu, sinon le nom français de la base
 local function FPName(f)
-  local learned = ExploreForeverDB.fpNames and ExploreForeverDB.fpNames[f[1]]
+  local learned = FogbreakerDB.fpNames and FogbreakerDB.fpNames[f[1]]
   if learned then return learned end
   if ns.lang == "fr" then return f[6] or f[1] end
   return f[1]           -- nom anglais de la base, faute d'avoir vu le nom dans ton jeu
@@ -565,10 +565,10 @@ local function LearnName(gameName)
   if not gameName or gameName == "" then return end
   local short = gameName:match("^([^,]+)") or gameName
   local n = norm(short)
-  ExploreForeverDB.fpNames = ExploreForeverDB.fpNames or {}
+  FogbreakerDB.fpNames = FogbreakerDB.fpNames or {}
   for _, list in pairs(ns.FP or {}) do
     for _, f in ipairs(list) do
-      if score(n, f.alts) > 0 then ExploreForeverDB.fpNames[f[1]] = short; return end
+      if score(n, f.alts) > 0 then FogbreakerDB.fpNames[f[1]] = short; return end
     end
   end
 end
@@ -767,7 +767,7 @@ function ns.RouteForMap(mapID)
   if not a then return nil end
   local all = {}
   for _, it in ipairs(Criteria(a)) do if not it.done then all[#all + 1] = it end end
-  if ExploreForeverDB.flights ~= false then
+  if FogbreakerDB.flights ~= false then
     for _, f in ipairs(ns.MissingFlights(a.data, mapID)) do all[#all + 1] = f end
   end
   local route = Order(all, nil, nil, a.data and a.data.name)
@@ -789,7 +789,7 @@ function ns.ZoneState()
   local px, py = PlayerXY(mapID)
   local zoneName = a.data and a.data.name
   st.missing = Order(missing, px, py, zoneName)
-  st.flights = ExploreForeverDB.flights ~= false and ns.MissingFlights(a.data, a.mapID or mapID) or {}
+  st.flights = FogbreakerDB.flights ~= false and ns.MissingFlights(a.data, a.mapID or mapID) or {}
   -- trajet : sous-zones manquantes + points de vol à prendre, au plus court
   local all = {}
   for _, it in ipairs(st.missing) do all[#all + 1] = it end
@@ -897,7 +897,7 @@ function ns.Advice(info)
   return tag, (side ~= "C" and my and side ~= my) or false
 end
 
--- Progression de toutes les zones (onglet Azeroth et /explo tout)
+-- Progression de toutes les zones (onglet Azeroth et /fog tout)
 local AllProgressRaw
 function ns.AllProgress()
   return ns.Cached("progress", "", 3, AllProgressRaw)
@@ -961,7 +961,7 @@ local function AddOne(it, label)
   if ns.HasTomTom() then
     local uid = TomTom:AddWaypoint(it.map, it.x / 100, it.y / 100, {
       -- sur la carte du monde, nos propres repères numérotés remplacent ceux de TomTom
-      title = label, persistent = false, minimap = true, world = ExploreForeverDB.mapPins == false, crazy = true,
+      title = label, persistent = false, minimap = true, world = FogbreakerDB.mapPins == false, crazy = true,
     })
     if uid then uids[#uids + 1] = uid; return true end
   elseif C_Map.SetUserWaypoint and UiMapPoint then
@@ -1001,20 +1001,20 @@ end
 function ns.SaveHere(it, mapID)
   local x, y = PlayerXY(mapID)
   if not x then return false end
-  ExploreForeverDB.pos[it.key] = { m = mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
+  FogbreakerDB.pos[it.key] = { m = mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
   return true, math.floor(x + 0.5), math.floor(y + 0.5)
 end
 
-function ns.Forget(it) ExploreForeverDB.pos[it.key] = nil; ns.Invalidate() end
+function ns.Forget(it) FogbreakerDB.pos[it.key] = nil; ns.Invalidate() end
 
 -- Clic droit : imposer le prochain point à visiter (le reste du trajet est recalculé depuis lui).
 -- Un second clic droit sur le même point rend la main à l'optimisation.
-function ns.IsNext(it) return it and ExploreForeverDB.nextKey ~= nil and ExploreForeverDB.nextKey == it.key end
+function ns.IsNext(it) return it and FogbreakerDB.nextKey ~= nil and FogbreakerDB.nextKey == it.key end
 
 function ns.SetNext(it)
   if not (it and it.x) then return nil end
-  if ns.IsNext(it) then ExploreForeverDB.nextKey = nil; return false end
-  ExploreForeverDB.nextKey = it.key
+  if ns.IsNext(it) then FogbreakerDB.nextKey = nil; return false end
+  FogbreakerDB.nextKey = it.key
   return true
 end
 
@@ -1082,7 +1082,7 @@ function ns.CloseTrail(key, zone)
     local elapsed = NowT() - trail.t
     local ratio = straight > 0 and trail.dist / straight or 0
     if straight >= 40 and elapsed <= 1200 and trail.combat <= trail.dist * 0.5 and ratio >= 0.9 and ratio <= 4 then
-      local db = ExploreForeverDB
+      local db = FogbreakerDB
       db.legs = db.legs or {}; db.rugged = db.rugged or {}
       local lk = LegKey(trail.key, key)
       db.legs[lk] = db.legs[lk] or { sum = 0, n = 0, zone = zone }
@@ -1160,7 +1160,7 @@ function ns.CheckShortcut(zone)
   if lastTeleport >= depart.t then return end
   local minutes = (NowT() - depart.t) / 60
   if minutes < 0.5 or minutes > 30 or not depart.x then return end
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   db.shortcuts = db.shortcuts or {}
   local key = from .. ">" .. zone
   local s = db.shortcuts[key] or { sum = 0, n = 0 }
@@ -1183,7 +1183,7 @@ end
 -- À chaque découverte, la position du joueur devient celle de la sous-zone (pour ce critère,
 -- donc pour tous tes personnages). Une correction manuelle n'est jamais écrasée.
 function ns.RecordDiscovery(it, st)
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   local x, y = PlayerXY(st.mapID)
   local old = db.pos[it.key]
   if x and not (old and old.src == "manual") then
@@ -1200,7 +1200,7 @@ end
 ---------------------------------------------------------------- 4. temps mesurés
 -- Vols (de zone à zone), traversées de zone sans rien découvrir, temps entre deux découvertes.
 local function Times()
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   db.times = db.times or {}
   local tm = db.times
   tm.fly = tm.fly or {}; tm.cross = tm.cross or {}; tm.disc = tm.disc or { sum = 0, n = 0 }
@@ -1236,8 +1236,8 @@ local function Tick()
   if not x then return end
   local zone = ns.CurrentDataZone()
   if pendingEntry and zone == pendingEntry.to then
-    ExploreForeverDB.passes = ExploreForeverDB.passes or {}
-    ExploreForeverDB.passes[pendingEntry.to .. ">" .. pendingEntry.from] =
+    FogbreakerDB.passes = FogbreakerDB.passes or {}
+    FogbreakerDB.passes[pendingEntry.to .. ">" .. pendingEntry.from] =
       { m = mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
     pendingEntry = nil
     ns.Invalidate()
@@ -1253,8 +1253,8 @@ function ns.OnZoneEnter()
   ResetTrail(zone, nil)            -- un trajet ne compte qu'à l'intérieur d'une zone
   -- passage à pied entre deux zones voisines : on retient où il se trouve
   if visit.zone and zone and not visit.taxi and lastPos and lastPos.zone == visit.zone and IsNeighbor(visit.zone, zone) then
-    ExploreForeverDB.passes = ExploreForeverDB.passes or {}
-    ExploreForeverDB.passes[visit.zone .. ">" .. zone] =
+    FogbreakerDB.passes = FogbreakerDB.passes or {}
+    FogbreakerDB.passes[visit.zone .. ">" .. zone] =
       { m = lastPos.m, x = math.floor(lastPos.x + 0.5), y = math.floor(lastPos.y + 0.5) }
     pendingEntry = { from = visit.zone, to = zone }
   end
@@ -1321,7 +1321,7 @@ local function CharKey()
 end
 
 local function SpeedSamples()
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   db.speed = db.speed or {}
   db.speed[CharKey()] = db.speed[CharKey()] or {}
   return db.speed[CharKey()]
@@ -1398,8 +1398,8 @@ function ns.SaveChar()
   local name = UnitName("player")
   local realm = GetRealmName and GetRealmName() or "?"
   local class = UnitClass and select(2, UnitClass("player"))
-  ExploreForeverDB.chars = ExploreForeverDB.chars or {}
-  ExploreForeverDB.chars[name .. "-" .. realm] = {
+  FogbreakerDB.chars = FogbreakerDB.chars or {}
+  FogbreakerDB.chars[name .. "-" .. realm] = {
     name = name, realm = realm, class = class, level = UnitLevel and UnitLevel("player") or 0,
     faction = MyFaction(), ek = ex.EK, k = ex.K, zones = ex.done, points = ex.points,
     t = time and time() or 0,
@@ -1408,7 +1408,7 @@ end
 
 function ns.Chars()
   local out = {}
-  for _, c in pairs(ExploreForeverDB.chars or {}) do out[#out + 1] = c end
+  for _, c in pairs(FogbreakerDB.chars or {}) do out[#out + 1] = c end
   table.sort(out, function(a, b)
     local ra = math.min(23 - a.ek, 20 - a.k)
     local rb = math.min(23 - b.ek, 20 - b.k)
@@ -1424,16 +1424,16 @@ local lastAchID
 
 -- Interrupteur général : en pause, plus de marqueurs automatiques ni d'affichage sur la carte
 -- du monde (trajet et vols). L'apprentissage (positions, relief, passages) continue en silence.
-function ns.IsPaused() return ExploreForeverDB and ExploreForeverDB.paused and true or false end
+function ns.IsPaused() return FogbreakerDB and FogbreakerDB.paused and true or false end
 
 function ns.SetPaused(paused)
-  ExploreForeverDB.paused = paused and true or nil
+  FogbreakerDB.paused = paused and true or nil
   if paused then
     ns.ClearMarkers()
     Print(T("exploration |cffff7f7fen pause|r : plus rien sur la carte ni de marqueurs automatiques. L'addon continue d'apprendre en silence."))
   else
     Print(T("exploration |cff7fff7factivée|r."))
-    ns.Update(ExploreForeverDB.auto)
+    ns.Update(FogbreakerDB.auto)
   end
   if ns.DrawMapPins then ns.DrawMapPins() end
   if ns.RefreshAll then ns.RefreshAll() end
@@ -1506,36 +1506,48 @@ end
 local function Help()
   Print(T("version ") .. ns.VERSION .. T(" — commandes :"))
   local lines = {
-    T("/explo — ouvrir/fermer la fenêtre"),
-    T("/explo go — poser les marqueurs dans l'ordre de parcours"),
-    T("/explo stop — effacer les marqueurs"),
-    T("/explo auto — marqueurs automatiques en changeant de zone (on/off)"),
-    T("/explo tout — résumé de toutes les zones dans le chat"),
-    T("/explo ici N — enregistrer ta position pour la sous-zone n° N"),
-    T("/explo oubli N — revenir à la position par défaut de la sous-zone n° N"),
-    T("/explo vols — points de vol de ta faction à récupérer (/explo vols off|on)"),
-    T("/explo carte — trajet numéroté sur la carte du monde (on/off)"),
-    T("/explo pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"),
-    T("/explo fleche — afficher/masquer la flèche vers la prochaine étape"),
-    T("/explo bilan — tes derniers bilans de zone et la correction des estimations"),
-    T("/explo chemins — afficher les chemins connus sur la carte (/explo chemins effacer : ceux de la zone)"),
-    T("/explo suite — la prochaine zone la plus rentable depuis ta position"),
-    T("/explo pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone"),
-    T("/explo export / import — partager tes relevés de positions"),
-    T("/explo partage [on|off] — partage automatique avec les autres joueurs (état sans argument)"),
-    T("/explo lang fr|en|de|es — langue de l'interface"),
-    T("/explo diag — autodiagnostic (à copier au développeur en cas de souci)"),
-    T("/explo notes — notes de version"),
-    T("/explo version — version installée"),
-    T("/explo minimap — afficher/masquer le bouton de la minicarte"),
+    T("/fog — ouvrir/fermer la fenêtre"),
+    T("/fog go — poser les marqueurs dans l'ordre de parcours"),
+    T("/fog stop — effacer les marqueurs"),
+    T("/fog auto — marqueurs automatiques en changeant de zone (on/off)"),
+    T("/fog tout — résumé de toutes les zones dans le chat"),
+    T("/fog ici N — enregistrer ta position pour la sous-zone n° N"),
+    T("/fog oubli N — revenir à la position par défaut de la sous-zone n° N"),
+    T("/fog vols — points de vol de ta faction à récupérer (/fog vols off|on)"),
+    T("/fog carte — trajet numéroté sur la carte du monde (on/off)"),
+    T("/fog pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"),
+    T("/fog fleche — afficher/masquer la flèche vers la prochaine étape"),
+    T("/fog bilan — tes derniers bilans de zone et la correction des estimations"),
+    T("/fog chemins — afficher les chemins connus sur la carte (/fog chemins effacer : ceux de la zone)"),
+    T("/fog suite — la prochaine zone la plus rentable depuis ta position"),
+    T("/fog pourquoi — pourquoi un vol est (ou n'est pas) conseillé pour la prochaine sous-zone"),
+    T("/fog export / import — partager tes relevés de positions"),
+    T("/fog partage [on|off] — partage automatique avec les autres joueurs (état sans argument)"),
+    T("/fog lang fr|en|de|es — langue de l'interface"),
+    T("/fog diag — autodiagnostic (à copier au développeur en cas de souci)"),
+    T("les commandes marchent aussi en anglais : all, here, forget, flights, map, paths, arrow, recap, next, why, share."),
+    T("/fog notes — notes de version"),
+    T("/fog version — version installée"),
+    T("/fog minimap — afficher/masquer le bouton de la minicarte"),
   }
   for _, l in ipairs(lines) do DEFAULT_CHAT_FRAME:AddMessage("  " .. l) end
 end
 
-SLASH_EXPLOREFOREVER1 = "/explo"
-SLASH_EXPLOREFOREVER2 = "/exploreforever"
-SlashCmdList.EXPLOREFOREVER = function(msg)
+SLASH_FOGBREAKER1 = "/fog"
+SLASH_FOGBREAKER2 = "/fogbreaker"
+SLASH_FOGBREAKER3 = "/explo"
+-- Commandes en anglais ou en français : chaque alias renvoie au nom utilisé plus bas
+local ALIASES = {
+  all = "tout", here = "ici", forget = "oubli", flights = "vols", fly = "vols", map = "carte",
+  paths = "chemins", arrow = "fleche", ["flèche"] = "fleche", recap = "bilan", bilans = "bilan",
+  resume = "on", reprise = "on", off = "pause", next = "suite", why = "pourquoi", share = "partage",
+  changelog = "notes", v = "version", clear = "stop", effacer = "stop", aide = "help",
+  language = "lang", langue = "lang",
+}
+ns.COMMAND_ALIASES = ALIASES
+SlashCmdList.FOGBREAKER = function(msg)
   local cmd, arg = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  cmd = ALIASES[cmd] or cmd
   if cmd == "" then
     if ns.ToggleUI then ns.ToggleUI() end
   elseif cmd == "go" then
@@ -1548,8 +1560,8 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
   elseif cmd == "stop" or cmd == "clear" then
     ns.ClearMarkers(); Print(T("marqueurs effacés."))
   elseif cmd == "auto" then
-    ExploreForeverDB.auto = not ExploreForeverDB.auto
-    Print(T("marqueurs automatiques : ") .. (ExploreForeverDB.auto and T("|cff7fff7factivés|r") or T("|cffff7f7fdésactivés|r")))
+    FogbreakerDB.auto = not FogbreakerDB.auto
+    Print(T("marqueurs automatiques : ") .. (FogbreakerDB.auto and T("|cff7fff7factivés|r") or T("|cffff7f7fdésactivés|r")))
     Fire("UPDATE", ns.state or ns.ZoneState())
   elseif cmd == "tout" or cmd == "all" then
     ShowAll()
@@ -1559,7 +1571,7 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     local st = ns.Update(false)
     local it
     for _, x in ipairs(st.route) do if n and x.index == n and not x.hop then it = x end end
-    if not it then Print(T("numéro invalide. Ouvre la fenêtre avec /explo pour voir les numéros.")) return end
+    if not it then Print(T("numéro invalide. Ouvre la fenêtre avec /fog pour voir les numéros.")) return end
     if it.fp then Print(T("c'est un point de vol : sa position ne se corrige pas.")) return end
     if cmd == "ici" then
       local ok, x, y = ns.SaveHere(it, st.mapID)
@@ -1572,8 +1584,8 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
     ns.Update(ns.placed)
   elseif cmd == "vols" or cmd == "fly" then
     if arg == "off" or arg == "on" then
-      ExploreForeverDB.flights = (arg == "on")
-      Print(T("points de vol dans le trajet : ") .. (ExploreForeverDB.flights and T("|cff7fff7factivés|r") or T("|cffff7f7fdésactivés|r")))
+      FogbreakerDB.flights = (arg == "on")
+      Print(T("points de vol dans le trajet : ") .. (FogbreakerDB.flights and T("|cff7fff7factivés|r") or T("|cffff7f7fdésactivés|r")))
       ns.Update(ns.placed)
       return
     end
@@ -1613,16 +1625,16 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
       local mapID = ns.PlayerZone()
       if mapID then ns.PathForget(mapID); Print(T("chemins de cette zone effacés.")) end
     else
-      ExploreForeverDB.pathLayer = not ExploreForeverDB.pathLayer or nil
+      FogbreakerDB.pathLayer = not FogbreakerDB.pathLayer or nil
       local edges, zones = ns.PathStats()
-      Print(T("chemins connus sur la carte : ") .. (ExploreForeverDB.pathLayer and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r"))
+      Print(T("chemins connus sur la carte : ") .. (FogbreakerDB.pathLayer and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r"))
         .. string.format(T(" (%d passage(s), %d zone(s))"), edges, zones))
     end
     if ns.DrawMapPins then ns.DrawMapPins() end
     if ns.RefreshAll then ns.RefreshAll() end
   elseif cmd == "carte" or cmd == "map" then
-    ExploreForeverDB.mapPins = (ExploreForeverDB.mapPins == false)
-    Print(T("trajet sur la carte du monde : ") .. (ExploreForeverDB.mapPins and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r")))
+    FogbreakerDB.mapPins = (FogbreakerDB.mapPins == false)
+    Print(T("trajet sur la carte du monde : ") .. (FogbreakerDB.mapPins and T("|cff7fff7factivé|r") or T("|cffff7f7fdésactivé|r")))
     if ns.DrawMapPins then ns.DrawMapPins() end
     if ns.placed then ns.Update(true) end
   elseif cmd == "lang" or cmd == "langue" or cmd == "language" then
@@ -1630,7 +1642,7 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
       ns.SetLang(arg)
       Print(T("langue : %s.", ns.LANG_NAMES[arg]))
     else
-      Print(T("langue actuelle : %s. /explo lang fr, en, de ou es", ns.LANG_NAMES[ns.lang] or ns.lang))
+      Print(T("langue actuelle : %s. /fog lang fr, en, de ou es", ns.LANG_NAMES[ns.lang] or ns.lang))
     end
   elseif cmd == "diag" then
     ns.PrintDiagnostic(false)
@@ -1670,7 +1682,7 @@ SlashCmdList.EXPLOREFOREVER = function(msg)
   elseif cmd == "version" or cmd == "v" then
     Print(T("version ") .. ns.VERSION .. (ns.HasTomTom() and T(" — TomTom détecté.") or T(" — TomTom non détecté (repère natif).")))
   elseif cmd == "minimap" then
-    ExploreForeverDB.minimap.hide = not ExploreForeverDB.minimap.hide
+    FogbreakerDB.minimap.hide = not FogbreakerDB.minimap.hide
     if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end
   else
     Help()
@@ -1701,8 +1713,12 @@ ev:RegisterEvent("PLAYER_LOGOUT")
 ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 ev:SetScript("OnEvent", function(_, event, arg1, ...)
   if event == "ADDON_LOADED" and arg1 == ADDON then
-    ExploreForeverDB = ExploreForeverDB or {}
-    local db = ExploreForeverDB
+    -- ancien nom (Explore Forever) : si le fichier de sauvegarde a été renommé en Fogbreaker.lua,
+    -- ses données sont reprises telles quelles
+    if not FogbreakerDB and ExploreForeverDB then FogbreakerDB = ExploreForeverDB end
+    ExploreForeverDB = nil
+    FogbreakerDB = FogbreakerDB or {}
+    local db = FogbreakerDB
     db.pos = db.pos or {}
     db.flags, db.resolved = nil, nil   -- anciens signalements « position erronée » (supprimés en 2.5.1)
     db.minimap = db.minimap or { angle = 200, hide = false }
@@ -1712,7 +1728,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, ...)
   elseif event == "PLAYER_LOGIN" then
     BuildMapIndex()
     BuildAchievementIndex()
-    local db = ExploreForeverDB
+    local db = FogbreakerDB
     if #achs == 0 then
       Print(T("aucun haut fait d'exploration trouvé sur ce client."))
     end
@@ -1726,7 +1742,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, ...)
       C_Timer.NewTicker(1, function() pcall(ns.TrailTick) end)
     end
   elseif event == "ZONE_CHANGED_NEW_AREA" then
-    C_Timer.After(1, function() ns.Update(ExploreForeverDB.auto); ns.OnZoneEnter() end)
+    C_Timer.After(1, function() ns.Update(FogbreakerDB.auto); ns.OnZoneEnter() end)
   elseif event == "PLAYER_CONTROL_LOST" then
     C_Timer.After(0.5, function() if UnitOnTaxi and UnitOnTaxi("player") then ns.OnTaxiStart() end end)
   elseif event == "PLAYER_CONTROL_GAINED" then

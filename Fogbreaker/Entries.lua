@@ -26,7 +26,7 @@ local function Near(a, x, y, d) return math.abs(a.x - x) <= d and math.abs(a.y -
 -- À une découverte : ton point d'entrée
 function ns.AddEntry(key, m, x, y)
   if not (key and m and x and y) then return end
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   db.entries = db.entries or {}
   local list = db.entries[key] or {}
   for _, e in ipairs(list) do if e.m == m and Near(e, x, y, MERGE) then return end end
@@ -38,7 +38,7 @@ end
 
 ---------------------------------------------------------------- réseau
 local function NetT(create)
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   if create then db.net = db.net or {}; db.net.T = db.net.T or {} end
   return db.net and db.net.T
 end
@@ -84,16 +84,16 @@ function ns.EntryPoints(key, m, cx, cy)
     for _, o in ipairs(out) do if Near(o, e.x, e.y, MERGE) then return end end
     out[#out + 1] = { x = e.x, y = e.y }
   end
-  for _, e in ipairs((ExploreForeverDB.entries or {})[key] or {}) do add(e) end
+  for _, e in ipairs((FogbreakerDB.entries or {})[key] or {}) do add(e) end
   local sd = SEED[key]
   if sd then add({ m = sd[1], x = sd[2], y = sd[3] }) end
-  if ExploreForeverDB.share ~= false then for _, e in ipairs(NetEntries(key)) do add(e) end end
+  if FogbreakerDB.share ~= false then for _, e in ipairs(NetEntries(key)) do add(e) end end
   return out
 end
 
 function ns.EntryOwnRecords()
   local out = {}
-  for key, list in pairs(ExploreForeverDB.entries or {}) do
+  for key, list in pairs(FogbreakerDB.entries or {}) do
     for _, e in ipairs(list) do out[#out + 1] = string.format("T,%s,%s,%.1f,%.1f", tostring(key), tostring(e.m), e.x, e.y) end
   end
   return out
@@ -109,7 +109,7 @@ end
 
 function ns.EntryStats()
   local own, net = 0, 0
-  for _, list in pairs(ExploreForeverDB.entries or {}) do own = own + #list end
+  for _, list in pairs(FogbreakerDB.entries or {}) do own = own + #list end
   for key in pairs(NetT() or {}) do net = net + #NetEntries(key) end
   return own, net
 end

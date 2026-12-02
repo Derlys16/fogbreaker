@@ -5,7 +5,7 @@ Variables d'environnement :
   CF_API_KEY       jeton d'API CurseForge (secret du dépôt GitHub, jamais dans le code)
   CF_GAME_VERSION  version du jeu sur CurseForge (défaut : déduite de ## Interface, 16001 -> 1.60.1)
   CF_RELEASE_TYPE  release | beta | alpha (défaut : release)
-L'identifiant du projet est lu dans ExploreForever.toc (## X-Curse-Project-ID).
+L'identifiant du projet est lu dans Fogbreaker.toc (## X-Curse-Project-ID).
 """
 import json
 import os
@@ -25,7 +25,7 @@ def fail(msg):
 
 
 def toc_field(name):
-    txt = (ROOT / "ExploreForever" / "ExploreForever.toc").read_text(encoding="utf-8")
+    txt = (ROOT / "Fogbreaker" / "Fogbreaker.toc").read_text(encoding="utf-8")
     m = re.search(rf"^## {re.escape(name)}: (.+)$", txt, re.M)
     return m.group(1).strip() if m else None
 
@@ -78,7 +78,7 @@ def main():
         fail("CF_API_KEY manquant (à mettre dans les secrets du dépôt GitHub).")
     project = toc_field("X-Curse-Project-ID")
     if not project or project == "0":
-        fail("## X-Curse-Project-ID n'est pas renseigné dans ExploreForever.toc.")
+        fail("## X-Curse-Project-ID n'est pas renseigné dans Fogbreaker.toc.")
     version = toc_field("Version")
     zip_path = ROOT / "dist" / f"Fogbreaker-v{version}.zip"
     if not zip_path.exists():

@@ -85,7 +85,7 @@ function ns.PrintDiagnostic(onlyProblems)
   local bad = 0
   for _, c in ipairs(r) do if c.status == BAD then bad = bad + 1 end end
   if onlyProblems then
-    if bad > 0 then ns.Print(T("diagnostic : %d problème(s) détecté(s). Tape |cffffd100/explo diag|r pour le détail.", bad)) end
+    if bad > 0 then ns.Print(T("diagnostic : %d problème(s) détecté(s). Tape |cffffd100/fog diag|r pour le détail.", bad)) end
     return bad
   end
   ns.Print(T("diagnostic (v%s) :", ns.VERSION))

@@ -2,7 +2,10 @@
 
 ## v2.14.0 — Explore Forever devient Fogbreaker (2026-12-02)
 
-- Nouveau nom : Fogbreaker (le nom Explore Forever était déjà pris sur CurseForge). Rien ne change pour toi : même dossier, tes relevés, chemins et bilans sont conservés.
+- Nouveau nom : Fogbreaker (Explore Forever était déjà pris sur CurseForge). Le dossier de l'addon s'appelle maintenant Fogbreaker : supprime l'ancien dossier ExploreForever.
+- Pour garder tes relevés, chemins et bilans : avant de lancer le jeu, renomme WTF\Account\<compte>\SavedVariables\ExploreForever.lua en Fogbreaker.lua. L'addon reprend les données tout seul.
+- Nouvelle commande : /fog (ou /fogbreaker ; /explo marche toujours). Chaque commande marche en français ou en anglais : /fog suite ou /fog next, /fog vols ou /fog flights, /fog carte ou /fog map…
+- Nouveau canal de partage : les données circulent entre joueurs de Fogbreaker.
 - Description de l'addon dans la liste des addons du jeu en 4 langues.
 
 ## v2.13.0 — Deutsch, Español, grottes (2026-12-02)

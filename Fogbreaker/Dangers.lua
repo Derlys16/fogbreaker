@@ -22,7 +22,7 @@ local function DXY(id) return (floor(id / DGRID) + 0.5) * DCELL, (id % DGRID + 0
 ns.DangerCellXY = DXY
 
 local function Own(mapID, create)
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   if create then db.danger = db.danger or {}; db.danger[mapID] = db.danger[mapID] or {} end
   return db.danger and db.danger[mapID]
 end
@@ -47,7 +47,7 @@ end
 
 ---------------------------------------------------------------- réseau
 local function Net(create)
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   if create then db.net = db.net or {}; db.net.D = db.net.D or {} end
   return db.net and db.net.D
 end
@@ -70,7 +70,7 @@ local function Score(mapID, id, lvl)
   if c and c.lv + LEVEL_MARGIN >= lvl then s = s + c.d * DEATH + c.c * COMBAT end
   local N = Net()
   local e = N and N[mapID] and N[mapID][id]
-  if e and ExploreForeverDB.share ~= false then
+  if e and FogbreakerDB.share ~= false then
     local n, ns_ = 0, 0
     for _, v in pairs(e) do
       if v.lv + LEVEL_MARGIN >= lvl then n = n + 1; ns_ = ns_ + v.d * DEATH + v.c * COMBAT end
@@ -126,7 +126,7 @@ end
 
 function ns.DangerOwnRecords()
   local out = {}
-  for m, t in pairs(ExploreForeverDB.danger or {}) do
+  for m, t in pairs(FogbreakerDB.danger or {}) do
     for id, c in pairs(t) do out[#out + 1] = string.format("D,%s,%d,%d,%d,%d", m, id, c.d, c.c, c.lv) end
   end
   return out
@@ -147,7 +147,7 @@ end
 
 function ns.DangerStats()
   local own = 0
-  for _, t in pairs(ExploreForeverDB.danger or {}) do for _ in pairs(t) do own = own + 1 end end
+  for _, t in pairs(FogbreakerDB.danger or {}) do for _ in pairs(t) do own = own + 1 end end
   return own
 end
 
@@ -161,7 +161,7 @@ f:RegisterEvent("PLAYER_REGEN_DISABLED")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:RegisterEvent("UNIT_HEALTH")
 function ns.DangerOnEvent(event, unit)
-  if not ExploreForeverDB then return end
+  if not FogbreakerDB then return end
   if event == "PLAYER_DEAD" then
     ns.DangerEvent("death"); counted = true
   elseif event == "PLAYER_REGEN_DISABLED" then

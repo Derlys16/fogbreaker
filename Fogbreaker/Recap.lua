@@ -13,7 +13,7 @@ local function Now() return GetTime and GetTime() or 0 end
 
 -- Facteur de correction des estimations (1 tant qu'on a moins de 2 bilans)
 function ns.Calibration()
-  local c = ExploreForeverDB and ExploreForeverDB.calib
+  local c = FogbreakerDB and FogbreakerDB.calib
   if not c or c.n < 2 then return 1 end
   return math.max(0.5, math.min(2, c.sum / c.n))
 end
@@ -48,7 +48,7 @@ function ns.RecapComplete(achID)
   runs[achID] = nil
   if not run or run.active < 60 or run.est <= 0 then return nil end
   local mins = run.active / 60
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   -- on mesure l'écart sur l'estimation brute (sans la correction déjà appliquée)
   local raw = run.est / ns.Calibration()
   local ratio = math.max(0.3, math.min(3, mins / raw))
@@ -73,7 +73,7 @@ function ns.RecapComplete(achID)
 end
 
 function ns.PrintRecaps()
-  local list = ExploreForeverDB.recaps or {}
+  local list = FogbreakerDB.recaps or {}
   if #list == 0 then ns.Print(T("aucun bilan pour l'instant : termine une zone.")) return end
   ns.Print(string.format(T("derniers bilans (correction actuelle ×%.2f) :"), ns.Calibration()))
   for i = 1, math.min(10, #list) do

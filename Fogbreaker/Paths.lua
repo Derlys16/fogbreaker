@@ -15,7 +15,7 @@ ns.PATH_GRID = GRID
 local last                  -- { m, cx, cy }
 
 local function Store(mapID, create)
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   if create then db.paths = db.paths or {} end
   local p = db.paths and db.paths[mapID]
   if not p and create then
@@ -70,7 +70,7 @@ local function Ignored()
 end
 
 function ns.PathTick()
-  if ExploreForeverDB.pathRecord == false then last = nil; return end
+  if FogbreakerDB.pathRecord == false then last = nil; return end
   local mapID = ns.PlayerZone and ns.PlayerZone()
   if not mapID then last = nil; return end
   local x, y = ns.PlayerXY(mapID)
@@ -90,14 +90,14 @@ end
 -- Statistiques : passages appris, zones couvertes
 function ns.PathStats()
   local edges, zones = 0, 0
-  for _, p in pairs(ExploreForeverDB.paths or {}) do
+  for _, p in pairs(FogbreakerDB.paths or {}) do
     if p.n and p.n > 0 then zones = zones + 1; edges = edges + p.n end
   end
   return edges, zones
 end
 
 function ns.PathForget(mapID)
-  if ExploreForeverDB.paths then ExploreForeverDB.paths[mapID] = nil end
+  if FogbreakerDB.paths then FogbreakerDB.paths[mapID] = nil end
 end
 
 -- Segments à dessiner pour une carte : chaque passage une fois (« walk » ou « swim »).
@@ -361,7 +361,7 @@ local function Chains(edges, swim, ok)
 end
 
 local function NetStore(mapID, create)
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   if create then db.net = db.net or {}; db.net.G = db.net.G or {} end
   local g = db.net and db.net.G and db.net.G[mapID]
   if not g and create then g = { e = {}, sw = {}, ok = 0 }; db.net.G[mapID] = g end
@@ -373,12 +373,12 @@ ns.PathNetStore = NetStore
 local ownChains = { key = nil, list = {} }
 function ns.PathOwnRecords()
   local parts = {}
-  for m, p in pairs(ExploreForeverDB.paths or {}) do parts[#parts + 1] = m .. ":" .. (p.n or 0) end
+  for m, p in pairs(FogbreakerDB.paths or {}) do parts[#parts + 1] = m .. ":" .. (p.n or 0) end
   table.sort(parts)
   local key = table.concat(parts, "|")
   if ownChains.key == key then return ownChains.list end
   local list = {}
-  for m, p in pairs(ExploreForeverDB.paths or {}) do
+  for m, p in pairs(FogbreakerDB.paths or {}) do
     for _, c in ipairs(Chains(p.e, p.sw, function() return true end)) do list[#list + 1] = "G," .. m .. "," .. c end
   end
   ownChains.key, ownChains.list = key, list
@@ -388,7 +388,7 @@ end
 -- Les chemins confirmés par d'autres joueurs, à relayer
 function ns.PathRelayRecords()
   local list = {}
-  for m, g in pairs((ExploreForeverDB.net and ExploreForeverDB.net.G) or {}) do
+  for m, g in pairs((FogbreakerDB.net and FogbreakerDB.net.G) or {}) do
     if g.ok and g.ok > 0 then
       for _, c in ipairs(Chains(g.e, g.sw, function(v) return v == true end)) do list[#list + 1] = "G," .. m .. "," .. c end
     end
@@ -425,7 +425,7 @@ end
 -- Passages confirmés par le réseau (pour les statistiques)
 function ns.PathNetStats()
   local edges, zones = 0, 0
-  for _, g in pairs((ExploreForeverDB.net and ExploreForeverDB.net.G) or {}) do
+  for _, g in pairs((FogbreakerDB.net and FogbreakerDB.net.G) or {}) do
     if g.ok and g.ok > 0 then edges = edges + g.ok; zones = zones + 1 end
   end
   return edges, zones

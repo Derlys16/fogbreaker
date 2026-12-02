@@ -78,7 +78,7 @@ local function Scroll(parent)
 end
 
 ---------------------------------------------------------------- fenêtre principale
-local main = CreateFrame("Frame", "ExploreForeverMain", UIParent, BACKDROP_TEMPLATE)
+local main = CreateFrame("Frame", "FogbreakerMain", UIParent, BACKDROP_TEMPLATE)
 main:SetSize(W, H)
 main:SetPoint("CENTER", 260, 40)
 main:SetFrameStrata("MEDIUM")
@@ -97,9 +97,9 @@ main:SetScript("OnDragStart", main.StartMoving)
 main:SetScript("OnDragStop", function(self)
   self:StopMovingOrSizing()
   local p, _, rp, x, y = self:GetPoint()
-  ExploreForeverDB.ui = { p, rp, x, y }
+  FogbreakerDB.ui = { p, rp, x, y }
 end)
-tinsert(UISpecialFrames, "ExploreForeverMain")   -- Échap ferme la fenêtre
+tinsert(UISpecialFrames, "FogbreakerMain")   -- Échap ferme la fenêtre
 
 local headIcon = main:CreateTexture(nil, "ARTWORK")
 headIcon:SetSize(38, 38); headIcon:SetPoint("TOPLEFT", 20, -18)
@@ -114,7 +114,7 @@ headSub:SetPoint("TOPLEFT", headTitle, "BOTTOMLEFT", 0, -4)
 
 local close = CreateFrame("Button", nil, main, "UIPanelCloseButton")
 close:SetPoint("TOPRIGHT", -6, -6)
-close:HookScript("OnClick", function() ExploreForeverDB.shown = false end)
+close:HookScript("OnClick", function() FogbreakerDB.shown = false end)
 
 -- Petit bouton texte (réduire, agrandir, fermer)
 local function TinyButton(parent, label, tip)
@@ -215,7 +215,7 @@ local cbAuto = CreateFrame("CheckButton", nil, zp, "UICheckButtonTemplate")
 cbAuto:SetSize(24, 24); cbAuto:SetPoint("LEFT", bClear, "RIGHT", 8, 0)
 local cbText = zp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 cbText:SetPoint("LEFT", cbAuto, "RIGHT", 0, 1); ns.TS(cbText, "Auto")
-cbAuto:SetScript("OnClick", function(self) ExploreForeverDB.auto = self:GetChecked() and true or false end)
+cbAuto:SetScript("OnClick", function(self) FogbreakerDB.auto = self:GetChecked() and true or false end)
 cbAuto:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:AddLine(T("Marqueurs automatiques"))
@@ -300,7 +300,7 @@ function ns.ItemClick(it, button)
     ns.Update(ns.placed)
   else
     if ns.Goto(it) then Sound("MAP_PING"); ns.Print(T("cap sur ") .. it.name .. " !")
-    else ns.Print(it.name .. T(" : position inconnue. Sur place, tape /explo ici N pour l'enregistrer.")) end
+    else ns.Print(it.name .. T(" : position inconnue. Sur place, tape /fog ici N pour l'enregistrer.")) end
     if ns.RefreshAll then ns.RefreshAll() end
   end
 end
@@ -437,7 +437,7 @@ local MOODS = {
 local function RefreshZone()
   local st = ns.state or ns.ZoneState()
   for _, r in ipairs(zRows) do r:Hide(); r.item = nil end
-  cbAuto:SetChecked(ExploreForeverDB.auto)
+  cbAuto:SetChecked(FogbreakerDB.auto)
   headIcon:SetTexture((st.ach and st.ach.icon) or MAP_ICON)
 
   local function ShowNext(startIndex)
@@ -572,14 +572,14 @@ for i, key in ipairs({ "EK", "K" }) do
   c.bar:SetPoint("BOTTOMLEFT", 6, 5); c.bar:SetPoint("RIGHT", -6, 0)
   c.key = key
   c:SetScript("OnClick", function(self)
-    ExploreForeverDB.azFilter = (ExploreForeverDB.azFilter == self.key) and nil or self.key
+    FogbreakerDB.azFilter = (FogbreakerDB.azFilter == self.key) and nil or self.key
     Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
     RefreshAzeroth()
   end)
   c:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine(T(CONT_NAME[self.key]))
-    GameTooltip:AddLine(ExploreForeverDB.azFilter == self.key and T("Clic : afficher les deux continents") or T("Clic : n'afficher que ce continent"), 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(FogbreakerDB.azFilter == self.key and T("Clic : afficher les deux continents") or T("Clic : n'afficher que ce continent"), 0.8, 0.8, 0.8)
     GameTooltip:Show()
   end)
   c:SetScript("OnLeave", GameTooltip_Hide)
@@ -593,9 +593,9 @@ local bRoute = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
 bRoute:SetSize(80, 20); bRoute:SetPoint("LEFT", bZones, "RIGHT", 3, 0); bRoute:SetText(T("Itinéraire"))
 local bChars = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
 bChars:SetSize(64, 20); bChars:SetPoint("LEFT", bRoute, "RIGHT", 3, 0); ns.TS(bChars, "Persos")
-bZones:SetScript("OnClick", function() ExploreForeverDB.azView = "zones"; RefreshAzeroth() end)
-bRoute:SetScript("OnClick", function() ExploreForeverDB.azView = "route"; RefreshAzeroth() end)
-bChars:SetScript("OnClick", function() ExploreForeverDB.azView = "chars"; RefreshAzeroth() end)
+bZones:SetScript("OnClick", function() FogbreakerDB.azView = "zones"; RefreshAzeroth() end)
+bRoute:SetScript("OnClick", function() FogbreakerDB.azView = "route"; RefreshAzeroth() end)
+bChars:SetScript("OnClick", function() FogbreakerDB.azView = "chars"; RefreshAzeroth() end)
 bChars:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:AddLine(T("Tes personnages"))
@@ -619,7 +619,7 @@ for i, s in ipairs(SESSIONS) do
   b:SetPoint("LEFT", sessionBar, "LEFT", (i - 1) * 29, 0)
   b.value = s[2]
   b:SetScript("OnClick", function(self)
-    ExploreForeverDB.session = self.value or nil
+    FogbreakerDB.session = self.value or nil
     RefreshAzeroth()
   end)
   sessionBtns[i] = b
@@ -636,7 +636,7 @@ local cbDone = CreateFrame("CheckButton", nil, ap, "UICheckButtonTemplate")
 cbDone:SetSize(22, 22); cbDone:SetPoint("LEFT", bChars, "RIGHT", 4, 0)
 local cbDoneText = ap:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 cbDoneText:SetPoint("LEFT", cbDone, "RIGHT", 0, 1); cbDoneText:SetText(T("Cacher finies"))
-cbDone:SetScript("OnClick", function(self) ExploreForeverDB.hideDone = self:GetChecked() and true or false; RefreshAzeroth() end)
+cbDone:SetScript("OnClick", function(self) FogbreakerDB.hideDone = self:GetChecked() and true or false; RefreshAzeroth() end)
 
 local aScroll = Scroll(ap)
 aScroll:SetPoint("TOPLEFT", 0, -94)
@@ -837,7 +837,7 @@ local function ShowZones(rows, filter)
   local shown = 0
   for _, row in ipairs(rows) do
     local inFilter = not filter or (row.info and row.info[1] == filter)
-    local hidden = ExploreForeverDB.hideDone and row.done == row.total
+    local hidden = FogbreakerDB.hideDone and row.done == row.total
     if inFilter and not hidden then
       shown = shown + 1
       FillZone(Take(zonePool, NewZoneRow, AROW_H), row)
@@ -848,7 +848,7 @@ end
 
 ---------------------------------------------------------------- vue « Itinéraire »
 local function ShowRoute(rows, filter)
-  local budget = ExploreForeverDB.session
+  local budget = FogbreakerDB.session
   local plan = ns.PlanRoute(filter, budget)
   local byZone = {}
   for _, row in ipairs(rows) do if row.ach.data then byZone[row.ach.data.name] = row end end
@@ -902,7 +902,7 @@ end
 
 ---------------------------------------------------------------- rafraîchissement de l'onglet
 RefreshAzeroth = function()
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   if db.hideDone == nil then db.hideDone = true end
   local rows, ex = ns.AllProgress()
   local filter = db.azFilter
@@ -956,7 +956,7 @@ local cbKnown = CreateFrame("CheckButton", nil, vp, "UICheckButtonTemplate")
 cbKnown:SetSize(22, 22); cbKnown:SetPoint("TOPLEFT", -2, -42)
 local cbKnownText = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 cbKnownText:SetPoint("LEFT", cbKnown, "RIGHT", 0, 1); ns.TS(cbKnownText, "Masquer connus")
-cbKnown:SetScript("OnClick", function(self) ExploreForeverDB.hideKnownFP = self:GetChecked() and true or false; ns.RefreshFlights() end)
+cbKnown:SetScript("OnClick", function(self) FogbreakerDB.hideKnownFP = self:GetChecked() and true or false; ns.RefreshFlights() end)
 
 local cbRoute = CreateFrame("CheckButton", nil, vp, "UICheckButtonTemplate")
 cbRoute:SetSize(22, 22); cbRoute:SetPoint("TOPLEFT", 112, -42)
@@ -968,7 +968,7 @@ cbMapFP:SetSize(22, 22); cbMapFP:SetPoint("TOPLEFT", 228, -42)
 local cbMapFPText = vp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 cbMapFPText:SetPoint("LEFT", cbMapFP, "RIGHT", 0, 1); ns.TS(cbMapFPText, "Sur la carte")
 cbMapFP:SetScript("OnClick", function(self)
-  ExploreForeverDB.mapFlights = self:GetChecked() and true or false
+  FogbreakerDB.mapFlights = self:GetChecked() and true or false
   if ns.DrawMapPins then ns.DrawMapPins() end
 end)
 cbMapFP:SetScript("OnEnter", function(self)
@@ -979,7 +979,7 @@ cbMapFP:SetScript("OnEnter", function(self)
 end)
 cbMapFP:SetScript("OnLeave", GameTooltip_Hide)
 cbRoute:SetScript("OnClick", function(self)
-  ExploreForeverDB.flights = self:GetChecked() and true or false
+  FogbreakerDB.flights = self:GetChecked() and true or false
   ns.Update(ns.placed)
 end)
 cbRoute:SetScript("OnEnter", function(self)
@@ -1052,7 +1052,7 @@ local function FlightHead(i)
 end
 
 function ns.RefreshFlights()
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   if db.hideKnownFP == nil then db.hideKnownFP = true end
   cbKnown:SetChecked(db.hideKnownFP)
   cbRoute:SetChecked(db.flights ~= false)
@@ -1180,7 +1180,7 @@ cbPaths:SetSize(22, 22); cbPaths:SetPoint("LEFT", bImport, "RIGHT", 6, 0)
 local cbPathsText = cbPaths:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 cbPathsText:SetPoint("LEFT", cbPaths, "RIGHT", 0, 1); ns.TS(cbPathsText, "Chemins")
 cbPaths:SetScript("OnClick", function(self)
-  ExploreForeverDB.pathLayer = self:GetChecked() and true or nil
+  FogbreakerDB.pathLayer = self:GetChecked() and true or nil
   if ns.DrawMapPins then ns.DrawMapPins() end
 end)
 cbPaths:SetScript("OnEnter", function(self)
@@ -1259,8 +1259,8 @@ local function RefreshData()
   local s = ns.NetStatus()
   local d = ns.DataStats()
   cbShare:SetChecked(s.enabled)
-  cbPaths:SetChecked(ExploreForeverDB.pathLayer and true or false)
-  cbArrow:SetChecked(ns.ArrowShown() or ExploreForeverDB.arrow == true)
+  cbPaths:SetChecked(FogbreakerDB.pathLayer and true or false)
+  cbArrow:SetChecked(ns.ArrowShown() or FogbreakerDB.arrow == true)
   shareHelp:SetText(GREY .. T("Tes relevés circulent en arrière-plan entre les joueurs qui ont l'addon (ton royaume, ta faction). Une donnée reçue ne sert que si au moins 3 joueurs la confirment. Aucun nom n'est conservé.") .. "|r")
   shareLabel:SetText(s.enabled and (GREEN .. T("Activé|r")) or (RED .. T("Désactivé|r")))
   if s.enabled then
@@ -1324,7 +1324,7 @@ main:SetScript("OnShow", function() Refresh() end)
 
 ---------------------------------------------------------------- mode réduit (petit cadre)
 local MINI_W, LINE_H, MAX_LINES = 250, 15, 12
-local mini = CreateFrame("Frame", "ExploreForeverMini", UIParent, BACKDROP_TEMPLATE)
+local mini = CreateFrame("Frame", "FogbreakerMini", UIParent, BACKDROP_TEMPLATE)
 mini:SetSize(MINI_W, 40)
 mini:SetPoint("RIGHT", UIParent, "RIGHT", -40, 80)
 mini:SetMovable(true); mini:EnableMouse(true); mini:RegisterForDrag("LeftButton")
@@ -1342,7 +1342,7 @@ mini:SetScript("OnDragStart", mini.StartMoving)
 mini:SetScript("OnDragStop", function(self)
   self:StopMovingOrSizing()
   local p, _, rp, x, y = self:GetPoint()
-  ExploreForeverDB.mini = { p, rp, x, y }
+  FogbreakerDB.mini = { p, rp, x, y }
 end)
 
 local mClose = TinyButton(mini, "x", L("Fermer"))
@@ -1441,21 +1441,21 @@ ns.RefreshAll = function() Refresh(); RefreshMini() end
 
 -- compact = true : petit cadre ; false : fenêtre complète
 local function ShowMode(compact)
-  ExploreForeverDB.compact = compact
-  ExploreForeverDB.shown = true
+  FogbreakerDB.compact = compact
+  FogbreakerDB.shown = true
   if compact then main:Hide(); mini:Show()
   else mini:Hide(); main:Show(); ns.SelectTab(currentTab) end
 end
 
 mExpand:SetScript("OnClick", function() ShowMode(false) end)
 collapse:SetScript("OnClick", function() ShowMode(true) end)
-mClose:SetScript("OnClick", function() mini:Hide(); ExploreForeverDB.shown = false end)
+mClose:SetScript("OnClick", function() mini:Hide(); FogbreakerDB.shown = false end)
 
 function ns.ToggleUI()
   if main:IsShown() or mini:IsShown() then
-    main:Hide(); mini:Hide(); ExploreForeverDB.shown = false
+    main:Hide(); mini:Hide(); FogbreakerDB.shown = false
   else
-    ShowMode(ExploreForeverDB.compact ~= false)
+    ShowMode(FogbreakerDB.compact ~= false)
   end
 end
 
@@ -1464,7 +1464,7 @@ function ns.ShowNotes()
 end
 
 ---------------------------------------------------------------- bouton de la minicarte
-local mb = CreateFrame("Button", "ExploreForeverMinimapButton", Minimap)
+local mb = CreateFrame("Button", "FogbreakerMinimapButton", Minimap)
 mb:SetSize(31, 31)
 mb:SetFrameStrata("MEDIUM"); mb:SetFrameLevel(8)
 mb:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -1481,14 +1481,14 @@ mbBorder:SetSize(53, 53); mbBorder:SetPoint("TOPLEFT")
 mbBorder:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
 
 local function PlaceMinimapButton()
-  local a = math.rad(ExploreForeverDB.minimap.angle or 200)
+  local a = math.rad(FogbreakerDB.minimap.angle or 200)
   local r = (Minimap:GetWidth() / 2) + 10
   mb:ClearAllPoints()
   mb:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
 end
 
 function ns.UpdateMinimapButton()
-  if ExploreForeverDB.minimap.hide then mb:Hide() else mb:Show(); PlaceMinimapButton() end
+  if FogbreakerDB.minimap.hide then mb:Hide() else mb:Show(); PlaceMinimapButton() end
 end
 
 local atan2 = math.atan2 or math.atan
@@ -1497,7 +1497,7 @@ mb:SetScript("OnDragStart", function(self)
     local mx, my = Minimap:GetCenter()
     local cx, cy = GetCursorPosition()
     local s = Minimap:GetEffectiveScale()
-    ExploreForeverDB.minimap.angle = math.deg(atan2(cy / s - my, cx / s - mx))
+    FogbreakerDB.minimap.angle = math.deg(atan2(cy / s - my, cx / s - mx))
     PlaceMinimapButton()
   end)
 end)
@@ -1549,12 +1549,12 @@ end)
 
 ns.On("LOGIN", function(previous)
   if not previous then
-    ns.Print(T("bienvenue ! Clique sur l'icône de carte près de la minicarte, ou tape ") .. GOLD .. "/explo|r.")
+    ns.Print(T("bienvenue ! Clique sur l'icône de carte près de la minicarte, ou tape ") .. GOLD .. "/fog|r.")
   elseif VersionLess(previous, ns.VERSION) then
     ns.prevVersion = previous
-    ns.Print(string.format(T("mis à jour : v%s > %sv%s|r. Les nouveautés : %s/explo notes|r."), previous, GREEN, ns.VERSION, GOLD))
+    ns.Print(string.format(T("mis à jour : v%s > %sv%s|r. Les nouveautés : %s/fog notes|r."), previous, GREEN, ns.VERSION, GOLD))
   end
-  if ExploreForeverDB.shown then ShowMode(ExploreForeverDB.compact ~= false) end
+  if FogbreakerDB.shown then ShowMode(FogbreakerDB.compact ~= false) end
 end)
 
 ns.On("UPDATE", function() Refresh(); RefreshMini() end)

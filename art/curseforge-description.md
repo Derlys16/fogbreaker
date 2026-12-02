@@ -21,11 +21,11 @@ Fogbreaker tells you which subzones you're missing, in which order to visit them
 To learn faster, the addon exchanges anonymous exploration data with other players who have it, on a hidden chat channel (same realm and faction): discovery points, walked paths, terrain ratios, passes between zones, dangerous spots.
 - No player names are stored (only a hash, to count distinct players).
 - Received data is only used once confirmed by several players (2 or 3 depending on the data).
-- You can turn it off at any time: *Data* tab or `/explo partage off`.
+- You can turn it off at any time: *Data* tab or `/fog share off`.
 
 ## Commands
 
-`/explo` opens the window. `/explo help` lists every command (`go`, `stop`, `suite`, `vols`, `carte`, `chemins`, `fleche`, `bilan`, `pause`, `lang`, `diag`…).
+`/fog` opens the window, `/fog help` lists every command: `go`, `stop`, `next`, `why`, `flights`, `map`, `paths`, `arrow`, `recap`, `pause`, `share`, `lang`, `diag`… Every command also works in French (`suite`, `vols`, `carte`, `chemins`, `fleche`, `bilan`…).
 
 ## Credits
 
@@ -45,4 +45,5 @@ Fogbreaker te dit quelles sous-zones il te manque, dans quel ordre les faire et 
 - Trajet numéroté sur la carte du monde, marqueurs TomTom ou flèche intégrée.
 - Apprend le vrai terrain : chemins parcourus, détours, points de déclenchement exacts, endroits dangereux.
 - Bilans de zone et estimations calibrées sur ton rythme.
-- **Partage automatique** anonyme entre joueurs (canal discret, même royaume et faction, aucun nom conservé, données utilisées seulement si plusieurs joueurs les confirment), désactivable : onglet *Données* ou `/explo partage off`.
+- Commandes : `/fog` (en français ou en anglais, ex. `/fog suite` ou `/fog next`).
+- **Partage automatique** anonyme entre joueurs (canal discret, même royaume et faction, aucun nom conservé, données utilisées seulement si plusieurs joueurs les confirment), désactivable : onglet *Données* ou `/fog partage off`.

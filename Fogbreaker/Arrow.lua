@@ -6,7 +6,7 @@ local T = function(s, ...) return ns.T(s, ...) end
 local atan2 = math.atan2 or math.atan
 local GOLD, GREY = "|cffffd100", "|cff9d9d9d"
 
-local f = CreateFrame("Button", "ExploreForeverArrow", UIParent)
+local f = CreateFrame("Button", "FogbreakerArrow", UIParent)
 f:SetSize(56, 56)
 f:SetPoint("CENTER", UIParent, "CENTER", 0, 180)
 f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
@@ -23,11 +23,11 @@ f:SetScript("OnDragStart", f.StartMoving)
 f:SetScript("OnDragStop", function(self)
   self:StopMovingOrSizing()
   local p, _, rp, x, y = self:GetPoint()
-  ExploreForeverDB.arrowPos = { p, rp, x, y }
+  FogbreakerDB.arrowPos = { p, rp, x, y }
 end)
 f:SetScript("OnClick", function()
   ns.SetArrow(false)
-  ns.Print(T("flèche masquée. /explo fleche pour la réafficher."))
+  ns.Print(T("flèche masquée. /fog fleche pour la réafficher."))
 end)
 f:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -102,7 +102,7 @@ ns.ArrowTick = function() Tick(f, 1) end
 function ns.ArrowShown() return f:IsShown() end
 
 function ns.RefreshArrow()
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   if not db then return end
   local want = db.arrow
   if want == nil then want = not (ns.HasTomTom and ns.HasTomTom()) end   -- par défaut : seulement sans TomTom
@@ -111,13 +111,13 @@ function ns.RefreshArrow()
 end
 
 function ns.SetArrow(on)
-  ExploreForeverDB.arrow = on and true or false
+  FogbreakerDB.arrow = on and true or false
   ns.RefreshArrow()
   if ns.RefreshAll then ns.RefreshAll() end
 end
 
 ns.On("LOGIN", function()
-  local p = ExploreForeverDB.arrowPos
+  local p = FogbreakerDB.arrowPos
   if p then f:ClearAllPoints(); f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) end
   ns.RefreshArrow()
 end)

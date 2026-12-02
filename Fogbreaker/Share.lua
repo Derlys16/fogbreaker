@@ -5,11 +5,11 @@ local ADDON, ns = ...
 local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
 local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
 
-local HEADER = "EXPLOREFOREVER 1"
+local HEADER = "FOGBREAKER 1"
 local function Clean(s) return (tostring(s or ""):gsub("[;\n]", ",")) end
 
 function ns.ExportText()
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   local lines = { HEADER }
   local keys = {}
   for k in pairs(db.pos or {}) do keys[#keys + 1] = k end
@@ -63,9 +63,9 @@ function ns.ExportText()
     for _, k in ipairs(sorted(net.R)) do local v = net.R[k]
       lines[#lines + 1] = table.concat({ "NR", Clean(k), string.format("%.3f", v.r), v.n or 0 }, ";"); nnet = nnet + 1 end
     if ns.NetShortcuts then
-      local was = ExploreForeverDB.share; ExploreForeverDB.share = true
+      local was = FogbreakerDB.share; FogbreakerDB.share = true
       local sc = ns.NetShortcuts()
-      ExploreForeverDB.share = was
+      FogbreakerDB.share = was
       for _, k in ipairs(sorted(sc)) do local v = sc[k]
         lines[#lines + 1] = table.concat({ "NC", Clean(k), string.format("%.2f", v.min), Clean(v.m), v.x or "", v.y or "" }, ";"); nnet = nnet + 1 end
     end
@@ -75,7 +75,7 @@ end
 
 -- Renvoie le nombre de positions, de passages et de noms ajoutés. N'écrase jamais tes propres relevés.
 function ns.ImportText(text)
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   db.pos = db.pos or {}; db.passes = db.passes or {}; db.fpNames = db.fpNames or {}
   if not text or not text:find(HEADER, 1, true) then return nil end
   if ns.Invalidate then ns.Invalidate() end
@@ -152,7 +152,7 @@ end
 local frame
 local function Frame()
   if frame then return frame end
-  local f = CreateFrame("Frame", "ExploreForeverShare", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+  local f = CreateFrame("Frame", "FogbreakerShare", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(440, 330); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
   f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
@@ -163,7 +163,7 @@ local function Frame()
       tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 },
     })
   end
-  tinsert(UISpecialFrames, "ExploreForeverShare")
+  tinsert(UISpecialFrames, "FogbreakerShare")
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   f.title:SetPoint("TOPLEFT", 20, -18)
   f.help = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -199,7 +199,7 @@ function ns.ShowShare(mode)
     f.action:SetText(T("Importer"))
     f.action:SetScript("OnClick", function()
       local np, nw, nf = ns.ImportText(f.edit:GetText())
-      if not np then ns.Print(T("texte non reconnu : il doit commencer par « EXPLOREFOREVER 1 ».")) return end
+      if not np then ns.Print(T("texte non reconnu : il doit commencer par « FOGBREAKER 1 ».")) return end
       ns.Print(string.format(T("import : %d position(s), %d passage(s), %d nom(s) de vol ajoutés."), np, nw, nf))
       f:Hide()
       ns.Update(ns.placed)

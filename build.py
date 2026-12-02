@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build de Fogbreaker (dossier de l'addon : ExploreForever).
+"""Build de Fogbreaker .
 
   python3 build.py            vérifie, teste et produit dist/Fogbreaker-vX.Y.Z.zip
   python3 build.py bump 1.4.0 change la version dans les deux .toc (pense à ajouter
@@ -20,8 +20,8 @@ import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent
-ADDON = ROOT / "ExploreForever"
-TOCS = [ADDON / "ExploreForever.toc", ADDON / "ExploreForever_Forever.toc"]
+ADDON = ROOT / "Fogbreaker"
+TOCS = [ADDON / "Fogbreaker.toc", ADDON / "Fogbreaker_Forever.toc"]
 
 
 def fail(msg):
@@ -77,7 +77,7 @@ class Lua:
 
 CHANGELOG_TO_MD = r'''
 local ns = {}
-assert(loadfile("ExploreForever/Changelog.lua"))("ExploreForever", ns)
+assert(loadfile("Fogbreaker/Changelog.lua"))("Fogbreaker", ns)
 local out = { "# Notes de version — Fogbreaker", "" }
 for _, e in ipairs(ns.CHANGELOG) do
   out[#out + 1] = string.format("## v%s — %s (%s)", e.v, e.title or "", e.date or "")
@@ -86,7 +86,7 @@ for _, e in ipairs(ns.CHANGELOG) do
   out[#out + 1] = ""
 end
 local f = assert(io.open("CHANGELOG.md", "w")); f:write(table.concat(out, "\n")); f:close()
-assert(loadfile("ExploreForever/Changelog_enUS.lua"))("ExploreForever", ns)
+assert(loadfile("Fogbreaker/Changelog_enUS.lua"))("Fogbreaker", ns)
 for _, e in ipairs(ns.CHANGELOG) do
   assert(ns.CHANGELOG_EN[e.v], "notes de version sans traduction anglaise : v" .. e.v)
 end
@@ -185,8 +185,8 @@ def main():
         for f in sorted(ADDON.rglob("*")):
             if f.is_file():
                 z.write(f, f.relative_to(ROOT))
-        z.write(ROOT / "LISEZMOI.md", "ExploreForever/LISEZMOI.md")
-        z.write(ROOT / "CHANGELOG.md", "ExploreForever/CHANGELOG.md")
+        z.write(ROOT / "LISEZMOI.md", "Fogbreaker/LISEZMOI.md")
+        z.write(ROOT / "CHANGELOG.md", "Fogbreaker/CHANGELOG.md")
     print(f"Paquet : {out.relative_to(ROOT)}")
 
 

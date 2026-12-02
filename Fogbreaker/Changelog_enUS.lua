@@ -2,7 +2,10 @@
 local _, ns = ...
 ns.CHANGELOG_EN = {
   ["2.14.0"] = { title = "Explore Forever is now Fogbreaker", notes = {
-    "New name: Fogbreaker (the name Explore Forever was already taken on CurseForge). Nothing changes for you: same folder, your records, paths and recaps are kept.",
+    "New name: Fogbreaker (Explore Forever was already taken on CurseForge). The addon folder is now called Fogbreaker: delete the old ExploreForever folder.",
+    "To keep your records, paths and recaps: before starting the game, rename WTF\\Account\\<account>\\SavedVariables\\ExploreForever.lua to Fogbreaker.lua. The addon picks the data up by itself.",
+    "New command: /fog (or /fogbreaker; /explo still works). Every command works in English or French: /fog next or /fog suite, /fog flights or /fog vols, /fog map or /fog carte…",
+    "New sharing channel: data flows between Fogbreaker players.",
     "Addon description in the in-game addon list in 4 languages.",
   } },
   ["2.13.0"] = { title = "Deutsch, Español, caves", notes = {

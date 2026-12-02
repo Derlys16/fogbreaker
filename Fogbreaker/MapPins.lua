@@ -95,7 +95,7 @@ end
 -- Couche « chemins connus » : les passages réellement empruntés, sous le trajet
 local PATH_LIMIT = 4000
 local function DrawPaths(mapID, w, h, inv)
-  if not (ExploreForeverDB.pathLayer and ns.PathSegments and mapID) then HidePaths(); return end
+  if not (FogbreakerDB.pathLayer and ns.PathSegments and mapID) then HidePaths(); return end
   local store, net = ns.PathStore(mapID), ns.PathNetStore and ns.PathNetStore(mapID)
   local sig = table.concat({ mapID, store and store.n or 0, net and net.ok or 0, math.floor(w), math.floor(h), math.floor(inv * 1000),
     ns.cacheVersion or 0, ns.netVersion or 0 }, ":")
@@ -154,7 +154,7 @@ local function FlightPin(i)
 end
 
 local function DrawFlights(mapID, w, h, inv)
-  if not (ExploreForeverDB.mapFlights and ns.AllFlights) then return end
+  if not (FogbreakerDB.mapFlights and ns.AllFlights) then return end
   local n = 0
   for _, f in ipairs(ns.AllFlights()) do
     if f.map == mapID then
@@ -177,7 +177,7 @@ function ns.DrawMapPins()
   if not Overlay() then return end
   HideAll()
   if ns.IsPaused and ns.IsPaused() then HidePaths(); return end
-  if ExploreForeverDB.mapPins == false and not ExploreForeverDB.mapFlights and not ExploreForeverDB.pathLayer then HidePaths(); return end
+  if FogbreakerDB.mapPins == false and not FogbreakerDB.mapFlights and not FogbreakerDB.pathLayer then HidePaths(); return end
 
   local mapID = WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
   local w, h = overlay:GetWidth(), overlay:GetHeight()
@@ -185,7 +185,7 @@ function ns.DrawMapPins()
   local inv = 1 / CanvasScale()     -- taille constante quel que soit le zoom
   DrawPaths(mapID, w, h, inv)
   DrawFlights(mapID, w, h, inv)
-  if ExploreForeverDB.mapPins == false then return end
+  if FogbreakerDB.mapPins == false then return end
 
   local route, px, py = ns.RouteForMap(mapID)
   if not route or #route == 0 then return end

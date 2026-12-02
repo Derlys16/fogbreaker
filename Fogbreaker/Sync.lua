@@ -7,8 +7,8 @@ local ADDON, ns = ...
 local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
 local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
 
-local PREFIX = "ExplFvr1"
-local CHANNEL = "ExploreForeverData"
+local PREFIX = "Fogbrk1"
+local CHANNEL = "FogbreakerData"
 local SEND_EVERY = 20           -- s entre deux paquets
 local MAX_LEN = 240             -- octets par message (limite du jeu : 255)
 local QUORUM = 3                -- joueurs différents pour qu'une donnée soit retenue
@@ -18,7 +18,7 @@ local channelId, queue, cursor = nil, {}, 1
 ns.net = { heard = {}, received = 0, sent = 0 }
 
 ---------------------------------------------------------------- utilitaires
-local function Enabled() return ExploreForeverDB and ExploreForeverDB.share ~= false end
+local function Enabled() return FogbreakerDB and FogbreakerDB.share ~= false end
 
 -- Empreinte courte et non réversible du nom (djb2)
 local function Hash(s)
@@ -47,7 +47,7 @@ local function Median(t)
 end
 
 local function Store()
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   db.net = db.net or {}
   db.net.E = nil
   for _, k in ipairs({ "P", "L", "R", "W", "S" }) do db.net[k] = db.net[k] or {} end
@@ -56,7 +56,7 @@ end
 
 ---------------------------------------------------------------- ce qu'on diffuse : ses propres relevés
 local function OwnRecords()
-  local db, out = ExploreForeverDB, {}
+  local db, out = FogbreakerDB, {}
   for k, p in pairs(db.pos or {}) do
     if (p.src == "auto" or p.src == "manual") and p.x then
       out[#out + 1] = string.format("P,%s,%.1f,%.1f", tostring(k), p.x, p.y)
@@ -317,7 +317,7 @@ end
 
 function ns.SetShare(on)
   Dirty()
-  ExploreForeverDB.share = on and true or false
+  FogbreakerDB.share = on and true or false
   if on then
     Join()
   else
@@ -353,7 +353,7 @@ end)
 
 -- une découverte part en priorité
 ns.On("DISCOVERY", function(it)
-  local p = ExploreForeverDB.pos and ExploreForeverDB.pos[it.key]
+  local p = FogbreakerDB.pos and FogbreakerDB.pos[it.key]
   if p and p.x then ns.ShareSoon(string.format("P,%s,%.1f,%.1f", tostring(it.key), p.x, p.y)) end
 end)
 
@@ -361,7 +361,7 @@ end)
 local function count(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
 
 function ns.DataStats()
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   local d = { auto = 0, manual = 0 }
   for _, p in pairs(db.pos or {}) do
     if p.src == "auto" then d.auto = d.auto + 1 elseif p.src ~= "import" then d.manual = d.manual + 1 end
@@ -398,21 +398,21 @@ end
 -- tu peux ainsi faire remonter au développeur les relevés des joueurs croisés sur le canal.
 function ns.NetConsensus()
   local out = { P = {}, W = {}, L = {}, R = {} }
-  if not ExploreForeverDB or not ExploreForeverDB.net then return out end
-  local was = ExploreForeverDB.share
-  ExploreForeverDB.share = true
+  if not FogbreakerDB or not FogbreakerDB.net then return out end
+  local was = FogbreakerDB.share
+  FogbreakerDB.share = true
   local st = Store()
   for k in pairs(st.P) do local x, y, n = ns.NetPosition(k); if x then out.P[k] = { x = x, y = y, n = n } end end
   for k in pairs(st.W) do local w = ns.NetPass(k); if w then out.W[k] = w end end
   for k in pairs(st.L) do local r, n = ns.NetLeg(k); if r then out.L[k] = { r = r, n = n } end end
   for k in pairs(st.R) do local r, n = ns.NetRugged(k); if r then out.R[k] = { r = r, n = n } end end
-  ExploreForeverDB.share = was
+  FogbreakerDB.share = was
   return out
 end
 
 function ns.ClearReceived()
   Dirty()
-  ExploreForeverDB.net = nil
+  FogbreakerDB.net = nil
   ns.net.heard = {}
   ns.net.received = 0
 end

@@ -4,8 +4,11 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 
 ## Installation
 
-1. Dézippe le dossier `ExploreForever` dans `World of Warcraft\_forever_\Interface\AddOns\` (le dossier où se trouvent tes autres addons).
-2. Recommandé : installe **TomTom** pour la flèche et les marqueurs multiples. Sans TomTom, l'addon pose un seul repère natif.
+Tu avais la version « Explore Forever » ? Avant de lancer le jeu, renomme `WTF\Account\<TON COMPTE>\SavedVariables\ExploreForever.lua` en `Fogbreaker.lua` pour garder tes relevés, puis supprime l'ancien dossier `ExploreForever` des addons.
+
+
+1. Dézippe le dossier `Fogbreaker` dans `World of Warcraft\_forever_\Interface\AddOns\` (le dossier où se trouvent tes autres addons).
+2. Optionnel : **TomTom** pour les marqueurs multiples. Sans TomTom, l'addon affiche sa propre flèche et un repère natif.
 
 ## Utilisation
 
@@ -20,36 +23,39 @@ Addon pour **World of Warcraft: Forever** : il liste les sous-zones qu'il te res
 - **Onglet Azeroth** : une carte par continent (clic pour filtrer), la liste des zones, et la vue **Itinéraire** : l'ordre le plus court pour finir un continent, selon ta faction, ton niveau et tes vols.
 - **Onglet Vols** : tous les points de vol de ta faction, connus ou à récupérer.
 - **Vue Persos** (onglet Azeroth) : la progression de chacun de tes personnages ; **sessions** de 30 min, 1 h ou 2 h pour l'itinéraire.
-- **Partage automatique** : les relevés circulent entre les joueurs qui ont l'addon (même royaume et faction). Une donnée reçue ne sert que si au moins 3 joueurs la confirment. Désactivable dans l'onglet Données ou avec `/explo partage off`.
+- **Partage automatique** : les relevés circulent entre les joueurs qui ont l'addon (même royaume et faction). Une donnée reçue ne sert que si au moins 3 joueurs la confirment. Désactivable dans l'onglet Données ou avec `/fog partage off`.
 - **Raccourcis appris** : un trajet entre zones non voisines sans vol (bateau puis nage, saut…) est retenu avec son point de départ et son temps réel, puis proposé dans les itinéraires.
-- **Langue** : celle du jeu (français, allemand, espagnol ; anglais pour les autres) ; ton choix (onglet Données ou `/explo lang`) est retenu.
+- **Langue** : celle du jeu (français, allemand, espagnol ; anglais pour les autres) ; ton choix (onglet Données ou `/fog lang`) est retenu.
 - **L'addon apprend en jouant** : positions des sous-zones à chaque découverte, passages réels entre zones, durée des vols et des traversées, ta vitesse de déplacement, et le relief (détour réel entre deux sous-zones, mesuré hors arrêts, combats, vols et téléportations). Chaque position affiche sa fiabilité (pastille verte, jaune ou grise).
 - **Onglet Données** : le partage automatique, tes relevés (export / import) et ce qui vient des autres joueurs.
 - **Onglet Notes** : notes de version. Après une mise à jour, un message dans le chat les signale.
 
 ### Commandes
 
-| Commande | Effet |
-|---|---|
-| `/explo` | ouvrir/fermer la fenêtre |
-| `/explo go` / `/explo stop` | poser / effacer les marqueurs |
-| `/explo auto` | marqueurs automatiques en changeant de zone |
-| `/explo tout` | résumé de toutes les zones dans le chat |
-| `/explo partage` [`on`/`off`] | état du partage automatique, ou l'activer / le couper |
-| `/explo export` / `/explo import` | partager tes relevés de positions |
-| `/explo pourquoi` | pourquoi un vol est (ou n'est pas) conseillé |
-| `/explo suite` | la prochaine zone la plus rentable depuis ta position |
-| `/explo vols` | points de vol de ta faction à récupérer (`off`/`on` pour les retirer du trajet) |
-| `/explo ici N` / `/explo oubli N` | corriger / rétablir la position de la sous-zone N |
-| `/explo notes` / `/explo version` | notes de version / version installée |
-| `/explo carte` | trajet numéroté sur la carte du monde (activer/désactiver) |
-| `/explo chemins` [`effacer`] | chemins réellement parcourus sur la carte (vert, bleu à la nage) / oublier ceux de la zone |
-| `/explo fleche` | flèche vers la prochaine étape (affichée par défaut sans TomTom) |
-| `/explo bilan` | derniers bilans de zone et correction des estimations |
-| `/explo pause` / `/explo on` | tout mettre en pause (rien sur la carte, pas de marqueurs) / réactiver ; aussi le bouton ON/OFF |
-| `/explo minimap` | afficher/masquer le bouton de la minicarte |
-| `/explo lang` [`fr`/`en`/`de`/`es`] | langue de l'addon |
-| `/explo diag` | autodiagnostic : ce qui marche ou non dans ton jeu |
+`/fog` (ou `/fogbreaker`, `/explo`). Chaque commande marche en français ou en anglais.
+
+| Français | Anglais | Effet |
+|---|---|---|
+| `/fog` | `/fog` | ouvrir/fermer la fenêtre |
+| `go` / `stop` | `go` / `stop` | poser / effacer les marqueurs |
+| `auto` | `auto` | marqueurs automatiques en changeant de zone |
+| `tout` | `all` | résumé de toutes les zones dans le chat |
+| `suite` | `next` | la prochaine zone la plus rentable depuis ta position |
+| `pourquoi` | `why` | pourquoi un vol est (ou n'est pas) conseillé |
+| `vols` [`on`/`off`] | `flights` [`on`/`off`] | points de vol de ta faction à récupérer (`off` : les retirer du trajet) |
+| `ici N` / `oubli N` | `here N` / `forget N` | corriger / rétablir la position de la sous-zone N |
+| `carte` | `map` | trajet numéroté sur la carte du monde |
+| `chemins` [`effacer`] | `paths` [`clear`] | chemins réellement parcourus sur la carte / oublier ceux de la zone |
+| `fleche` | `arrow` | flèche vers la prochaine étape (par défaut sans TomTom) |
+| `bilan` | `recap` | derniers bilans de zone et correction des estimations |
+| `pause` / `on` | `pause` / `on` | tout mettre en pause / réactiver (aussi le bouton ON/OFF) |
+| `partage` [`on`/`off`] | `share` [`on`/`off`] | partage automatique avec les autres joueurs |
+| `export` / `import` | `export` / `import` | partager tes relevés |
+| `lang fr/en/de/es` | `lang fr/en/de/es` | langue de l'addon |
+| `diag` | `diag` | autodiagnostic |
+| `notes` / `version` / `minimap` | `notes` / `version` / `minimap` | notes de version / version / bouton de la minicarte |
+
+Exemple : `/fog suite` ou `/fog next`.
 
 ## Données
 
@@ -64,6 +70,6 @@ Les points de vol, les liaisons entre zones et les transports sont dans `Data.lu
 ## Développement
 
 - Version : `## Version` des deux `.toc`, au format X.Y.Z.
-- Notes de version : `ExploreForever/Changelog.lua` (la plus récente en tête). `CHANGELOG.md` en est généré.
+- Notes de version : `Fogbreaker/Changelog.lua` (la plus récente en tête). `CHANGELOG.md` en est généré.
 - `python3 build.py bump X.Y.Z` change la version ; `python3 build.py` vérifie tout, lance le test de fumée et produit `dist/Fogbreaker-vX.Y.Z.zip`.
 - Chaque version publiée est un tag git `vX.Y.Z`.

@@ -1,6 +1,6 @@
 -- Test de fumée : charge l'addon avec une fausse API WoW et vérifie le comportement de base.
 -- Lancé par build.py (répertoire courant = racine du dépôt).
-local ADDON_DIR = "ExploreForever/"
+local ADDON_DIR = "Fogbreaker/"
 
 ---------------------------------------------------------------- fausse API WoW
 local function Dummy()
@@ -118,10 +118,10 @@ end
 local ns = {}
 for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Locale_deDE.lua", "Locale_esES.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "Arrow.lua", "Recap.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
-  chunk("ExploreForever", ns)
+  chunk("Fogbreaker", ns)
 end
-ExploreForeverDB = nil
-scripts.OnEvent(nil, "ADDON_LOADED", "ExploreForever")
+FogbreakerDB = nil
+scripts.OnEvent(nil, "ADDON_LOADED", "Fogbreaker")
 scripts.OnEvent(nil, "PLAYER_LOGIN")
 
 local function check(cond, msg) if not cond then error("ÉCHEC : " .. msg, 2) end print("  ok  " .. msg) end
@@ -154,7 +154,7 @@ check(discovered == "Collines hirsutes", "découverte détectée")
 for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
 check(true, "les quatre onglets s'affichent sans erreur")
 for _, c in ipairs({ "", "go", "stop", "auto", "tout", "notes", "version", "aide", "ici 1", "oubli 1", "minimap" }) do
-  SlashCmdList.EXPLOREFOREVER(c)
+  SlashCmdList.FOGBREAKER(c)
 end
 check(true, "toutes les commandes s'exécutent sans erreur")
 
@@ -204,7 +204,7 @@ check(table.concat(ally, ",") == "Austrivage", "Alliance, Hautebrande : Austriva
 local both = {}
 for _, f in ipairs(ns.MissingFlights({ name = "Tanaris" }, 1)) do both[#both + 1] = f.name end
 check(table.concat(both, ",") == "Gadgetzan", "vol neutre (Gadgetzan) proposé aux deux factions")
-SlashCmdList.EXPLOREFOREVER("vols")
+SlashCmdList.FOGBREAKER("vols")
 for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
 check(true, "commande /explo vols et onglets avec vols sans erreur")
 
@@ -217,7 +217,7 @@ local hasLakeshire = false
 for _, it in ipairs(other or {}) do if it.fp and it.name == "Comté-du-Lac" then hasLakeshire = true end end
 check(other and #other == 3 and hasLakeshire, "Carmines : 2 sous-zones + vol de Comté-du-Lac (Alliance), depuis le centre")
 shownMap = 1; ns.DrawMapPins()
-SlashCmdList.EXPLOREFOREVER("carte"); SlashCmdList.EXPLOREFOREVER("carte")
+SlashCmdList.FOGBREAKER("carte"); SlashCmdList.FOGBREAKER("carte")
 check(true, "repères dessinés sans erreur, commande /explo carte ok")
 
 -- noms des vols : français, puis nom exact du jeu
@@ -244,8 +244,8 @@ for _, s in ipairs(plan.steps) do seen[s.zone] = true; ns.HopsText(s.hops, funct
 check(seen["Westfall"] and seen["Redridge Mountains"] and seen["Riverglades"], "les trois zones sont dans l'itinéraire")
 local kplan = ns.PlanRoute("K")
 check(#kplan.steps == 0, "itinéraire Kalimdor : rien à faire dans ce test")
-ExploreForeverDB.azView = "route"; ExploreForeverDB.azFilter = "EK"; ns.SelectTab(2)
-ExploreForeverDB.azView = "zones"; ExploreForeverDB.azFilter = nil; ns.SelectTab(2)
+FogbreakerDB.azView = "route"; FogbreakerDB.azFilter = "EK"; ns.SelectTab(2)
+FogbreakerDB.azView = "zones"; FogbreakerDB.azFilter = nil; ns.SelectTab(2)
 ns.SelectTab(3)
 check(true, "onglets Azeroth (zones, itinéraire, filtre) et Vols affichés sans erreur")
 
@@ -259,7 +259,7 @@ local zonesOk = true
 for _, o in ipairs(opts) do if o.zone == "Riverglades" then zonesOk = false end end
 check(zonesOk, "la zone actuelle (terminée) n'est pas proposée")
 print("    > " .. opts[1].name .. " : " .. opts[1].step .. " (~" .. opts[1].cost .. " min)")
-ns.SelectTab(1); SlashCmdList.EXPLOREFOREVER("suite")
+ns.SelectTab(1); SlashCmdList.FOGBREAKER("suite")
 ns.ItemClick(opts[1], "LeftButton"); ns.ItemTooltip(nil, opts[1])
 check(true, "panneau « Et ensuite ? » : affichage, clic et infobulle sans erreur")
 
@@ -271,7 +271,7 @@ ns.TwoOpt(pts, 0, 0)
 check(len(pts, 0, 0) < before, string.format("2-opt : trajet raccourci (%.0f -> %.0f)", before, len(pts, 0, 0)))
 
 -- 1. relevé automatique (la découverte des Collines hirsutes a eu lieu plus haut, joueur en 40, 65)
-local rec = ExploreForeverDB.pos[10301]
+local rec = FogbreakerDB.pos[10301]
 check(rec and rec.src == "auto" and rec.x == 40 and rec.y == 65, "position relevée automatiquement à la découverte")
 
 -- 3. fiabilité
@@ -286,11 +286,11 @@ check(stW.missing[1].src == "estimate", "Marche de l'Ouest : positions marquées
 
 -- 2. export / import
 local text, nExp = ns.ExportText()
-check(text:find("^EXPLOREFOREVER 1") and text:find("P;10301;", 1, true), "export : texte avec la position relevée")
-ExploreForeverDB.pos = { [10302] = { m = 3, x = 1, y = 1, src = "manual" } }
+check(text:find("^FOGBREAKER 1") and text:find("P;10301;", 1, true), "export : texte avec la position relevée")
+FogbreakerDB.pos = { [10302] = { m = 3, x = 1, y = 1, src = "manual" } }
 local np = ns.ImportText(text .. "\nP;10302;Riverglades;3;99;99;auto;Zone inconnue")
-check(ExploreForeverDB.pos[10301].src == "import", "import : position ajoutée, marquée importée")
-check(ExploreForeverDB.pos[10302].x == 1, "import : ta propre correction n'est pas écrasée")
+check(FogbreakerDB.pos[10301].src == "import", "import : position ajoutée, marquée importée")
+check(FogbreakerDB.pos[10302].x == 1, "import : ta propre correction n'est pas écrasée")
 check(ns.ImportText("n'importe quoi") == nil, "import : texte invalide refusé")
 ns.ShowShare("export"); ns.ShowShare("import")
 
@@ -312,7 +312,7 @@ speed = 21; ns.SampleSpeed()
 check(math.abs(ns.SpeedFactor() - 1.6) < 0.01, "un Sprint ponctuel ne fausse pas la vitesse")
 
 -- passage à pied appris
-ExploreForeverDB.passes = { ["Riverglades>Badlands"] = { m = 3, x = 12, y = 34 } }
+FogbreakerDB.passes = { ["Riverglades>Badlands"] = { m = 3, x = 12, y = 34 } }
 local wd = ns.WalkDepart("Riverglades", "Badlands", 3)
 check(wd and wd.learned and wd.x == 12, "sortie à pied : passage appris utilisé pour le marqueur")
 
@@ -326,7 +326,7 @@ local p30 = ns.PlanRoute("EK", 1)
 check(p30.cut == 1, "session très courte : coupée dès la première zone")
 local pAll = ns.PlanRoute("EK")
 check(pAll.cut == nil and #pAll.steps >= 1, "sans limite : itinéraire complet")
-for _, v in ipairs({ "zones", "route", "chars" }) do ExploreForeverDB.azView = v; ExploreForeverDB.session = 30; ns.SelectTab(2) end
+for _, v in ipairs({ "zones", "route", "chars" }) do FogbreakerDB.azView = v; FogbreakerDB.session = 30; ns.SelectTab(2) end
 ns.SelectTab(1); ns.SelectTab(4)
 check(true, "vues Zones / Itinéraire (session) / Persos et partage affichés sans erreur")
 
@@ -347,16 +347,16 @@ ns.DrawMapPins()
 ns.SelectTab(1)
 ns.ItemClick(ns.state.route[1], "RightButton")
 ns.Update(false)
-check(ns.state.route[1].name == optimized[1] and not ExploreForeverDB.nextKey, "second clic droit : retour au trajet optimisé")
+check(ns.state.route[1].name == optimized[1] and not FogbreakerDB.nextKey, "second clic droit : retour au trajet optimisé")
 -- le point imposé est oublié une fois découvert
 local forcedIt = ns.state.route[#ns.state.route]
 ns.SetNext(forcedIt)
 for _, c in ipairs(ACH[2].crit) do if c[1] == forcedIt.name then c[2] = true end end
 ns.Update(false)
-check(not ExploreForeverDB.nextKey, "point imposé découvert : l'optimisation reprend la main")
+check(not FogbreakerDB.nextKey, "point imposé découvert : l'optimisation reprend la main")
 for _, c in ipairs(ACH[2].crit) do c[2] = false end
 ns.Update(false)
-check(not ExploreForeverDB.flags, "anciens signalements supprimés")
+check(not FogbreakerDB.flags, "anciens signalements supprimés")
 
 -- positions exactes par critère (guide Forever)
 playerMap = 1418
@@ -371,7 +371,7 @@ check(ns.XY(61.8, 70) == "61.8, 70", "affichage lisible des coordonnées")
 -- relief appris : trajets réels entre deux découvertes, avec filtres
 ACH[5].crit[1][2] = false; ACH[5].crit[2][2] = false; ACH[5].crit[3][2] = false
 playerMap = 1418
-ExploreForeverDB.legs, ExploreForeverDB.rugged = nil, nil
+FogbreakerDB.legs, FogbreakerDB.rugged = nil, nil
 local function at(x, y) ppx, ppy = x / 100, y / 100 end
 local function walk(x1, y1, x2, y2)       -- pas de 4 unités (40 m) par seconde
   local d = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
@@ -392,14 +392,14 @@ check(select(2, ns.Ratio("Badlands")) == "zone", "relief moyen de la zone appris
 -- en combat : écarté
 inCombat = true; walk(65.8, 35.8, 53.8, 31.8); inCombat = false
 discover(3)
-check(ExploreForeverDB.rugged["Badlands"].n == 1, "trajet fait en combat : écarté")
+check(FogbreakerDB.rugged["Badlands"].n == 1, "trajet fait en combat : écarté")
 -- téléportation : écartée
 ACH[5].crit[4][2] = false
 at(53.8, 31.8); ns.TrailTick(); at(5, 90); ns.TrailTick(); walk(5, 90, 47.1, 13.7)
 discover(4)
-check(ExploreForeverDB.rugged["Badlands"].n == 1, "trajet avec téléportation : écarté")
+check(FogbreakerDB.rugged["Badlands"].n == 1, "trajet avec téléportation : écarté")
 -- l'ordre utilise le coût appris
-ExploreForeverDB.legs[ns.LegKey("a", "b")] = { sum = 10, n = 1 }
+FogbreakerDB.legs[ns.LegKey("a", "b")] = { sum = 10, n = 1 }
 local A, B, C = { key = "a", x = 10, y = 10 }, { key = "b", x = 20, y = 10 }, { key = "c", x = 30, y = 10 }
 local cost = function(p, q) return math.sqrt((p.x - q.x) ^ 2 + (p.y - q.y) ^ 2) * ns.Ratio("Z", p.key, q.key) end
 check(cost(A, B) == 100, "coût entre deux sous-zones séparées par un obstacle : ×10")
@@ -412,7 +412,7 @@ do
   local oldW = C_Map.GetWorldPosFromMapPos
   C_Map.GetWorldPosFromMapPos = function(m, v) return 0, { GetXY = function() return v.x * 3900, v.y * 3900 end } end  -- 39 m par unité, comme Strangleronce
   faction = "Horde"
-  ExploreForeverDB.fp = nil
+  FogbreakerDB.fp = nil
   taxi = { "Camp de base de Grom'gol, Vallée de Strangleronce", "Baie-du-Butin, Vallée de Strangleronce" }
   scripts.OnEvent(nil, "TAXIMAP_OPENED")
   playerMap = 1434; ppx, ppy = 0.319, 0.286
@@ -431,8 +431,8 @@ do
   ns.Update(false)
   check(not ns.state.route[1].hop, "destination proche : pas de vol proposé")
   check(ns.hopReason and ns.hopReason:find("pas assez de gain", 1, true), "diagnostic : raison expliquée (" .. tostring(ns.hopReason) .. ")")
-  SlashCmdList.EXPLOREFOREVER("pourquoi")
-  ExploreForeverDB.fp = nil; ns.Update(false)
+  SlashCmdList.FOGBREAKER("pourquoi")
+  FogbreakerDB.fp = nil; ns.Update(false)
   check(ns.hopReason and ns.hopReason:find("Ouvre la carte d'un maître de vol", 1, true), "diagnostic : vols non synchronisés détectés")
   C_Map.GetWorldPosFromMapPos = oldW
   faction = "Alliance"
@@ -442,7 +442,7 @@ end
 do
   playerMap = 3; ppx, ppy = 0.40, 0.65
   ACH[3].crit[2][2] = false                       -- « Zone inconnue » de Rives-Claires : sans position
-  ExploreForeverDB.pos[10302] = nil
+  FogbreakerDB.pos[10302] = nil
   local function zoneInconnue()
     ns.Update(false)
     for _, it in ipairs(ns.state.missing) do if it.name == "Zone inconnue" then return it end end
@@ -460,16 +460,16 @@ do
   check(zoneInconnue().x == 50.5, "ses propres messages sont ignorés")
   ns.Receive("P,10302,500,40;P,,1,1;X,coucou;L,a~b,99", "Dana-Royaume")
   check(zoneInconnue().x == 50.5, "données invalides rejetées (hors carte, champ vide, type inconnu, ratio absurde)")
-  local stored = ExploreForeverDB.net.P[10302]
+  local stored = FogbreakerDB.net.P[10302]
   local anyName = false
   for k in pairs(stored) do if k:find("Aria") then anyName = true end end
   check(not anyName, "aucun nom de joueur conservé (empreintes seulement)")
   -- les signalements des anciennes versions (E) sont ignorés ; le guide n'est pas écrasé par le réseau
   playerMap = 1418
   for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("E,1015,61.8,70.0", who) end
-  check(not ExploreForeverDB.net.E, "anciens signalements reçus ignorés")
+  check(not FogbreakerDB.net.E, "anciens signalements reçus ignorés")
   ACH[5].crit[1][2] = false
-  ExploreForeverDB.pos[1015] = nil              -- joueur qui n'y est jamais allé
+  FogbreakerDB.pos[1015] = nil              -- joueur qui n'y est jamais allé
   for _, who in ipairs({ "A-R", "B-R", "C-R" }) do ns.Receive("P,1015,63.0,68.0", who) end
   ns.Update(false)
   local boff
@@ -488,12 +488,12 @@ do
   ns.SetShare(false); sentMsgs = {}; ns.SyncSend()
   check(#sentMsgs == 0 and not ns.NetPosition(10302), "partage désactivé : rien n'est envoyé ni utilisé")
   ns.SetShare(true)
-  SlashCmdList.EXPLOREFOREVER("partage"); ns.SelectTab(4)
+  SlashCmdList.FOGBREAKER("partage"); ns.SelectTab(4)
 end
 
 -- noms de vols réels de Forever, et repli par la zone
 do
-  ExploreForeverDB.fp = nil
+  FogbreakerDB.fp = nil
   faction = "Horde"
   taxi = { "Corniches des flammes, Steppes ardentes" }
   scripts.OnEvent(nil, "TAXIMAP_OPENED")
@@ -501,7 +501,7 @@ do
   for _, f in ipairs(ns.AllFlights()) do if f.zone == "Burning Steppes" then flame = f end end
   check(flame and flame.known and flame.name == "Corniches des flammes", "« Corniches des flammes » reconnu comme connu (nom officiel de Forever)")
   faction = "Alliance"
-  ExploreForeverDB.fp = nil
+  FogbreakerDB.fp = nil
   taxi = { "Un nom que la base ignore, Les Carmines", "Inconnu, Zone fictive", "Générique, cible monde", "zzOLD Bolder'ok, Riverglades", "Reflet-de-Lune" }
   scripts.OnEvent(nil, "TAXIMAP_OPENED")
   local lake
@@ -512,9 +512,9 @@ do
   local moon
   for _, f in ipairs(ns.AllFlights()) do if f.zone == "Moonglade" then moon = f end end
   check(moon and moon.known, "« Reflet-de-Lune » reconnu comme le vol de Havrenuit")
-  ExploreForeverDB.mapFlights = true; ns.DrawMapPins(); ns.SelectTab(3)
+  FogbreakerDB.mapFlights = true; ns.DrawMapPins(); ns.SelectTab(3)
   check(true, "vols sur la carte et onglet Vols affichés sans erreur")
-  ExploreForeverDB.mapFlights = false
+  FogbreakerDB.mapFlights = false
 end
 
 -- langue : détection, choix retenu, textes en anglais
@@ -523,12 +523,12 @@ do
   ns.SetLang("en")
   check(ns.T("Vols") == "Flights" and ns.T("%d min", 5) == "5 min", "anglais : textes traduits")
   for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
-  SlashCmdList.EXPLOREFOREVER("aide"); SlashCmdList.EXPLOREFOREVER("diag")
+  SlashCmdList.FOGBREAKER("aide"); SlashCmdList.FOGBREAKER("diag")
   playerMap = 3; ns.Update(false)
   local o = ns.NextItems()
   check(o[1] and not o[1].step:find("pied", 1, true), "anglais : étape « Et ensuite ? » en anglais (" .. tostring(o[1] and o[1].step) .. ")")
-  check(ExploreForeverDB.lang == "en", "choix de langue retenu")
-  ExploreForeverDB.lang = nil
+  check(FogbreakerDB.lang == "en", "choix de langue retenu")
+  FogbreakerDB.lang = nil
   GetLocale = function() return "enUS" end
   ns.ApplyLang()
   check(ns.lang == "en", "sans choix, client anglais : interface en anglais")
@@ -541,7 +541,7 @@ end
 
 -- raccourcis appris : Strangleronce > Durotar par le bateau puis à la nage
 do
-  ExploreForeverDB.shortcuts = nil
+  FogbreakerDB.shortcuts = nil
   local shortcut = ns.Shortcuts()["Stranglethorn Vale>Durotar"]
   check(shortcut and shortcut.min == 6 and not shortcut.own, "raccourci connu d'avance : bateau de Baie-du-Butin puis nage vers Durotar")
   -- le joueur attend 20 s au quai de Baie-du-Butin, puis 5 min plus tard arrive à Durotar
@@ -550,16 +550,16 @@ do
   for k = 1, 30 do clock = clock + 10; ppx = 0.26 + k * 0.004; ns.TrailTick() end
   playerMap = 1411; ppx, ppy = 0.60, 0.80
   clock = clock + 1; ns.TrailTick(); ns.OnZoneEnter()
-  local own = ExploreForeverDB.shortcuts and ExploreForeverDB.shortcuts["Stranglethorn Vale>Durotar"]
+  local own = FogbreakerDB.shortcuts and FogbreakerDB.shortcuts["Stranglethorn Vale>Durotar"]
   check(own and own.x == 26 and own.y == 73, "départ du raccourci retenu au quai (là où le joueur a attendu)")
   check(own and math.abs(own.sum / own.n - 5.35) < 0.2, string.format("temps réel retenu, attente comprise (~%.1f min)", own.sum / own.n))
   -- avec la pierre de foyer : rien n'est appris
-  ExploreForeverDB.shortcuts = nil
+  FogbreakerDB.shortcuts = nil
   playerMap = 1434; ppx, ppy = 0.30, 0.50
   for _ = 1, 20 do clock = clock + 1; ns.TrailTick() end
   ns.OnSpellCast("Pierre de foyer")
   clock = clock + 30; playerMap = 1411; ns.TrailTick(); ns.OnZoneEnter()
-  check(not ExploreForeverDB.shortcuts, "pierre de foyer : aucun raccourci appris")
+  check(not FogbreakerDB.shortcuts, "pierre de foyer : aucun raccourci appris")
   -- le raccourci sert dans le calcul : Strangleronce > Durotar
   local plan = ns.PlanRoute("K")
   check(true, "itinéraire avec raccourcis calculé sans erreur")
@@ -607,16 +607,16 @@ do
   ns.PlaceMarkers = oldPlace
   check(placedCalls == 0, "pause : pas de marqueurs automatiques")
   ns.DrawMapPins(); ns.RefreshAll()
-  SlashCmdList.EXPLOREFOREVER("on")
+  SlashCmdList.FOGBREAKER("on")
   check(not ns.IsPaused(), "/explo on : exploration réactivée")
-  SlashCmdList.EXPLOREFOREVER("pause")
+  SlashCmdList.FOGBREAKER("pause")
   check(ns.IsPaused(), "/explo pause")
   ns.SetPaused(false)
 end
 
 -- chemins connus : grille des passages réellement empruntés
 do
-  ExploreForeverDB.paths = nil
+  FogbreakerDB.paths = nil
   playerMap = 1418; speed = 7; onTaxi = false
   ppx, ppy = 0.500, 0.500; ns.PathTick()
   for k = 1, 10 do ppx = 0.500 + k * 0.005; ns.PathTick() end     -- 10 s vers l'est, une case par seconde
@@ -636,16 +636,16 @@ do
   check(ns.PathStats() == 18, "diagonale reliée case par case")
   local segs = ns.PathSegments(1418)
   check(#segs == 14, string.format("segments à dessiner : chaque passage une fois (%d)", #segs))
-  ExploreForeverDB.pathLayer = true
+  FogbreakerDB.pathLayer = true
   ns.DrawMapPins()
-  SlashCmdList.EXPLOREFOREVER("chemins")
-  check(not ExploreForeverDB.pathLayer, "/explo chemins : couche masquée")
-  SlashCmdList.EXPLOREFOREVER("chemins effacer")
+  SlashCmdList.FOGBREAKER("chemins")
+  check(not FogbreakerDB.pathLayer, "/explo chemins : couche masquée")
+  SlashCmdList.FOGBREAKER("chemins effacer")
   check(ns.PathStats() == 0, "/explo chemins effacer : chemins de la zone effacés")
-  ExploreForeverDB.pathRecord = false
+  FogbreakerDB.pathRecord = false
   ppx = 0.50; ns.PathTick(); ppx = 0.51; ns.PathTick()
   check(ns.PathStats() == 0, "enregistrement désactivable")
-  ExploreForeverDB.pathRecord = nil
+  FogbreakerDB.pathRecord = nil
   speed = 0
 end
 
@@ -666,14 +666,14 @@ do
   local text, _, _, nnet = ns.ExportText()
   check(nnet >= 2 and text:find("\nNP;99001;12.0;34.0;3", 1, true) and text:find("\nNR;Duskwood;1.600;3", 1, true),
     "export : données confirmées reçues des autres joueurs incluses")
-  ExploreForeverDB.pos[99001] = nil
-  ns.ImportText("EXPLOREFOREVER 1\nNP;99001;12.0;34.0;3")
-  check(ExploreForeverDB.pos[99001] and ExploreForeverDB.pos[99001].src == "import", "import : données réseau reprises comme import")
+  FogbreakerDB.pos[99001] = nil
+  ns.ImportText("FOGBREAKER 1\nNP;99001;12.0;34.0;3")
+  check(FogbreakerDB.pos[99001] and FogbreakerDB.pos[99001].src == "import", "import : données réseau reprises comme import")
 end
 
 -- 2.7 : vrai chemin et distances réelles
 do
-  ExploreForeverDB.paths = nil
+  FogbreakerDB.paths = nil
   playerMap = 1418; speed = 7; onTaxi = false
   local function walk(x1, y1, x2, y2)
     local steps = math.max(math.abs(x2 - x1), math.abs(y2 - y1)) / 0.5
@@ -696,7 +696,7 @@ do
   local P2 = { key = "p2", name = "P2", x = 50, y = 62, map = 1418 }
   local order = ns.OrderItems({ P1, P2 }, 50, 50, nil)
   check(order[1] == P2, "avec les chemins réels : P2 d'abord (le mur rend P1 plus loin qu'il n'y paraît)")
-  ExploreForeverDB.paths = nil
+  FogbreakerDB.paths = nil
   order = ns.OrderItems({ P1, P2 }, 50, 50, nil)
   check(order[1] == P1, "sans chemins connus : P1 d'abord (ligne droite)")
   -- une grande zone parcourue : calcul rapide
@@ -711,13 +711,13 @@ do
   check(M and M[0][1] and ms < 400, string.format("distances réelles entre 19 points sur %d passages : %.0f ms", edges, ms))
   t0 = os.clock(); ns.PathMatrix(1418, nodes, n)
   check((os.clock() - t0) * 1000 < 2, "puis réutilisées depuis le cache")
-  ExploreForeverDB.paths = nil
+  FogbreakerDB.paths = nil
   speed = 0
 end
 
 -- 2.8 : chemins partagés et relais
 do
-  ExploreForeverDB.paths = nil; ExploreForeverDB.net = nil; ExploreForeverDB.share = true
+  FogbreakerDB.paths = nil; FogbreakerDB.net = nil; FogbreakerDB.share = true
   playerMap = 1418; speed = 7; onTaxi = false
   ppx, ppy = 0.300, 0.300; ns.PathTick()
   for k = 1, 20 do ppx = 0.300 + k * 0.005; ns.PathTick() end        -- 20 pas vers l'est
@@ -726,7 +726,7 @@ do
   check(#own == 1 and own[1]:match("^G,1418,") and #own[1] == #"G,1418," + 3 + 21, "tes chemins encodés en une chaîne compacte (1 lettre par pas) : " .. own[1])
   local chain = own[1]:match("^G,1418,(.+)$")
   -- un seul joueur : pas encore retenu ; deux joueurs : confirmé
-  ExploreForeverDB.paths = nil
+  FogbreakerDB.paths = nil
   ns.Receive("G,1418," .. chain, "Una-R")
   check(select(1, ns.PathNetStats()) == 0, "chemin reçu d'un seul joueur : en attente")
   ns.Receive("G,1418," .. chain, "Dos-R")
@@ -737,7 +737,7 @@ do
   ns.Receive("G,1418,@@@zz;G,abc,AAA;G,1418,AAA" .. string.rep("z", 5), "Tres-R")
   check(select(1, ns.PathNetStats()) == 21, "chaînes invalides ignorées")
   -- relais : ce qui est confirmé repart dans tes paquets
-  ExploreForeverDB.pos = {}; ExploreForeverDB.passes = {}; ExploreForeverDB.legs = {}; ExploreForeverDB.rugged = {}; ExploreForeverDB.shortcuts = {}
+  FogbreakerDB.pos = {}; FogbreakerDB.passes = {}; FogbreakerDB.legs = {}; FogbreakerDB.rugged = {}; FogbreakerDB.shortcuts = {}
   local relayed = false
   for i = 1, 6 do local m = ns.PackForTest(); if m and m:find("G,1418,", 1, true) then relayed = true end end
   check(relayed, "relais : les chemins confirmés repartent sur le canal")
@@ -747,15 +747,15 @@ do
   for i = 1, 12 do packs[#packs + 1] = ns.PackForTest() or "" end
   local all = table.concat(packs, ";")
   check(all:find("P,77001,22.0,33.0", 1, true) ~= nil, "relais : une position confirmée par 3 joueurs repart aussi")
-  ExploreForeverDB.net = nil
+  FogbreakerDB.net = nil
 end
 
 -- 2.9 : points d'entrée
 do
-  ExploreForeverDB.paths = nil; ExploreForeverDB.net = nil; ExploreForeverDB.entries = nil; ExploreForeverDB.share = true
+  FogbreakerDB.paths = nil; FogbreakerDB.net = nil; FogbreakerDB.entries = nil; FogbreakerDB.share = true
   local A = { key = "ea", name = "A", x = 50, y = 50, map = 1418 }
   ns.AddEntry("ea", 1418, 40, 50); ns.AddEntry("ea", 1418, 60, 50); ns.AddEntry("ea", 1418, 40.5, 50.5)
-  check(#ExploreForeverDB.entries.ea == 2, "points d'entrée : doublons fusionnés")
+  check(#FogbreakerDB.entries.ea == 2, "points d'entrée : doublons fusionnés")
   local r = ns.OrderItems({ A }, 30, 50, nil)
   check(r[1].x == 40 and r[1].entry, "en venant de l'ouest : on vise le bord ouest (40, 50), pas le centre")
   A = { key = "ea", name = "A", x = 50, y = 50, map = 1418 }
@@ -771,7 +771,7 @@ do
   r = ns.OrderItems({ { key = "ea", name = "A", x = 50, y = 50, map = 1418 }, B, C }, 75, 50, nil)
   check(r[1].key == "eb" and r[1].x == 64, "étape suivante visée au bord appris, ordre recalculé avec")
   -- réseau : 2 joueurs pour qu'un point d'entrée compte
-  ExploreForeverDB.entries = nil
+  FogbreakerDB.entries = nil
   ns.Receive("T,ed,1418,33.0,70.0", "Ent1-R")
   check(#ns.EntryPoints("ed", 1418, 40, 70) == 0, "point d'entrée d'un seul joueur : en attente")
   ns.Receive("T,ed,1418,33.4,70.2", "Ent2-R")
@@ -779,18 +779,18 @@ do
   check(#e == 1 and math.abs(e[1].x - 33.2) < 0.01, "confirmé par 2 joueurs : point médian retenu")
   check(#ns.EntryPoints("ed", 1418, 90, 10) == 0, "point trop loin du centre de la sous-zone : ignoré")
   -- export / relais
-  ExploreForeverDB.entries = nil; ns.AddEntry("ef", 1418, 12, 13)
+  FogbreakerDB.entries = nil; ns.AddEntry("ef", 1418, 12, 13)
   check(ns.ExportText():find("\nT;ef;1418;12.0;13.0", 1, true) ~= nil, "export : tes points d'entrée")
   clock = clock + 61
   local all = {}
   for i = 1, 12 do all[#all + 1] = ns.PackForTest() or "" end
   check(table.concat(all, ";"):find("T,ed,1418,33.2,70.1", 1, true) ~= nil, "relais : point d'entrée confirmé renvoyé")
-  ExploreForeverDB.entries = nil; ExploreForeverDB.net = nil
+  FogbreakerDB.entries = nil; FogbreakerDB.net = nil
 end
 
 -- 2.10 : carte des dangers
 do
-  ExploreForeverDB.paths = nil; ExploreForeverDB.net = nil; ExploreForeverDB.entries = nil; ExploreForeverDB.danger = nil
+  FogbreakerDB.paths = nil; FogbreakerDB.net = nil; FogbreakerDB.entries = nil; FogbreakerDB.danger = nil
   playerMap = 1418; onTaxi = false
   local A = { key = "da", name = "A", x = 50, y = 38, map = 1418 }
   local B = { key = "db", name = "B", x = 60, y = 58, map = 1418 }
@@ -809,10 +809,10 @@ do
   check(ns.DangerStats() == 1, "combat ordinaire : pas un danger")
   hp = 100; ns.DangerOnEvent("PLAYER_REGEN_DISABLED"); hp = 40; ns.DangerOnEvent("UNIT_HEALTH", "player"); ns.DangerOnEvent("UNIT_HEALTH", "player")
   ns.DangerOnEvent("PLAYER_REGEN_ENABLED")
-  check(ns.DangerStats() == 2 and ExploreForeverDB.danger[1418][10 * 50 + 10].c == 1, "combat difficile (sous 50 % de vie) : compté une fois")
+  check(ns.DangerStats() == 2 and FogbreakerDB.danger[1418][10 * 50 + 10].c == 1, "combat difficile (sous 50 % de vie) : compté une fois")
   check(not next(ns.DangerCells(1418)) or not ns.DangerCells(1418)[10 * 50 + 10], "un seul combat difficile ne suffit pas à marquer l'endroit")
   -- niveau : un danger pour un niveau 20 ne concerne pas un 38
-  ExploreForeverDB.danger[1418][5] = { d = 3, c = 0, lv = 20 }
+  FogbreakerDB.danger[1418][5] = { d = 3, c = 0, lv = 20 }
   check(not ns.DangerCells(1418)[5], "danger d'un joueur de bas niveau : ignoré à ton niveau")
   -- partage : 2 joueurs
   ns.Receive("D,1418,600,1,0,40", "Dg1-R")
@@ -820,17 +820,17 @@ do
   ns.Receive("D,1418,600,1,0,45", "Dg2-R")
   check(ns.DangerCells(1418)[600], "signalé par 2 joueurs : retenu")
   check(ns.ExportText():find("\nD;1418;", 1, true) ~= nil, "export : dangers inclus")
-  ExploreForeverDB.pathLayer = true; ns.DrawMapPins(); ExploreForeverDB.pathLayer = nil
-  ExploreForeverDB.danger = nil; ExploreForeverDB.net = nil
+  FogbreakerDB.pathLayer = true; ns.DrawMapPins(); FogbreakerDB.pathLayer = nil
+  FogbreakerDB.danger = nil; FogbreakerDB.net = nil
 end
 
 -- 2.11 : flèche
 do
   local shown = false
-  rawset(ExploreForeverArrow, "Show", function() shown = true end)
-  rawset(ExploreForeverArrow, "Hide", function() shown = false end)
-  rawset(ExploreForeverArrow, "IsShown", function() return shown end)
-  ExploreForeverDB.entries = nil; ExploreForeverDB.danger = nil
+  rawset(FogbreakerArrow, "Show", function() shown = true end)
+  rawset(FogbreakerArrow, "Hide", function() shown = false end)
+  rawset(FogbreakerArrow, "IsShown", function() return shown end)
+  FogbreakerDB.entries = nil; FogbreakerDB.danger = nil
   playerMap = 1; for _, c in ipairs(ACH[2].crit) do c[2] = false end
   ppx, ppy = 0.40, 0.65
   GetPlayerFacing = function() return 0 end
@@ -850,13 +850,13 @@ do
   ns.ArrowTick()
   ns.SetPaused(true); check(not ns.ArrowShown(), "en pause : flèche masquée")
   ns.SetPaused(false)
-  SlashCmdList.EXPLOREFOREVER("fleche"); check(not ns.ArrowShown() and ExploreForeverDB.arrow == false, "/explo fleche : masquée")
+  SlashCmdList.FOGBREAKER("fleche"); check(not ns.ArrowShown() and FogbreakerDB.arrow == false, "/explo fleche : masquée")
   ns.arrowTarget = nil
 end
 
 -- 2.12 : bilans de zone et calibration
 do
-  ExploreForeverDB.calib = nil; ExploreForeverDB.recaps = nil
+  FogbreakerDB.calib = nil; FogbreakerDB.recaps = nil
   playerMap = 1; for _, c in ipairs(ACH[2].crit) do c[2] = false end
   ns.Update(false)
   local st = ns.state
@@ -881,22 +881,22 @@ do
   check(ns.Calibration() > 1, string.format("deux bilans : estimations corrigées ×%.2f", ns.Calibration()))
   local plan = ns.PlanRoute(nil, nil)
   check(plan and plan.steps, "itinéraire calculé avec la correction")
-  SlashCmdList.EXPLOREFOREVER("bilan")
-  ExploreForeverDB.calib = nil; ExploreForeverDB.recaps = nil; speed = 0
+  SlashCmdList.FOGBREAKER("bilan")
+  FogbreakerDB.calib = nil; FogbreakerDB.recaps = nil; speed = 0
   ns.Invalidate()
 end
 
 -- 2.13 : langues et grottes
 do
   GetLocale = function() return "deDE" end
-  ExploreForeverDB.lang = nil; ns.ApplyLang()
+  FogbreakerDB.lang = nil; ns.ApplyLang()
   check(ns.lang == "de" and ns.T("Zone") == "Gebiet", "client allemand : interface en allemand")
   GetLocale = function() return "esMX" end
   ns.ApplyLang()
   check(ns.lang == "es" and ns.T("Données") == "Datos", "client espagnol (Mexique) : interface en espagnol")
   ns.SetLang("de"); ns.RefreshAll(); ns.SelectTab(4); ns.SelectTab(5)
   check(ns.T("Notes") == "Notizen", "choix de l'allemand retenu, onglets affichés")
-  SlashCmdList.EXPLOREFOREVER("lang es")
+  SlashCmdList.FOGBREAKER("lang es")
   check(ns.lang == "es", "/explo lang es")
   GetLocale = function() return "frFR" end
   ns.SetLang("fr")
@@ -919,6 +919,23 @@ do
   clock = clock + 31
   check(ns.NearTargetCheck() == true, "30 s près du but sans découverte : conseil grotte / hauteur")
   check(not ns.NearTargetCheck(), "conseil donné une seule fois")
+end
+
+-- renommage Fogbreaker : commandes anglaises et reprise des anciennes données
+do
+  SlashCmdList.FOGBREAKER("arrow"); local a1 = FogbreakerDB.arrow
+  SlashCmdList.FOGBREAKER("fleche"); check(FogbreakerDB.arrow ~= a1, "/fog arrow et /fog fleche : même commande")
+  local before = FogbreakerDB.pathLayer
+  SlashCmdList.FOGBREAKER("paths"); check(FogbreakerDB.pathLayer ~= before, "/fog paths (anglais)")
+  SlashCmdList.FOGBREAKER("chemins"); check(FogbreakerDB.pathLayer == before, "/fog chemins (français)")
+  check(SLASH_FOGBREAKER1 == "/fog" and SLASH_FOGBREAKER3 == "/explo", "/fog, et /explo toujours accepté")
+  local saved = FogbreakerDB
+  FogbreakerDB = nil
+  ExploreForeverDB = { pos = { [4242] = { x = 1, y = 2, src = "auto" } }, lang = "fr" }
+  scripts.OnEvent(nil, "ADDON_LOADED", "Fogbreaker")
+  check(FogbreakerDB and FogbreakerDB.pos[4242] and FogbreakerDB.pos[4242].x == 1 and ExploreForeverDB == nil,
+    "données d'Explore Forever reprises par Fogbreaker")
+  FogbreakerDB = saved
 end
 
 -- notes de version

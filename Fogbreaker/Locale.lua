@@ -40,13 +40,13 @@ function ns.TS(obj, s)
 end
 
 function ns.ApplyLang()
-  local db = ExploreForeverDB
+  local db = FogbreakerDB
   ns.lang = (db and VALID[db.lang] and db.lang) or Detect()
   for _, e in ipairs(statics) do e[1]:SetText(ns.T(e[2])) end
 end
 
 function ns.SetLang(lang)
-  ExploreForeverDB.lang = lang
+  FogbreakerDB.lang = lang
   ns.ApplyLang()
   if ns.RefreshAll then ns.RefreshAll() end
 end
