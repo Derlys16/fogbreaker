@@ -1,10 +1,10 @@
 ## Interface: 16001
 ## Title: Fogbreaker
-## Notes: Explore Azeroth fast: optimized route, flight paths, shared paths and terrain for the exploration Legacy challenges.
-## Notes-frFR: Explore Azeroth au plus vite : trajet optimisé, vols, chemins et relief partagés pour les défis d'Héritage d'exploration.
-## Notes-deDE: Erkunde Azeroth so schnell wie möglich: optimierte Route, Flugpunkte, geteilte Wege und Gelände für die Erkundungs-Vermächtnisse.
-## Notes-esES: Explora Azeroth lo más rápido posible: recorrido optimizado, vuelos, caminos y relieve compartidos para los desafíos de Legado de exploración.
-## Notes-esMX: Explora Azeroth lo más rápido posible: recorrido optimizado, vuelos, caminos y relieve compartidos para los desafíos de Legado de exploración.
+## Notes: Explore Azeroth fast: optimized route, flight paths, shared paths and terrain for the exploration Legacy challenge.
+## Notes-frFR: Explore Azeroth au plus vite : trajet optimisé, vols, chemins et relief partagés pour le défi d'Héritage d'exploration.
+## Notes-deDE: Erkunde Azeroth so schnell wie möglich: optimierte Route, Flugpunkte, geteilte Wege und Gelände für das Erkundungs-Vermächtnis.
+## Notes-esES: Explora Azeroth lo más rápido posible: recorrido optimizado, vuelos, caminos y relieve compartidos para el desafío de Legado de exploración.
+## Notes-esMX: Explora Azeroth lo más rápido posible: recorrido optimizado, vuelos, caminos y relieve compartidos para el desafío de Legado de exploración.
 ## Author: Derlys16
 ## IconTexture: Interface\AddOns\Fogbreaker\Media\icon
 ## Version: 1.0.34
