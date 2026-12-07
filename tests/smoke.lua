@@ -1347,6 +1347,13 @@ do
   check(c.text:find("W;Badlands>Nowhere", 1, true) and not c.text:find("W;Badlands>Searing Gorge", 1, true), "contribution : passage nouveau seulement")
   check(c.byZone["Badlands"] and c.byZone["Badlands"] >= 3, "contribution : comptée par zone (" .. tostring(c.byZone["Badlands"]) .. ")")
   check(ns.ImportText(c.text) ~= nil, "contribution : texte lisible par l'import (même format)")
+  local oldNC = ns.NetConsensus
+  ns.NetConsensus = function() return { W = {}, R = {}, L = { ["777001|777002"] = { r = 1.3, n = 3 } } } end
+  ns.Invalidate()
+  local c3 = ns.Contribution()
+  check(c3.n == c.n and c3.net == 1 and c3.text:find("NL;777001|777002", 1, true),
+    "données reçues des autres : jointes en bonus, mais pas comptées (le nombre ne monte pas tout seul)")
+  ns.NetConsensus = oldNC; ns.Invalidate()
   ns.ShowShare("contrib"); SlashCmdList.FOGBREAKER("contribute"); ns.SelectTab(4)
   -- fin d'une zone mal connue : un seul rappel
   FogbreakerDB.contribAsked = nil

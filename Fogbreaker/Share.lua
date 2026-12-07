@@ -103,11 +103,15 @@ end
 
 local function ContributionCore()
   local db, B = FogbreakerDB, ns.BASE or {}
-  local lines, zones, n = { HEADER .. " CONTRIB v" .. tostring(ns.VERSION) }, {}, 0
+  -- n : tes relevés à toi (ce que compte le bouton). netN : ce que le partage t'a appris, envoyé en
+  -- plus mais pas compté (sinon le nombre monte tout seul, même sans bouger)
+  local lines, zones, n, netN = { HEADER .. " CONTRIB v" .. tostring(ns.VERSION) }, {}, 0, 0
   local function add(line, zone)
     lines[#lines + 1] = line; n = n + 1
     if zone then zones[zone] = (zones[zone] or 0) + 1 end
   end
+  local netLines = {}
+  local function addNet(line) netLines[#netLines + 1] = line; netN = netN + 1 end
   local function fromKey(k) return type(k) == "string" and k:match("^(.-)>") or nil end
   -- tes corrections de position
   for k, p in pairs(db.pos or {}) do
@@ -164,17 +168,17 @@ local function ContributionCore()
     local net = ns.NetConsensus()
     for k, v in pairs(net.W or {}) do
       if not (B.passes and B.passes[k]) and not (db.passes and db.passes[k]) then
-        add(table.concat({ "NW", Clean(k), Clean(v.m), string.format("%.1f", v.x), string.format("%.1f", v.y) }, ";"), fromKey(k))
+        addNet(table.concat({ "NW", Clean(k), Clean(v.m), string.format("%.1f", v.x), string.format("%.1f", v.y) }, ";"))
       end
     end
     for k, v in pairs(net.L or {}) do
       if not (B.legs and B.legs[k]) and not (db.legs and db.legs[k]) then
-        add(table.concat({ "NL", Clean(k), string.format("%.3f", v.r), v.n or 0 }, ";"))
+        addNet(table.concat({ "NL", Clean(k), string.format("%.3f", v.r), v.n or 0 }, ";"))
       end
     end
     for k, v in pairs(net.R or {}) do
       if not (B.rugged and B.rugged[k]) and not (db.rugged and db.rugged[k]) then
-        add(table.concat({ "NR", Clean(k), string.format("%.3f", v.r), v.n or 0 }, ";"), k)
+        addNet(table.concat({ "NR", Clean(k), string.format("%.3f", v.r), v.n or 0 }, ";"))
       end
     end
   end
@@ -182,10 +186,12 @@ local function ContributionCore()
     if a:find("^FOGBREAKER") then return true elseif b:find("^FOGBREAKER") then return false end
     return a < b
   end)
+  table.sort(netLines)
+  for _, l in ipairs(netLines) do lines[#lines + 1] = l end
   local list = {}
   for z, c in pairs(zones) do list[#list + 1] = { zone = z, n = c } end
   table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.zone < b.zone end)
-  return { text = table.concat(lines, "\n"), n = n, zones = list, byZone = zones }
+  return { text = table.concat(lines, "\n"), n = n, net = netN, zones = list, byZone = zones }
 end
 
 -- Remerciements : on choisit parmi ses propres personnages (pas de texte libre). Le personnage
@@ -456,11 +462,12 @@ function ns.ShowShare(mode)
   if mode == "contrib" then
     local c = ns.Contribution()
     f.title:SetText(T("Contribuer à la base"))
+    local extra = (c.net or 0) > 0 and (" " .. string.format(T("(+ %d donnée(s) apprise(s) des autres joueurs, jointes en bonus.)"), c.net)) or ""
     if c.n == 0 then
-      f.help:SetText(T("Rien de nouveau pour la base pour l'instant : tout ce que tu as relevé y est déjà. Merci !"))
+      f.help:SetText(T("Rien de nouveau pour la base pour l'instant : tout ce que tu as relevé y est déjà. Merci !") .. extra)
     else
       f.help:SetText(string.format(T("%d relevé(s) que la base n'a pas encore (%s). Ctrl+C pour copier, puis colle-le sur %s (« Partager mes relevés ») ou envoie-le à Derlys16. Ils seront dans la prochaine version, pour tout le monde."),
-        c.n, ns.ContributionZones(3), ns.CONTRIB_URL))
+        c.n, ns.ContributionZones(3), ns.CONTRIB_URL) .. extra)
     end
     f.edit:SetText(ns.ContributionWithCredit())
     f.action:SetText(T("Tout sélectionner"))

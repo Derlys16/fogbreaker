@@ -301,6 +301,7 @@ ns.LegKey = LegKey
 
 -- Relief déjà relevé sur le terrain (premiers joueurs) : sert tant que ni toi ni le réseau n'avez mieux
 local SEED_LEGS = {
+  ["930|932"] = 2.100, ["931|932"] = 1.070, ["931|933"] = 1.470,
   -- contribution de Gros Pépère (v1.0.43)
   ["1361|1398"] = 1.560, ["1396|1397"] = 1.110, ["822|826"] = 1.050, ["828|830"] = 1.130, ["920|928"] = 1.200, ["928|932"] = 1.050,
   ["824|825"] = 1.150, ["1361|1396"] = 1.450,

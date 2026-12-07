@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.45"] = { title = "The contribution counter no longer climbs on its own", notes = {
+    "The number on the \"Contribute\" button and the reminders now only count your own records. What automatic sharing teaches you from other players arrives even when you stand still: it is still attached to the text as a bonus, but no longer raises the counter.",
+    "3 more terrain measurements in the base (received through sharing).",
+  } },
   ["1.0.44"] = { title = "First contribution integrated", notes = {
     "First contribution received through the form and added to the base: 6 terrain measurements between subzones (Durotar, The Barrens, Mulgore…) and the terrain of The Barrens and Dustwallow Marsh. Thank you Gros Pépère!",
     "Fix: a credit choice made before 1.0.43 kept only the first name (\"Gros\"). It is now always the full name.",

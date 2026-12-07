@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.45", date = "2026-12-07", title = "Le compteur de contribution ne monte plus tout seul",
+    notes = {
+      "Le nombre sur le bouton « Contribuer » et les rappels ne comptent plus que tes propres relevés. Ce que le partage automatique t'apprend des autres joueurs arrive même quand tu ne bouges pas : il est toujours joint au texte, en bonus, mais ne fait plus monter le compteur.",
+      "3 mesures de relief de plus dans la base (reçues par le partage).",
+    },
+  },
+  {
     v = "1.0.44", date = "2026-12-07", title = "Première contribution intégrée",
     notes = {
       "Première contribution reçue par le formulaire et intégrée à la base : 6 mesures de relief entre sous-zones (Durotar, Les Tarides, Mulgore…) et le relief des Tarides et du marécage d'Âprefange. Merci Gros Pépère !",
