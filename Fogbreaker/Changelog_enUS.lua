@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.33"] = { title = "Riverglades boat timed", notes = {
+    "Forever's boat between Tanaris and Riverglades uses its real time, recorded through sharing (~4.5 min, waiting included), instead of the estimate.",
+  } },
   ["1.0.32"] = { title = "The arrow no longer gets stuck", notes = {
     "A chosen destination (\"Heading to …\") kept the arrow even when you changed plans. It is now dropped, with a message, if you head into a zone off the planned route or discover three subzones on the way. You can also cancel it: right-click \"Heading to …\" (compact frame) or the destination (Zone tab), the Clear button, or /fog stop.",
     "The arrow shows \"Heading to …\" when it follows a destination, so you know why it is not showing the zone.",

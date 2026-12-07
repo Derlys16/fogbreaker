@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.33 — Bateau de Rives-Claires chronométré (2026-12-07)
+
+- Le bateau de Forever entre Tanaris et Rives-Claires prend son temps réel, relevé par le partage (~4,5 min attente comprise) au lieu de l'estimation.
+
 ## v1.0.32 — La flèche ne reste plus bloquée (2026-12-07)
 
 - Une destination choisie (« Cap sur … ») gardait la flèche, même quand tu changeais de programme. Elle est maintenant abandonnée, avec un message, si tu pars dans une zone hors du trajet prévu ou si tu découvres trois sous-zones en route. Tu peux aussi l'annuler : clic droit sur « Cap sur … » (cadre réduit) ou sur la destination (onglet Zone), bouton Effacer, ou /fog stop.

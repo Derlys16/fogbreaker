@@ -167,6 +167,9 @@ local SEED_SHORTCUTS = {
   ["Tirisfal Glades>Durotar"] = { min = 2.1, m = 1420, x = 61, y = 58 },
   ["Stranglethorn Vale>The Barrens"] = { min = 2.8, m = 1434, x = 28, y = 76 },
   ["Darkshore>Teldrassil"] = { min = 3.2, m = 1439, x = 33, y = 40 },
+  -- bateau de Forever Tanaris > Rives-Claires : ~4,5 min relevés par le partage (le joueur attendait
+  -- à Gadgetzan) ; rattaché au départ du bateau pour lui donner son temps
+  ["Tanaris>Riverglades"] = { min = 4.4, m = 1446, x = 67, y = 24 },
   -- et le chemin inverse par Shen'dralas, ~3 min
   ["Desolace>Mulgore"] = { min = 3.1, m = 1443, x = 66, y = 17,
     label = L("Par Shen'dralas, le plateau de Guette-ciel, jusqu'à Mulgore") },

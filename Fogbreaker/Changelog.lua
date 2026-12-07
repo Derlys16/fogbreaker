@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.33", date = "2026-12-07", title = "Bateau de Rives-Claires chronométré",
+    notes = {
+      "Le bateau de Forever entre Tanaris et Rives-Claires prend son temps réel, relevé par le partage (~4,5 min attente comprise) au lieu de l'estimation.",
+    },
+  },
+  {
     v = "1.0.32", date = "2026-12-07", title = "La flèche ne reste plus bloquée",
     notes = {
       "Une destination choisie (« Cap sur … ») gardait la flèche, même quand tu changeais de programme. Elle est maintenant abandonnée, avec un message, si tu pars dans une zone hors du trajet prévu ou si tu découvres trois sous-zones en route. Tu peux aussi l'annuler : clic droit sur « Cap sur … » (cadre réduit) ou sur la destination (onglet Zone), bouton Effacer, ou /fog stop.",
