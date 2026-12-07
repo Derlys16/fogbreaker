@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.38"] = { title = "Thank you, Gros Pépère", notes = {
+    "Contributors are credited by their character name: first on the list, Gros Pépère.",
+  } },
   ["1.0.37"] = { title = "Get credited, or stay anonymous", notes = {
     "\"Contribute\" window: a \"Credit me as\" checkbox with the name of your choice (your character's by default). Ticked, your name is attached to the text you send and you appear in the Notes tab and on the CurseForge page. Unticked (the default), you stay anonymous. Your choice is remembered.",
     "As a command: /fog contribute name <name>, or /fog contribute anonymous.",

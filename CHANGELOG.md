@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.38 — Merci, Gros Pépère (2026-12-07)
+
+- Les contributeurs sont cités sous leur nom de personnage : premier de la liste, Gros Pépère.
+
 ## v1.0.37 — Être remercié, ou rester anonyme (2026-12-07)
 
 - Fenêtre « Contribuer » : case « Me remercier sous le nom » avec le nom de ton choix (celui du personnage par défaut). Cochée, ton nom est joint au texte envoyé et tu apparais dans l'onglet Notes et sur la page CurseForge. Décochée (par défaut), tu restes anonyme. Le choix est gardé.

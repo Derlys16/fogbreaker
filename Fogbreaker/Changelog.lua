@@ -3,9 +3,15 @@
 -- (le script de build le vérifie).
 local _, ns = ...
 -- Joueurs qui ont envoyé leurs relevés pour la base et accepté d'être cités (onglet Notes)
-ns.CONTRIBUTORS = { "Derlys16" }
+ns.CONTRIBUTORS = { "Gros Pépère" }
 
 ns.CHANGELOG = {
+  {
+    v = "1.0.38", date = "2026-12-07", title = "Merci, Gros Pépère",
+    notes = {
+      "Les contributeurs sont cités sous leur nom de personnage : premier de la liste, Gros Pépère.",
+    },
+  },
   {
     v = "1.0.37", date = "2026-12-07", title = "Être remercié, ou rester anonyme",
     notes = {

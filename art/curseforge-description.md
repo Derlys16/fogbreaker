@@ -33,7 +33,7 @@ Automatic sharing helps the players you meet on your realm. Your **Contribute** 
 
 In game: *Data* tab → **Contribute**, or `/fog contribute`. Tick *Credit me as* in that window to be thanked by name (unticked, you stay anonymous).
 
-**Thanks to the contributors:** Derlys16
+**Thanks to the contributors:** Gros Pépère
 
 ## Commands
 
@@ -68,4 +68,4 @@ Un point d'Héritage pour explorer les 43 zones d'Azeroth (23 dans les Royaumes 
 
 **Contribue à la base.** Le partage automatique aide les joueurs que tu croises. Le bouton **Contribuer** (onglet *Données*, ou `/fog contribuer`) rassemble seulement ce que la base de l'addon n'a pas encore, et le nombre affiché te dit ce que tu apporterais. Colle-le sur GitHub (*Issues → Partager mes relevés*) : il entre dans la prochaine version, **pour tous les joueurs dès l'installation, sur tous les royaumes et dans les deux factions**. Coche *Me remercier sous le nom* dans cette fenêtre pour être cité (décoché, tu restes anonyme).
 
-**Merci aux contributeurs :** Derlys16
+**Merci aux contributeurs :** Gros Pépère
