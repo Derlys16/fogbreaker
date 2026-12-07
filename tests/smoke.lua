@@ -1420,6 +1420,28 @@ do
   ns.Invalidate()
 end
 
+-- vue Persos : avec qui finir le plus vite (niveau, vols, vitesse, dernière zone)
+do
+  local realm = GetRealmName and GetRealmName() or "?"
+  local saveChars, saveFP = FogbreakerDB.chars, FogbreakerDB.fp
+  FogbreakerDB.chars = {
+    ["Grand-" .. realm] = { name = "Grand", full = "Grand Voyageur", realm = realm, faction = "H", level = 60, class = "WARRIOR", zone = "Durotar", t = time() - 7200 },
+    ["Petit-" .. realm] = { name = "Petit", realm = realm, faction = "H", level = 8, class = "MAGE", zone = "Durotar", t = time() - 3 * 86400 },
+  }
+  FogbreakerDB.fp = FogbreakerDB.fp or {}
+  local known = {}
+  for _, list in pairs(ns.FP) do for _, f in ipairs(list) do if f[4] == "H" or f[4] == "N" then known[f[1]] = true end end end
+  FogbreakerDB.fp["Grand-" .. realm] = { known = {}, knownKeys = known, synced = true, v = 3, mapSync = {} }
+  local est = ns.CharEstimates()
+  check(#est == 2 and est[1].char.name == "Grand" and est[1].minutes < est[2].minutes and est[1].flights > 0 and est[2].high > 0,
+    "Persos : le niveau 60 avec ses vols finit avant le niveau 8 (" .. (est[1] and math.floor(est[1].minutes) or -1) .. " min contre " .. (est[2] and math.floor(est[2].minutes) or -1) .. ")")
+  check(ns.profile == nil and ns.MyFaction() ~= nil, "Persos : le personnage connecté est rétabli après le calcul")
+  FogbreakerDB.azView = "chars"; ns.SelectTab(2); FogbreakerDB.azView = nil
+  check(true, "Persos : affichage sans erreur")
+  FogbreakerDB.chars, FogbreakerDB.fp = saveChars, saveFP
+  ns.Invalidate()
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

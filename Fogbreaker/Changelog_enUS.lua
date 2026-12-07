@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.50"] = { title = "Characters: who finishes fastest", notes = {
+    "An explored zone counts for the whole account, so counting zones per character made no sense. The Characters view now ranks your characters by the estimated time to finish the challenge, with each one's flights, level, speed and last position. It also flags zones too high for them and when they last logged in.",
+    "Once the Legacy point is earned, the view simply says so: it counts for the whole account.",
+  } },
   ["1.0.49"] = { title = "Window in front", notes = {
     "The main window and the compact frame now show above action bars, unit frames and other addons. Clicking one brings it in front of the other windows.",
   } },

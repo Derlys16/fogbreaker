@@ -633,14 +633,18 @@ ns.OrderItems = Order
 ---------------------------------------------------------------- points de vol
 -- Les trajets connus sont propres à chaque personnage : on les lit quand la carte
 -- d'un maître de vol s'ouvre (elle ne liste que les points déjà découverts).
+-- Profil d'un autre personnage (vue Persos : « avec qui finir le plus vite ») : pendant un calcul,
+-- ns.profile remplace le personnage connecté (faction, niveau, classe, vols, vitesse, auberge, zone).
+ns.profile = nil
 local function MyFaction()
+  if ns.profile then return ns.profile.faction end
   local f = UnitFactionGroup and UnitFactionGroup("player")
   return f == "Alliance" and "A" or (f == "Horde" and "H" or nil)
 end
 ns.MyFaction = MyFaction
 
 local function CharFP()
-  local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
+  local key = (ns.profile and ns.profile.key) or ((UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?"))
   FogbreakerDB.fp = FogbreakerDB.fp or {}
   FogbreakerDB.fp[key] = FogbreakerDB.fp[key] or { known = {}, synced = false }
   local fp = FogbreakerDB.fp[key]
@@ -1101,9 +1105,8 @@ local function LegacyPoints(ex)
 end
 function ns.Advice(info)
   if not info then return nil end
-  local lvl = UnitLevel and UnitLevel("player") or 1
-  local faction = UnitFactionGroup and UnitFactionGroup("player")
-  local my = faction == "Alliance" and "A" or (faction == "Horde" and "H" or nil)
+  local lvl = (ns.profile and ns.profile.level) or (UnitLevel and UnitLevel("player")) or 1
+  local my = MyFaction()
   local lmin, lmax, side = info[2], info[3], info[4]
   local tag
   if lvl >= lmax and lmax < 60 then tag = "easy"
@@ -1599,6 +1602,7 @@ end
 -- Sinon estimée d'après le niveau et la classe. 7 m/s = course à pied.
 local BASE_SPEED = 7
 local function CharKey()
+  if ns.profile then return ns.profile.key end
   return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?")
 end
 
@@ -1621,8 +1625,8 @@ function ns.SampleSpeed()
 end
 
 local function EstimatedFactor()
-  local lvl = UnitLevel and UnitLevel("player") or 1
-  local class = UnitClass and select(2, UnitClass("player"))
+  local lvl = (ns.profile and ns.profile.level) or (UnitLevel and UnitLevel("player")) or 1
+  local class = (ns.profile and ns.profile.class) or (UnitClass and select(2, UnitClass("player")))
   if lvl >= 40 then return 1.6, T("monture (estimée)") end
   if class == "DRUID" and lvl >= 30 then return 1.4, T("forme de voyage (estimée)") end
   if class == "SHAMAN" and lvl >= 20 then return 1.4, T("loup fantôme (estimé)") end
@@ -1648,6 +1652,10 @@ end
 local HEARTHSTONE = 6948
 local hearthZone            -- zone de ta pierre de foyer, retrouvée une fois par lieu de lien
 function ns.Hearth()
+  if ns.profile then
+    local h = ns.profile.hearth
+    return h and h.zone and { zone = h.zone, name = h.name or h.zone, ready = true, remain = 0, x = h.x, y = h.y } or nil
+  end
   local bind = GetBindLocation and GetBindLocation()
   if not bind or bind == "" then return nil end
   local zone
@@ -1710,6 +1718,9 @@ function ns.SaveChar()
     name = name, full = FullName(name, realm), realm = realm, class = class, level = UnitLevel and UnitLevel("player") or 0,
     faction = MyFaction(), ek = ex.EK, k = ex.K, zones = ex.done, points = ex.points,
     t = now, played = played,
+    -- pour estimer, depuis un autre personnage, le temps qu'il lui faudrait pour finir le défi
+    zone = ns.CurrentDataZone and ns.CurrentDataZone() or (old and old.zone),
+    hearth = (function() local h = ns.Hearth and ns.Hearth(); return h and { zone = h.zone, name = h.name, x = h.x, y = h.y } end)(),
   }
 end
 

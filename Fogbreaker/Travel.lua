@@ -351,6 +351,7 @@ local function WalkFrom(E, start, mapID, px, py)
   return extra
 end
 local function StartWalk(E, start)
+  if ns.profile then return nil end     -- autre personnage : on ne connaît pas sa position exacte
   local mapID = ns.PlayerZone and ns.PlayerZone()
   if not (mapID and ns.PlayerXY) then return nil end
   if ns.CurrentDataZone and ns.CurrentDataZone() ~= start then return nil end
@@ -451,10 +452,11 @@ PlanRouteCore = function(filter, budget)
     end
   end
 
-  -- point de départ : la zone où tu es (ou ta capitale)
-  local start
+  -- point de départ : la zone où tu es (ou ta capitale) ; pour un autre personnage, sa dernière zone
+  local start = ns.profile and ns.profile.zone
   local st = ns.state
-  if st and st.ach and st.ach.data then start = st.ach.data.name
+  if start then -- rien
+  elseif st and st.ach and st.ach.data then start = st.ach.data.name
   elseif st and st.zoneName then
     local z = ns.FindDataZone(ns.norm(st.zoneName)); start = z and z.name
   end
@@ -498,6 +500,44 @@ PlanRouteCore = function(filter, budget)
   for _, r in pairs(targets) do unreachable[#unreachable + 1] = r end
   return { steps = steps, later = later, unreachable = unreachable, total = total, start = start,
     flightsKnown = flightsKnown, cut = cut, perSub = perSub, elapsed = elapsed }
+end
+
+-- Avec qui finir le plus vite ? Pour chaque personnage connu (même royaume), le temps estimé pour
+-- finir le défi avec SES vols, SON niveau, SA vitesse, depuis SA dernière zone. La progression des
+-- zones est celle du compte (une zone finie l'est pour tous). Calcul refait au plus toutes les 60 s.
+local estCache = { t = nil, list = nil }
+function ns.CharEstimates()
+  local now = GetTime and GetTime() or 0
+  if estCache.t and now - estCache.t < 60 and estCache.list then return estCache.list end
+  local out = {}
+  local realm = GetRealmName and GetRealmName() or "?"
+  for key, c in pairs(FogbreakerDB.chars or {}) do
+    if c.realm == realm and c.faction then
+      ns.profile = { key = key, faction = c.faction, level = c.level or 1, class = c.class, zone = c.zone, hearth = c.hearth }
+      if ns.Invalidate then ns.Invalidate() end
+      local ok, plan = pcall(PlanRouteRaw, nil, nil)
+      local flights = 0
+      for _, list in pairs(ns.FP or {}) do
+        for _, f in ipairs(list) do if (f[4] == c.faction or f[4] == "N") and ns.FPKnown(f) then flights = flights + 1 end end
+      end
+      local speed = ns.SpeedFactor and select(1, ns.SpeedFactor()) or 1
+      ns.profile = nil
+      if ok and plan then
+        local high = 0
+        for _, r in ipairs(plan.later or {}) do high = high + 1 end
+        -- les zones trop hautes pour lui comptent, en plus lent (prudence, détours, morts)
+        local extra = 0
+        for _, r in ipairs(plan.later or {}) do extra = extra + (r.total - r.done) * (plan.perSub or 2) * 2 + 10 end
+        out[#out + 1] = { char = c, key = key, minutes = (plan.elapsed or 0) + extra, high = high,
+          flights = flights, speed = speed, unreachable = #(plan.unreachable or {}) }
+      end
+    end
+  end
+  ns.profile = nil
+  if ns.Invalidate then ns.Invalidate() end
+  table.sort(out, function(a, b) if a.minutes ~= b.minutes then return a.minutes < b.minutes end return (a.char.name or "") < (b.char.name or "") end)
+  estCache.t, estCache.list = now, out
+  return out
 end
 
 -- Texte d'un trajet entre deux zones : « à pied > Duskwood · vol > Comté-du-Lac »

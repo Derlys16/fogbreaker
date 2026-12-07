@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.50 — Persos : avec qui finir le plus vite (2026-12-07)
+
+- Une zone explorée l'est pour tout le compte : compter les zones par personnage n'avait pas de sens. La vue Persos classe maintenant tes personnages selon le temps estimé pour finir le défi, avec les vols, le niveau, la vitesse et la dernière position de chacun. Elle signale aussi les zones trop hautes pour lui et la date de sa dernière connexion.
+- Une fois le point d'Héritage obtenu, la vue l'indique simplement : il compte pour tout le compte.
+
 ## v1.0.49 — Fenêtre au premier plan (2026-12-07)
 
 - La fenêtre principale et le cadre réduit passent devant les barres d'action, les cadres de personnage et les autres addons. Un clic sur l'une d'elles la remet devant les autres fenêtres.

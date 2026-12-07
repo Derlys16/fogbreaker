@@ -1072,28 +1072,47 @@ local function ClassColor(class)
   return string.format("|cff%02x%02x%02x", c.r * 255, c.g * 255, c.b * 255)
 end
 
+function ns.FmtDuration(m)
+  m = math.floor(m + 0.5)
+  if m < 60 then return string.format(T("~%d min"), math.max(1, m)) end
+  return string.format(T("~%d h %02d"), math.floor(m / 60), m % 60)
+end
+function ns.FmtAgo(t)
+  local d = (time and time() or 0) - (t or 0)
+  if not t or t <= 0 then return "" end
+  if d < 3600 then return T("vu à l'instant") end
+  if d < 86400 then return string.format(T("vu il y a %d h"), math.floor(d / 3600)) end
+  return string.format(T("vu il y a %d j"), math.floor(d / 86400))
+end
+
+-- Avec qui finir le défi le plus vite ? Seulement tant que le point n'est pas obtenu, et s'il y a
+-- au moins deux personnages : une zone finie l'est pour tout le compte, ce qui les départage, ce sont
+-- le niveau, les vols connus, la vitesse et l'endroit où chacun se trouve.
 local function ShowChars()
-  local chars = ns.Chars()
-  if #chars == 0 then Head(GREY .. T("Aucun personnage enregistré pour l'instant.|r")) return end
-  local best = chars[1]
-  local rem = (23 - best.ek) + (20 - best.k)
-  if rem > 0 then
-    Head(string.format(T("%sLe plus proche du point d'Héritage :|r %s%s|r"), GOLD, ClassColor(best.class), (best.full or best.name)))
-    local h = Head(GREY .. string.format(T("encore %d zone(s) sur 43"), rem) .. "|r")
+  local _, ex = ns.AllProgress()
+  if ex.points > 0 then
+    Head(GREEN .. T("Point d'Héritage obtenu : il compte pour tout le compte.|r"))
+    local h = Head(GREY .. T("Rien de plus à faire sur tes autres personnages pour ce défi.") .. "|r")
     PlainFont(h.text, GameFontHighlightSmall)
-  else
-    Head(GREEN .. T("Point d'Héritage obtenu avec ") .. (best.full or best.name) .. " !|r")
+    return
   end
-  Head(GOLD .. T("Tes personnages|r"))
+  local list = ns.CharEstimates()
+  if #list < 2 then
+    Head(GREY .. T("Connecte-toi une fois avec tes autres personnages : l'addon te dira avec lequel finir le plus vite.|r"))
+    return
+  end
+  local best = list[1]
+  Head(string.format(T("%sLe plus rapide pour finir :|r %s%s|r"), GOLD, ClassColor(best.char.class), best.char.full or best.char.name))
+  local h = Head(GREY .. T("Temps estimé avec ses vols, son niveau, sa vitesse, depuis sa dernière position.") .. "|r")
+  PlainFont(h.text, GameFontHighlightSmall)
   local me = UnitName and UnitName("player")
-  for _, c in ipairs(chars) do
+  for i, e in ipairs(list) do
+    local c = e.char
     local r = Take(charPool, NewCharRow, CROW_H)
-    r.name:SetText(ClassColor(c.class) .. (c.full or c.name) .. "|r" .. (c.name == me and (GREY .. T("  (connecté)|r")) or ""))
-    r.sub:SetText(GREY .. string.format(T("niv. %d · %s · %s"), c.level or 0,
-      c.faction == "H" and T("Horde") or (c.faction == "A" and T("Alliance") or "?"), c.realm or "") .. "|r")
-    local function part(label, n, total) return (n >= total and GREEN or "") .. label .. " " .. n .. "/" .. total .. "|r" end
-    r.right:SetText(part(T("Est"), c.ek, 23) .. "  " .. part(T("Kal"), c.k, 20)
-      .. ((c.ek >= 23 and c.k >= 20) and "  |TInterface\\RaidFrame\\ReadyCheck-Ready:12|t" or ""))
+    r.name:SetText((i == 1 and GOLD .. "» |r" or "") .. ClassColor(c.class) .. (c.full or c.name) .. "|r" .. (c.name == me and (GREY .. T("  (connecté)|r")) or ""))
+    r.sub:SetText(GREY .. string.format(T("niv. %d · %d vol(s) connu(s) · %s"), c.level or 0, e.flights, ns.FmtAgo(c.t)) .. "|r")
+    r.right:SetText((i == 1 and GOLD or "") .. ns.FmtDuration(e.minutes) .. "|r"
+      .. (e.high > 0 and ("\n" .. RED .. string.format(T("%d zone(s) trop haute(s)"), e.high) .. "|r") or ""))
   end
 end
 
