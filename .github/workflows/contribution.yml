@@ -10,7 +10,7 @@ name: Contribution
 
 on:
   issues:
-    types: [opened, edited, labeled]
+    types: [opened, edited]
 
 permissions:
   contents: write
@@ -46,6 +46,16 @@ jobs:
         env:
           BODY: ${{ github.event.issue.body }}
         run: printf '%s' "$BODY" > "$RUNNER_TEMP/body.txt"
+
+      # déjà traitée entre-temps (issue fermée) : rien à refaire
+      - name: Encore ouverte ?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          if [ "$(gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}" --jq .state)" != "open" ]; then
+            echo "Issue déjà fermée : rien à faire."; exit 1
+          fi
 
       - name: Limite de publications automatiques (5 par 24 h)
         id: cap
