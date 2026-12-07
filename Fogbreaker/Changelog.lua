@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.48", date = "2026-12-07", title = "Contributions : confiance par défaut",
+    notes = {
+      "Les relevés envoyés sont intégrés et publiés tout de suite dès qu'ils sont plausibles. Une donnée étrange (hors limites, loin de sa sous-zone, passage entre zones non voisines…) est simplement écartée, et coûte du crédit à son auteur. Un contributeur qui en accumule trop voit ses envois vérifiés à la main.",
+      "Les raccourcis et corrections de position sont mis de côté pour une vérification à la main, le reste de l'envoi est publié normalement.",
+    },
+  },
+  {
     v = "1.0.47", date = "2026-12-07", title = "Empreinte des contributions",
     notes = {
       "Le texte de la fenêtre « Contribuer » finit maintenant par une empreinte (ligne CHECK). Un texte coupé au copier-coller ou modifié à la main est refusé par l'intégration automatique, avec une réponse qui explique comment le renvoyer. Le texte reste lisible : tu vois toujours exactement ce que tu envoies.",

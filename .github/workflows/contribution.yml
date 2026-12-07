@@ -109,16 +109,23 @@ jobs:
               st = "review"; r["reasons"].append("les tests de l'addon ont échoué avec ces données")
           out = []
           if st == "ok":
-              out += [f"✅ {r['summary_fr']}", "", f"Publié dans la **v{r['version']}** (CurseForge et GitHub dans quelques minutes).", "",
-                      f"✅ {r['summary_en']}", "", f"Released in **v{r['version']}** (CurseForge and GitHub in a few minutes)."]
+              out += [f"✅ {r['summary_fr']}", f"Publié dans la **v{r['version']}** (CurseForge et GitHub dans quelques minutes).", "",
+                      f"✅ {r['summary_en']}", f"Released in **v{r['version']}** (CurseForge and GitHub in a few minutes)."]
           elif st == "review":
-              out += ["🔎 Merci ! Ton envoi est préparé, mais un contrôle automatique demande une vérification à la main avant publication :", ""]
+              out += ["🔎 Merci ! Ton envoi est prêt, mais il attend une vérification à la main avant publication :"]
               out += [f"- {x}" for x in r["reasons"]]
-              out += ["", "🔎 Thanks! Your contribution is ready, but an automatic check asks for a manual review before release (reasons above)."]
+              out += ["", "🔎 Thanks! Your contribution is ready, but it waits for a manual review before release."]
           elif st == "nothing":
               out += [f"👍 {r['summary_fr']}", "", f"👍 {r['summary_en']}"]
           else:
               out += [f"ℹ️ {r['summary_fr']}", "", f"ℹ️ {r['summary_en']}"]
+          if r.get("anomalies"):
+              out += ["", f"⚠️ {len(r['anomalies'])} donnée(s) étrange(s) écartée(s) / odd record(s) left out :"]
+              out += [f"- {x}" for x in r["anomalies"][:15]]
+          if r.get("pending"):
+              out += ["", f"🗂️ {r['pending']} raccourci(s) ou correction(s) de position mis de côté pour une vérification à la main. / shortcut(s) or position fix(es) kept aside for a manual check."]
+          for n in r.get("notes", []):
+              out += ["", f"ℹ️ {n}"]
           open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out) + "\n")
           open(os.environ["GITHUB_OUTPUT"], "a").write(f"final={st}\n")
           PY
@@ -164,6 +171,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.issue.number }}
         run: |
+          # le crédit du contributeur a pu changer (malus) : on le garde
+          if [ -n "$(git status --porcelain data)" ]; then
+            git add data && git commit -q -m "Crédit des contributeurs (issue #${ISSUE})" && git push -q origin main
+          fi
           gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
           gh issue close "$ISSUE" --reason completed
 

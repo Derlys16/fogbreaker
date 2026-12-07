@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.48"] = { title = "Contributions: trust by default", notes = {
+    "Records you send are integrated and released right away as long as they are plausible. An odd record (out of limits, far from its subzone, pass between non-neighbouring zones…) is simply left out and costs its author some trust. A contributor who piles up too many has their submissions reviewed by hand.",
+    "Shortcuts and position fixes are kept aside for a manual check; the rest of the submission is released as usual.",
+  } },
   ["1.0.47"] = { title = "Contribution fingerprint", notes = {
     "The text in the \"Contribute\" window now ends with a fingerprint (CHECK line). A text cut off while copying or edited by hand is refused by the automatic integration, with an answer explaining how to resend it. The text stays readable: you still see exactly what you send.",
   } },

@@ -38,10 +38,16 @@ def main():
         cr = (tmp / "repo" / "Fogbreaker" / "Credits.lua").read_text(encoding="utf-8")
         assert 'name = "Testeur", records = 1' in cr, "crédit : seulement ses propres relevés"
         assert run(tmp, signed("FOGBREAKER 1 CONTRIB v0\nL;990001|990002;Badlands;1.300;1"))["status"] == "nothing", "déjà dans la base"
-        r = run(tmp, 'FOGBREAKER 1 CONTRIB v0\nCREDIT;Gros Connard\nW;Elwynn Forest>Tanaris;1429;5;5\nL;990005|990006;Badlands;9;1\nL;990007|990008;Badlands;1.2;1\nT;$(rm -rf /);1;1;1\n')
-        assert r["status"] == "review" and r["credited"] is None and len(r["reasons"]) >= 4, r
-        r = run(tmp, "FOGBREAKER 1 CONTRIB v0\nL;990013|990014;Badlands;1.2;1\n")
-        assert r["status"] == "review", "sans empreinte (ancienne version) : vérification à la main"
+        # confiance par défaut : le plausible est publié, l'étrange écarté avec un malus
+        r = run(tmp, signed('FOGBREAKER 1 CONTRIB v0\nCREDIT;Gros Connard\nW;Elwynn Forest>Tanaris;1429;5;5\nL;990005|990006;Badlands;9;1\nL;990007|990008;Badlands;1.2;1\nT;$(rm -rf /);1;1;1\nC;Durotar>Mulgore;1411;1;1;0.5;1'), "--author", "Troll")
+        assert r["status"] == "ok" and r["added"] == 1 and r["credited"] is None and len(r["anomalies"]) >= 4 and r["pending"] == 1, r
+        rep = json.loads((tmp / "repo" / "data" / "reputation.json").read_text(encoding="utf-8"))
+        assert rep["troll"] == {"ok": 0, "bad": 3}, rep
+        # trop de données étranges : ses envois passent en vérification à la main
+        r = run(tmp, signed("FOGBREAKER 1 CONTRIB v0\nL;990015|990016;Badlands;9;1\nL;990017|990018;Badlands;1.2;1"), "--author", "Troll")
+        assert r["status"] == "review", r
+        r = run(tmp, "FOGBREAKER 1 CONTRIB v0\nL;990013|990014;Badlands;1.2;1\n", "--author", "Ami")
+        assert r["status"] == "ok" and r["notes"], "sans empreinte (ancienne version) : publié, avec une remarque"
         r = run(tmp, signed("FOGBREAKER 1 CONTRIB v0\nL;990009|990010;Badlands;1.2;1"), "--review")
         assert r["status"] == "review", "limite de publications : vérification à la main"
         # la base modifiée reste du Lua valide et l'addon passe ses tests

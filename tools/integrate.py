@@ -7,13 +7,18 @@ champs, et chaque valeur est contrôlée avant d'être écrite dans les tables L
 
   python3 tools/integrate.py BODY.txt --issue 12 --author login [--review] [--out result.json]
 
+Politique : confiance par défaut. Ce qui est bien formé et plausible est intégré et publié tout
+de suite ; une donnée étrange est écartée (pas publiée) et coûte du crédit au contributeur
+(data/reputation.json). Un contributeur qui a accumulé trop de données étranges passe en
+vérification à la main. Raccourcis et corrections de position : mis de côté (data/pending.json).
+
 Résultat (result.json) :
-  status = "ok"         tout est plausible : intégré, à publier automatiquement
-           "review"     au moins un contrôle a échoué (ou --review) : intégré quand même ce qui
-                        est bien formé, pour une proposition (pull request) à valider à la main
+  status = "ok"         intégré, à publier automatiquement
+           "review"     contributeur peu fiable, ou limite de publications : proposition (pull
+                        request) à valider à la main
            "nothing"    rien de nouveau pour la base
-           "invalid"    pas de texte de contribution reconnu
-  version, added, credited, reasons[], summary_fr, summary_en
+           "invalid"    pas de texte reconnu, ou empreinte fausse
+  version, added, credited, anomalies[], pending, notes[], reasons[], summary_fr, summary_en
 """
 import argparse
 import json
@@ -26,6 +31,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ADDON = ROOT / "Fogbreaker"
 CREDITS_JSON = ROOT / "data" / "credits.json"
+REPUTATION_JSON = ROOT / "data" / "reputation.json"
+PENDING_JSON = ROOT / "data" / "pending.json"
+MALUS_CAP = 3                # au plus 3 points de malus par envoi
+LOW_TRUST = 3                # au-delà de 3 malus (et plus de malus que d'envois propres) : vérification
 
 MAX_RECORDS = 400            # au-delà : vérification à la main
 MAX_FROM_REF = 25            # unités de carte : un point d'entrée loin de sa sous-zone est suspect
@@ -136,8 +145,9 @@ def num(s, lo, hi, integer=False):
 
 
 def check(lines, base):
-    """Renvoie (enregistrements valides à intégrer, raisons de vérification, nom de crédit)."""
-    recs, reasons, credit = [], [], None
+    """Renvoie (enregistrements à intégrer, anomalies écartées, lignes mises de côté, nom de crédit).
+    Une anomalie = une donnée mal formée ou peu plausible : elle n'est pas intégrée."""
+    recs, reasons, pending, credit = [], [], [], None
     if len(lines) > MAX_RECORDS:
         reasons.append(f"envoi volumineux ({len(lines)} lignes)")
     for line in lines:
@@ -162,11 +172,11 @@ def check(lines, base):
                 if k in base["entries"] and base["entries"][k][0] == m:
                     refs.append(base["entries"][k][1:])
                 refs += [p[1:] for p in base["entries_more"].get(k, []) if p[0] == m]
-                if not refs:
-                    reasons.append(f"point d'entrée d'une sous-zone inconnue de la base ({k})")
-                elif min(max(abs(rx - x), abs(ry - y)) for rx, ry in refs) > MAX_FROM_REF:
-                    reasons.append(f"point d'entrée loin de sa sous-zone ({k} : {x}, {y})")
-                recs.append(("T", k, m, x, y))
+                if not refs and m not in base["map_zone"]:
+                    reasons.append(f"point d'entrée sur une carte inconnue ({k}, carte {m})"); continue
+                if refs and min(max(abs(rx - x), abs(ry - y)) for rx, ry in refs) > MAX_FROM_REF:
+                    reasons.append(f"point d'entrée loin de sa sous-zone ({k} : {x}, {y})"); continue
+                recs.append(("T", k, m, x, y))   # sous-zone pas encore dans la base : on fait confiance
             elif kind in ("L", "NL"):
                 key = f[1]
                 r = num(f[3] if kind == "L" else f[2], 1.0, 4.0)
@@ -198,12 +208,12 @@ def check(lines, base):
                     reasons.append(f"danger mal formé : {line[:60]}"); continue
                 recs.append(("D", m, i, d, c, lv))
             elif kind in ("C", "P"):
-                # raccourcis et corrections de position : trop d'effet sur les trajets, toujours vérifiés
-                reasons.append("raccourci ou correction de position : à vérifier à la main")
+                # raccourcis et corrections de position : trop d'effet sur les trajets, mis de côté
+                pending.append(line[:200])
             # autres lignes (F, X…) : ignorées
         except IndexError:
             reasons.append(f"ligne incomplète : {line[:60]}")
-    return recs, reasons, credit
+    return recs, reasons, pending, credit
 
 
 # ---------------------------------------------------------------- écriture dans la base
@@ -359,13 +369,29 @@ def main():
         Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
         return
     base = load_base()
-    recs, reasons, credit = check(lines, base)
+    recs, anomalies, pending, credit = check(lines, base)
+    anomalies = sorted(set(anomalies))
+    notes, reasons = [], []
+    if check_ok is None:
+        notes.append("pas d'empreinte (ligne CHECK) : version de l'addon antérieure à la 1.0.47")
+    # crédit du contributeur (compte GitHub) : malus pour chaque donnée étrange
+    rep_all = json.loads(REPUTATION_JSON.read_text(encoding="utf-8")) if REPUTATION_JSON.exists() else {}
+    who = (a.author or "?").lower()
+    rep = rep_all.setdefault(who, {"ok": 0, "bad": 0})
+    rep["bad"] += min(len(anomalies), MALUS_CAP)
+    if rep["bad"] > LOW_TRUST and rep["bad"] > rep["ok"]:
+        reasons.append(f"contributeur peu fiable ({rep['bad']} donnée(s) étrange(s) pour {rep['ok']} envoi(s) propre(s))")
     if a.review:
         reasons.append("plusieurs publications automatiques dans les dernières 24 h")
-    if check_ok is None:
-        reasons.append("pas d'empreinte (ligne CHECK) : envoi d'une version de l'addon antérieure à la 1.0.47")
+    if pending:
+        pend = json.loads(PENDING_JSON.read_text(encoding="utf-8")) if PENDING_JSON.exists() else {}
+        pend[str(a.issue)] = {"author": who, "lines": pending}
+        PENDING_JSON.write_text(json.dumps(pend, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     added, own, zones = integrate(recs, base)
-    res["reasons"] = sorted(set(reasons))
+    if added > 0 and not anomalies:
+        rep["ok"] += 1
+    REPUTATION_JSON.write_text(json.dumps(rep_all, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    res.update(anomalies=anomalies, pending=len(pending), notes=notes, reasons=sorted(set(reasons)))
     if added == 0:
         res["status"] = "nothing"
         res["summary_fr"] = "Merci ! Tout ce que contient ton envoi est déjà dans la base de l'addon."
@@ -390,7 +416,7 @@ def main():
         c["last"] = new_version
         c["first"] = c["first"] or new_version
     write_credits(credits)
-    res.update(status="review" if res["reasons"] else "ok", added=added, version=new_version,
+    res.update(status="review" if reasons else "ok", added=added, version=new_version,
                summary_fr=note_fr, summary_en=note_en)
     Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
 
