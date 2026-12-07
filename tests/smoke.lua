@@ -687,6 +687,7 @@ do
   for _, a in ipairs(ACH) do for _, c in ipairs(a.crit) do names[#names + 1] = c[1] end end
   for _, m in pairs(maps) do names[#names + 1] = m end
   names[#names + 1] = GetBindLocation()
+  for _, c in ipairs(ns.CONTRIBUTORS or {}) do names[#names + 1] = c end   -- noms propres, pas du français
   local french = {}
   for _, txt in ipairs(CAPTURE) do
     local plain = txt:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
