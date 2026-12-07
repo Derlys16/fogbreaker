@@ -181,7 +181,19 @@ check(true, "toutes les commandes s'exécutent sans erreur")
 -- défis d'Héritage et conseils
 local rows, ex = ns.AllProgress()
 check(ex.points == 0 and ex.EK == 0, "0 point d'Héritage, 0 zone terminée")
-check(ex.focus == "K", "sans zone finie, Kalimdor (20 zones) est prioritaire sur l'Est (23)")
+local hereInfo = ns.ZONE_INFO[ns.CurrentDataZone() or ""]
+check(hereInfo and ex.focus == hereInfo[1], "continent à privilégier : celui où tu es (" .. tostring(ex.focus) .. ")")
+-- un seul point d'Héritage, pour les 43 zones
+do
+  local saveCT = ns.CONTINENT_TOTAL
+  ns.CONTINENT_TOTAL = { EK = 0, K = 20 }; ns.Invalidate()
+  local _, e1 = ns.AllProgress()
+  check(e1.EKdone and e1.points == 0 and e1.focus == "K", "un continent fini ne rapporte rien seul ; on passe à l'autre")
+  ns.CONTINENT_TOTAL = { EK = 0, K = 0 }; ns.Invalidate()
+  local _, e2 = ns.AllProgress()
+  check(e2.points == 1, "les deux continents finis : le point d'Héritage")
+  ns.CONTINENT_TOTAL = saveCT; ns.Invalidate()
+end
 local byName = {}
 for _, r in ipairs(rows) do byName[r.name] = r end
 check(byName["Rives-Claires"].tag == "level", "niveau 38 : Rives-Claires (36-44) est à ton niveau")

@@ -441,7 +441,7 @@ function ns.ItemTooltip(owner, it)
     end
     GameTooltip:AddLine(it.left .. T(" sous-zone(s) à explorer · ~") .. it.cost .. T(" min de trajet"), 1, 1, 1)
     if it.tag == "level" then GameTooltip:AddLine(T("À ton niveau."), 0.5, 1, 0.5) end
-    if it.focus then GameTooltip:AddLine(T("Sur le continent le plus proche de son point d'Héritage."), 1, 0.82, 0, true) end
+    if it.focus then GameTooltip:AddLine(T("Sur ton continent : le finir avant de traverser évite des allers-retours."), 1, 0.82, 0, true) end
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(T("Trajet : ") .. it.hops, 0.55, 0.83, 1, true)
     GameTooltip:AddLine(T("Première étape : ") .. it.step, 0.55, 0.83, 1, true)
@@ -773,7 +773,7 @@ local function RefreshZone()
 end
 
 ---------------------------------------------------------------- page 2 : Azeroth
--- En-tête : points d'Héritage + une carte par continent (cliquer = filtrer).
+-- En-tête : le défi d'Héritage (un point pour les 43 zones) + une carte par continent (cliquer = filtrer).
 -- Puis deux vues : la liste des zones, ou l'itinéraire optimisé pour finir.
 local ap = pages[2]
 local CONT_NAME = { EK = L("Royaumes de l'Est"), K = L("Kalimdor") }
@@ -786,12 +786,10 @@ aSummary.text = aSummary:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 aSummary.text:SetPoint("LEFT"); aSummary.text:SetPoint("RIGHT"); aSummary.text:SetJustifyH("LEFT")
 aSummary:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  GameTooltip:AddLine(T("Défis d'Héritage d'exploration : 3 points"))
-  GameTooltip:AddLine(T("• Royaumes de l'Est (23 zones) : 1 point"), 1, 1, 1)
-  GameTooltip:AddLine(T("• Kalimdor (20 zones) : 1 point"), 1, 1, 1)
-  GameTooltip:AddLine(T("• Azeroth, les deux continents : 1 point de plus"), 1, 1, 1)
+  GameTooltip:AddLine(T("Défi d'Héritage d'exploration : 1 point"))
+  GameTooltip:AddLine(T("• Explorer les 43 zones d'Azeroth : 23 dans les Royaumes de l'Est, 20 à Kalimdor"), 1, 1, 1, true)
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine(T("L'exploration compte par personnage, les points pour tout le compte. Finir d'abord le continent le plus avancé fait gagner son point plus tôt."), 0.8, 0.8, 0.8, true)
+  GameTooltip:AddLine(T("L'exploration compte par personnage, le point pour tout le compte. Finir un continent avant de passer à l'autre évite des allers-retours."), 0.8, 0.8, 0.8, true)
   GameTooltip:Show()
 end)
 aSummary:SetScript("OnLeave", GameTooltip_Hide)
@@ -837,7 +835,7 @@ bChars:SetScript("OnClick", function() FogbreakerDB.azView = "chars"; RefreshAze
 bChars:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:AddLine(T("Tes personnages"))
-  GameTooltip:AddLine(T("L'exploration compte par personnage : voici où en est chacun, et lequel est le plus proche d'un point d'Héritage. Un personnage apparaît ici après une connexion avec l'addon."), 1, 1, 1, true)
+  GameTooltip:AddLine(T("L'exploration compte par personnage : voici où en est chacun, et lequel est le plus proche du point d'Héritage. Un personnage apparaît ici après une connexion avec l'addon."), 1, 1, 1, true)
   GameTooltip:Show()
 end)
 bChars:SetScript("OnLeave", GameTooltip_Hide)
@@ -1064,14 +1062,13 @@ local function ShowChars()
   local chars = ns.Chars()
   if #chars == 0 then Head(GREY .. T("Aucun personnage enregistré pour l'instant.|r")) return end
   local best = chars[1]
-  local remEK, remK = 23 - best.ek, 20 - best.k
-  local cont, rem = (remEK <= remK) and T("Royaumes de l'Est") or "Kalimdor", math.min(remEK, remK)
+  local rem = (23 - best.ek) + (20 - best.k)
   if rem > 0 then
-    Head(string.format(T("%sLe plus proche d'un point :|r %s%s|r"), GOLD, ClassColor(best.class), best.name))
-    local h = Head(GREY .. string.format(T("encore %d zone(s) en %s"), rem, cont) .. "|r")
+    Head(string.format(T("%sLe plus proche du point d'Héritage :|r %s%s|r"), GOLD, ClassColor(best.class), best.name))
+    local h = Head(GREY .. string.format(T("encore %d zone(s) sur 43"), rem) .. "|r")
     PlainFont(h.text, GameFontHighlightSmall)
   else
-    Head(GREEN .. T("Un continent est déjà terminé sur ") .. best.name .. " !|r")
+    Head(GREEN .. T("Point d'Héritage obtenu avec ") .. best.name .. " !|r")
   end
   Head(GOLD .. T("Tes personnages|r"))
   local me = UnitName and UnitName("player")
@@ -1081,7 +1078,8 @@ local function ShowChars()
     r.sub:SetText(GREY .. string.format(T("niv. %d · %s · %s"), c.level or 0,
       c.faction == "H" and T("Horde") or (c.faction == "A" and T("Alliance") or "?"), c.realm or "") .. "|r")
     local function part(label, n, total) return (n >= total and GREEN or "") .. label .. " " .. n .. "/" .. total .. "|r" end
-    r.right:SetText(part(T("Est"), c.ek, 23) .. "  " .. part(T("Kal"), c.k, 20) .. "  " .. GOLD .. (c.points or 0) .. T(" pt|r"))
+    r.right:SetText(part(T("Est"), c.ek, 23) .. "  " .. part(T("Kal"), c.k, 20)
+      .. ((c.ek >= 23 and c.k >= 20) and "  |TInterface\\RaidFrame\\ReadyCheck-Ready:12|t" or ""))
   end
 end
 
@@ -1160,12 +1158,12 @@ RefreshAzeroth = function()
   local rows, ex = ns.AllProgress()
   local filter = db.azFilter
 
-  aSummary.text:SetText(string.format(T("%sDéfis d'Héritage d'exploration : %d / 3 points|r  %s(%d/43 zones)|r"),
-    GOLD, ex.points, GREY, ex.done))
+  aSummary.text:SetText(string.format(T("%sDéfi d'Héritage d'exploration : %d / 43 zones|r"), GOLD, ex.EK + ex.K)
+    .. (ex.points > 0 and (GREEN .. T("  point obtenu|r")) or ""))
   for key, c in pairs(cards) do
     local n, total, done = ex[key], ns.CONTINENT_TOTAL[key], ex[key .. "done"]
     c.label:SetText((done and GREEN or "") .. T(CONT_NAME[key]) .. "|r" ..
-      (ex.focus == key and not done and (GOLD .. T("  prioritaire|r")) or "") ..
+      (ex.focus == key and not done and (GOLD .. T("  en cours|r")) or "") ..
       (done and "  |TInterface\\RaidFrame\\ReadyCheck-Ready:12|t" or ""))
     c.bar:Set(n, total)
     c.bar.text:SetText(n .. " / " .. total)

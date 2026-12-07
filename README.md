@@ -1,6 +1,6 @@
 # Fogbreaker
 
-Fogbreaker is a WoW Forever addon (interface 16001) to finish the exploration Legacy challenges as fast as possible: optimized routes, flight paths, learned and shared terrain. See [art/curseforge-description.md](art/curseforge-description.md) for the full feature list.
+Fogbreaker is a WoW Forever addon (interface 16001) to finish the exploration Legacy challenge as fast as possible: optimized routes, flight paths, learned and shared terrain. See [art/curseforge-description.md](art/curseforge-description.md) for the full feature list.
 
 ## Development
 

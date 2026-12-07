@@ -726,8 +726,8 @@ Z("Shen'dralas", "shen dralas|shendralas", {})
 
 ---------------------------------------------------------------- INFOS DE ZONE (défi d'Héritage « Explorateur »)
 -- Les 43 zones des hauts faits d'exploration de continent : continent, niveaux, faction (A/H/C = contestée).
--- Défis d'Héritage : 1 point pour les Royaumes de l'Est (23 zones), 1 pour Kalimdor (20),
--- 1 pour Explorer Azeroth (les deux continents). Soit 3 points en tout.
+-- Défi d'Héritage : 1 point pour Explorer Azeroth, soit les 43 zones des deux continents
+-- (23 dans les Royaumes de l'Est, 20 à Kalimdor).
 -- Niveaux d'après Classic, et pour les zones nouvelles d'après les guides de Forever.
 ns.EXPLORER_TOTAL = 43
 ns.CONTINENT_TOTAL = { EK = 23, K = 20 }

@@ -522,7 +522,7 @@ end
 
 ---------------------------------------------------------------- et ensuite ?
 -- Depuis ta position : les meilleures prochaines zones, avec la façon d'y aller.
--- Critères : temps de trajet, zone à ton niveau, continent le plus proche de son point d'Héritage.
+-- Critères : temps de trajet, zone à ton niveau, et finir ton continent avant de traverser.
 local NOT_FOCUS_PENALTY = 10
 local NextOptionsCore
 NextOptionsRaw = function(max)

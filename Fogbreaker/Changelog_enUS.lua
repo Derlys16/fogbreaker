@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.34"] = { title = "A single Legacy point", notes = {
+    "Fix: the exploration Legacy challenge gives a single point, for all 43 zones of Azeroth (23 in the Eastern Kingdoms, 20 in Kalimdor), not one per continent. The Azeroth tab, the Characters view and /fog all now count it that way.",
+    "Effect on routes: the addon no longer pushes you toward the continent \"closest to its point\". It favours the one you are on, to finish it before crossing and avoid trips back and forth.",
+  } },
   ["1.0.33"] = { title = "Riverglades boat timed", notes = {
     "Forever's boat between Tanaris and Riverglades uses its real time, recorded through sharing (~4.5 min, waiting included), instead of the estimate.",
   } },

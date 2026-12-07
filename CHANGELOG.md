@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.34 — Un seul point d'Héritage (2026-12-07)
+
+- Correction : le défi d'Héritage d'exploration rapporte un seul point, pour les 43 zones d'Azeroth (23 dans les Royaumes de l'Est, 20 à Kalimdor), et non un par continent. L'onglet Azeroth, la vue Persos et /fog tout le comptent ainsi.
+- Conséquence sur les trajets : l'addon ne pousse plus vers le continent « le plus proche de son point ». Il privilégie celui où tu es, pour le finir avant de traverser et éviter les allers-retours.
+
 ## v1.0.33 — Bateau de Rives-Claires chronométré (2026-12-07)
 
 - Le bateau de Forever entre Tanaris et Rives-Claires prend son temps réel, relevé par le partage (~4,5 min attente comprise) au lieu de l'estimation.

@@ -1049,14 +1049,19 @@ end
 -- tag : "level" (à ton niveau), "easy" (sous ton niveau), "high" (trop haut) ; hostile : zone de l'autre faction
 local TAG_RANK = { level = 1, easy = 2, high = 3 }
 
--- Défis d'Héritage d'exploration : points obtenus et continent à prioriser
+-- Défi d'Héritage d'exploration : un seul point, pour les 43 zones d'Azeroth (les deux continents).
+-- Continent à privilégier : celui où tu es, tant qu'il reste à y explorer (le finir avant de
+-- traverser évite des allers-retours en bateau ou en zeppelin).
 local function LegacyPoints(ex)
   local ct = ns.CONTINENT_TOTAL or { EK = 23, K = 20 }
   ex.EKdone, ex.Kdone = ex.EK >= ct.EK, ex.K >= ct.K
-  ex.points = (ex.EKdone and 1 or 0) + (ex.Kdone and 1 or 0) + ((ex.EKdone and ex.Kdone) and 1 or 0)
-  -- le continent le plus proche de la fin rapporte son point en premier
+  ex.points = (ex.EKdone and ex.Kdone) and 1 or 0
+  local here = ns.CurrentDataZone and ns.CurrentDataZone()
+  local info = here and ns.ZONE_INFO and ns.ZONE_INFO[here]
+  local cur = info and info[1]
   local remEK, remK = ct.EK - ex.EK, ct.K - ex.K
   if remEK == 0 then ex.focus = "K" elseif remK == 0 then ex.focus = "EK"
+  elseif cur == "EK" or cur == "K" then ex.focus = cur
   else ex.focus = (remEK <= remK) and "EK" or "K" end
 end
 function ns.Advice(info)
@@ -1652,8 +1657,8 @@ function ns.Chars()
   local out = {}
   for _, c in pairs(FogbreakerDB.chars or {}) do out[#out + 1] = c end
   table.sort(out, function(a, b)
-    local ra = math.min(23 - a.ek, 20 - a.k)
-    local rb = math.min(23 - b.ek, 20 - b.k)
+    local ra = (23 - a.ek) + (20 - a.k)     -- zones qui manquent pour le point d'Héritage
+    local rb = (23 - b.ek) + (20 - b.k)
     if ra ~= rb then return ra < rb end
     return a.name < b.name
   end)
@@ -1750,8 +1755,8 @@ local function ShowAll()
   local rows, ex = ns.AllProgress()
   local todo = 0
   for _, r in ipairs(rows) do if r.done < r.total then todo = todo + 1 end end
-  Print(string.format(T("défis d'Héritage d'exploration : %d / 3 points — Royaumes de l'Est %d/23, Kalimdor %d/20."),
-    ex.points, ex.EK, ex.K))
+  Print(string.format(T("défi d'Héritage d'exploration : %d / 43 zones (Royaumes de l'Est %d/23, Kalimdor %d/20) — %s."),
+    ex.EK + ex.K, ex.EK, ex.K, ex.points > 0 and T("point obtenu") or T("1 point à la clé")))
   if todo == 0 then Print(T("toutes les explorations sont terminées !")) return end
   Print(todo .. T(" zone(s) à finir, les plus utiles d'abord :"))
   for _, r in ipairs(rows) do

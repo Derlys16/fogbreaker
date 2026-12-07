@@ -2,12 +2,12 @@
 
 *Exploration Legacy route planner for WoW Forever.*
 
-**Finish the exploration Legacy challenges of WoW Forever as fast as possible.**
+**Finish the exploration Legacy challenge of WoW Forever as fast as possible.**
 Fogbreaker tells you which subzones you're missing, in which order to visit them, and how to get there: on foot, by flight path, boat, zeppelin or tram — for your faction, at your speed.
 
 ## What it does
 
-- **Optimized route** inside each zone (real distances, terrain, dangers) and across Azeroth to earn the 3 Legacy points (Eastern Kingdoms, Kalimdor, both).
+- **Optimized route** inside each zone (real distances, terrain, dangers) and across Azeroth to earn the exploration Legacy point (all 43 zones: 23 in the Eastern Kingdoms, 20 in Kalimdor).
 - **"What's next?"**: compares walking to the next zone, taking a boat or a flight, and suggests the fastest.
 - **Flight paths** of your faction: which ones you're missing, shown on the world map (red = unknown), in-zone flight shortcuts when they save time.
 - **Numbered route on the world map**, TomTom waypoints or a **built-in arrow** (distance, time left).
@@ -39,7 +39,7 @@ World of Warcraft is a trademark of Blizzard Entertainment; this addon is not af
 **Termine les défis d'Héritage d'exploration de WoW Forever au plus vite.**
 Fogbreaker te dit quelles sous-zones il te manque, dans quel ordre les faire et comment t'y rendre : à pied, en vol, en bateau, en zeppelin ou en tram, selon ta faction et ta vitesse.
 
-- Trajet optimisé dans chaque zone (distances réelles, relief, dangers) et sur tout Azeroth pour les 3 points d'Héritage.
+- Trajet optimisé dans chaque zone (distances réelles, relief, dangers) et sur tout Azeroth pour le point d'Héritage d'exploration (les 43 zones : 23 dans les Royaumes de l'Est, 20 à Kalimdor).
 - « Et ensuite ? » : compare la marche, le bateau et le vol pour la zone suivante.
 - Points de vol de ta faction, affichés sur la carte (rouge = inconnu), raccourcis en vol quand ils font gagner du temps.
 - Trajet numéroté sur la carte du monde, marqueurs TomTom ou flèche intégrée.
