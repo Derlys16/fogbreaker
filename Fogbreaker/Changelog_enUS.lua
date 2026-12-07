@@ -2,8 +2,8 @@
 local _, ns = ...
 ns.CHANGELOG_EN = {
   ["1.0.32"] = { title = "The arrow no longer gets stuck", notes = {
-    "A chosen destination (\"Heading for …\") kept the arrow even when you changed plans. It is now dropped, with a message, if you head into a zone off the planned route or discover three subzones on the way. You can also cancel it: right-click \"Heading for …\" (compact frame) or the destination (Zone tab), the Clear button, or /fog stop.",
-    "The arrow shows \"Heading for …\" when it follows a destination, so you know why it is not showing the zone.",
+    "A chosen destination (\"Heading to …\") kept the arrow even when you changed plans. It is now dropped, with a message, if you head into a zone off the planned route or discover three subzones on the way. You can also cancel it: right-click \"Heading to …\" (compact frame) or the destination (Zone tab), the Clear button, or /fog stop.",
+    "The arrow shows \"Heading to …\" when it follows a destination, so you know why it is not showing the zone.",
     "If a zone change goes unnoticed, the state is rebuilt at the next check (every 3 s). An error during the update is reported in chat instead of freezing everything.",
     "New: /fog diag arrow tells what the arrow follows and why.",
     "Zeppelins and boats timed in game: their real time (2 to 3 min for zeppelins, waiting included) replaces the estimate, and they keep their name in the route.",
