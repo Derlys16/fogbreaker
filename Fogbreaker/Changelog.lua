@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.49", date = "2026-12-07", title = "Fenêtre au premier plan",
+    notes = {
+      "La fenêtre principale et le cadre réduit passent devant les barres d'action, les cadres de personnage et les autres addons. Un clic sur l'une d'elles la remet devant les autres fenêtres.",
+    },
+  },
+  {
     v = "1.0.48", date = "2026-12-07", title = "Contributions : confiance par défaut",
     notes = {
       "Les relevés envoyés sont intégrés et publiés tout de suite dès qu'ils sont plausibles. Une donnée étrange (hors limites, loin de sa sous-zone, passage entre zones non voisines…) est simplement écartée, et coûte du crédit à son auteur. Un contributeur qui en accumule trop voit ses envois vérifiés à la main.",

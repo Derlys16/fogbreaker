@@ -122,7 +122,10 @@ end
 local main = CreateFrame("Frame", "FogbreakerMain", UIParent, BACKDROP_TEMPLATE)
 main:SetSize(W, H)
 main:SetPoint("CENTER", 260, 40)
-main:SetFrameStrata("MEDIUM")
+-- au-dessus des barres d'action, des cadres d'unité et des autres addons (mais sous les fenêtres
+-- de dialogue du jeu) ; un clic la remet devant les autres fenêtres de même niveau
+main:SetFrameStrata("HIGH")
+if main.SetToplevel then main:SetToplevel(true) end
 main:SetMovable(true); main:EnableMouse(true); main:RegisterForDrag("LeftButton")
 main:SetClampedToScreen(true)
 main:Hide()
@@ -1733,6 +1736,8 @@ main:SetScript("OnShow", function() Refresh() end)
 local MINI_W, LINE_H, MAX_LINES = 250, 15, 12
 local mini = CreateFrame("Frame", "FogbreakerMini", UIParent, BACKDROP_TEMPLATE)
 mini:SetSize(MINI_W, 40)
+mini:SetFrameStrata("HIGH")
+if mini.SetToplevel then mini:SetToplevel(true) end
 mini:SetPoint("RIGHT", UIParent, "RIGHT", -40, 80)
 mini:SetMovable(true); mini:EnableMouse(true); mini:RegisterForDrag("LeftButton")
 mini:SetClampedToScreen(true)

@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.49"] = { title = "Window in front", notes = {
+    "The main window and the compact frame now show above action bars, unit frames and other addons. Clicking one brings it in front of the other windows.",
+  } },
   ["1.0.48"] = { title = "Contributions: trust by default", notes = {
     "Records you send are integrated and released right away as long as they are plausible. An odd record (out of limits, far from its subzone, pass between non-neighbouring zones…) is simply left out and costs its author some trust. A contributor who piles up too many has their submissions reviewed by hand.",
     "Shortcuts and position fixes are kept aside for a manual check; the rest of the submission is released as usual.",

@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.49 — Fenêtre au premier plan (2026-12-07)
+
+- La fenêtre principale et le cadre réduit passent devant les barres d'action, les cadres de personnage et les autres addons. Un clic sur l'une d'elles la remet devant les autres fenêtres.
+
 ## v1.0.48 — Contributions : confiance par défaut (2026-12-07)
 
 - Les relevés envoyés sont intégrés et publiés tout de suite dès qu'ils sont plausibles. Une donnée étrange (hors limites, loin de sa sous-zone, passage entre zones non voisines…) est simplement écartée, et coûte du crédit à son auteur. Un contributeur qui en accumule trop voit ses envois vérifiés à la main.
