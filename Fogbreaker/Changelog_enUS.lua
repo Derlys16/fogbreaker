@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.47"] = { title = "Contribution fingerprint", notes = {
+    "The text in the \"Contribute\" window now ends with a fingerprint (CHECK line). A text cut off while copying or edited by hand is refused by the automatic integration, with an answer explaining how to resend it. The text stays readable: you still see exactly what you send.",
+  } },
   ["1.0.46"] = { title = "Contributions integrated automatically", notes = {
     "Records sent through the GitHub form are now checked and integrated automatically: if everything is plausible, a new version goes out right away and the player gets an answer on their submission. Otherwise, it waits for a manual review.",
     "Checks: format, values within limits, entry points close to their subzone, passes between neighbouring zones, proper credit name, size, and at most 5 automatic releases per day.",

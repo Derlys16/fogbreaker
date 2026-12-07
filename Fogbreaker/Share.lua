@@ -242,13 +242,33 @@ function ns.SetCredit(on, name)
   return true
 end
 -- Le texte à envoyer, avec ton nom en deuxième ligne si tu veux être remercié
+-- Empreinte du texte (dernière ligne « CHECK; ») : un texte coupé au copier-coller ou modifié à
+-- la main est refusé par l'intégration automatique (tools/integrate.py fait le même calcul).
+-- Deux hachages 32 bits sur les octets des lignes non vides, jointes par des retours à la ligne.
+-- Ce n'est pas une signature : c'est un garde-fou contre les erreurs, pas contre la triche.
+function ns.Fingerprint(text)
+  local parts = {}
+  for line in text:gmatch("[^\n]+") do
+    line = line:match("^%s*(.-)%s*$")
+    if line ~= "" then parts[#parts + 1] = line end
+  end
+  local s = "FB1\n" .. table.concat(parts, "\n")
+  local h1, h2 = 5381, 52711
+  for i = 1, #s do
+    local b = s:byte(i)
+    h1 = (h1 * 33 + b) % 4294967296
+    h2 = (h2 * 31 + b * 7 + 1) % 4294967296
+  end
+  return string.format("%08x%08x", h1, h2)
+end
+
 function ns.ContributionWithCredit()
   local text = ns.Contribution().text
   local cr = ns.CreditSettings()
   if cr.on and cr.name and cr.name ~= "" then
     text = text:gsub("^([^\n]*)", "%1\nCREDIT;" .. cr.name:gsub("%%", "%%%%"), 1)
   end
-  return text
+  return text .. "\nCHECK;" .. ns.Fingerprint(text)
 end
 
 function ns.Contribution()

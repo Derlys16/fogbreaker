@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.47", date = "2026-12-07", title = "Empreinte des contributions",
+    notes = {
+      "Le texte de la fenêtre « Contribuer » finit maintenant par une empreinte (ligne CHECK). Un texte coupé au copier-coller ou modifié à la main est refusé par l'intégration automatique, avec une réponse qui explique comment le renvoyer. Le texte reste lisible : tu vois toujours exactement ce que tu envoies.",
+    },
+  },
+  {
     v = "1.0.46", date = "2026-12-07", title = "Contributions intégrées automatiquement",
     notes = {
       "Les relevés envoyés par le formulaire GitHub sont maintenant contrôlés et intégrés automatiquement : si tout est plausible, une nouvelle version part dans la foulée et le joueur reçoit une réponse sur son envoi. Sinon, l'envoi attend une vérification à la main.",

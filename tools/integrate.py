@@ -92,13 +92,27 @@ def load_base():
 
 
 # ---------------------------------------------------------------- lecture de la contribution
+def fingerprint(lines):
+    """Même calcul que ns.Fingerprint (Share.lua) : deux hachages 32 bits sur les octets."""
+    s = ("FB1\n" + "\n".join(lines)).encode("utf-8")
+    h1, h2 = 5381, 52711
+    for b in s:
+        h1 = (h1 * 33 + b) % 4294967296
+        h2 = (h2 * 31 + b * 7 + 1) % 4294967296
+    return "%08x%08x" % (h1, h2)
+
+
 def extract(body):
-    """Les lignes de la contribution : à partir de « FOGBREAKER 1 », jusqu'au titre suivant."""
-    lines, on = [], False
+    """Les lignes de la contribution : à partir de « FOGBREAKER 1 », jusqu'au titre suivant.
+    Renvoie (lignes de données, empreinte : True = juste, False = fausse, None = absente)."""
+    lines, on, header, check = [], False, None, None
     for raw in body.replace("\r", "").split("\n"):
         line = raw.strip().strip("`").strip()
         if line.startswith("FOGBREAKER 1"):
-            on = True
+            on, header = True, line
+            continue
+        if on and line.startswith("CHECK;"):
+            check = line[6:].strip().lower()
             continue
         if on and (line.startswith("###") or line.startswith("```")):
             if line.startswith("###"):
@@ -106,7 +120,9 @@ def extract(body):
             continue
         if on and line:
             lines.append(line)
-    return lines if on else None
+    if not on:
+        return None, None
+    return lines, (None if check is None else check == fingerprint([header] + lines))
 
 
 def num(s, lo, hi, integer=False):
@@ -331,7 +347,12 @@ def main():
     body = Path(a.body).read_text(encoding="utf-8", errors="replace")[:200_000]
     res = {"status": "invalid", "added": 0, "credited": None, "reasons": [], "version": None,
            "summary_fr": "", "summary_en": ""}
-    lines = extract(body)
+    lines, check_ok = extract(body)
+    if check_ok is False:
+        res["summary_fr"] = "Le texte ne correspond pas à son empreinte (ligne CHECK) : il a été coupé ou modifié. Recopie-le en entier depuis la fenêtre « Contribuer », sans le retoucher, puis modifie ce message pour le remplacer."
+        res["summary_en"] = "The text doesn't match its fingerprint (CHECK line): it was cut or edited. Copy it again in full from the \"Contribute\" window, without changes, then edit this message to replace it."
+        Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+        return
     if lines is None:
         res["summary_fr"] = "Je n'ai pas trouvé de texte de contribution (il commence par « FOGBREAKER 1 »). Colle le texte de la fenêtre « Contribuer » (en jeu : onglet Données, bouton Contribuer)."
         res["summary_en"] = "I couldn't find a contribution text (it starts with \"FOGBREAKER 1\"). Paste the text from the \"Contribute\" window (in game: Data tab, Contribute button)."
@@ -341,6 +362,8 @@ def main():
     recs, reasons, credit = check(lines, base)
     if a.review:
         reasons.append("plusieurs publications automatiques dans les dernières 24 h")
+    if check_ok is None:
+        reasons.append("pas d'empreinte (ligne CHECK) : envoi d'une version de l'addon antérieure à la 1.0.47")
     added, own, zones = integrate(recs, base)
     res["reasons"] = sorted(set(reasons))
     if added == 0:

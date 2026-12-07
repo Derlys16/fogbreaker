@@ -1390,6 +1390,9 @@ do
   check(ns.ContributionWithCredit():find("^FOGBREAKER[^\n]*\nCREDIT;Gros Pépère"), "remercié sous le personnage principal par défaut")
   SlashCmdList.FOGBREAKER("contribuer nom petit")
   check(ns.ContributionWithCredit():find("\nCREDIT;Petit"), "un autre de tes personnages, choisi par son nom")
+  check(ns.Fingerprint("FOGBREAKER 1 CONTRIB v0\nCREDIT;Gros Pépère\n  L;1|2;Badlands;1.300;1  \n\n") == "1c7654eeb08a346f",
+    "empreinte : même calcul que le script d'intégration (espaces et lignes vides ignorés)")
+  check(ns.ContributionWithCredit():find("\nCHECK;%x+$"), "le texte envoyé finit par son empreinte")
   check(not ns.SetCredit(true, "Arthas") and ns.CreditSettings().name == "Petit", "un nom qui n'est pas un de tes personnages : refusé")
   FogbreakerDB.chars["Gros-R"] = { name = "Gros", full = "Gros Pépère", level = 70 }
   check(ns.MainChar() == "Gros Pépère" and ns.SetCredit(true, "gros pépère") and ns.CreditSettings().name == "Gros Pépère",
