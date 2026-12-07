@@ -99,9 +99,15 @@ local function ContributionCore()
   end
   -- points d'entrée absents de la base (ou loin de celui qu'elle connaît)
   for k, list in pairs(db.entries or {}) do
-    local sd = B.entries and B.entries[k]
+    local known = {}
+    if B.entries and B.entries[k] then known[#known + 1] = B.entries[k] end
+    for _, p in ipairs((B.entriesMore and B.entriesMore[k]) or {}) do known[#known + 1] = p end
     for _, e in ipairs(list) do
-      if not (sd and sd[1] == e.m and math.abs(sd[2] - e.x) <= 4 and math.abs(sd[3] - e.y) <= 4) then
+      local inBase = false
+      for _, sd in ipairs(known) do
+        if sd[1] == e.m and math.abs(sd[2] - e.x) <= 4 and math.abs(sd[3] - e.y) <= 4 then inBase = true end
+      end
+      if not inBase then
         add(table.concat({ "T", Clean(k), Clean(e.m), string.format("%.1f", e.x), string.format("%.1f", e.y) }, ";"),
           ns.ZoneOfMap and ns.ZoneOfMap(e.m))
       end
@@ -128,7 +134,12 @@ local function ContributionCore()
     end
   end
   for m, t in pairs(db.danger or {}) do
-    for id, c in pairs(t) do add(table.concat({ "D", m, id, c.d, c.c, c.lv }, ";"), ns.ZoneOfMap and ns.ZoneOfMap(m)) end
+    for id, c in pairs(t) do
+      local b = B.dangers and B.dangers[m] and B.dangers[m][id]
+      if not (b and b.d >= c.d and b.c >= c.c) then
+        add(table.concat({ "D", m, id, c.d, c.c, c.lv }, ";"), ns.ZoneOfMap and ns.ZoneOfMap(m))
+      end
+    end
   end
   -- ce que les autres joueurs t'ont appris et que la base n'a pas : tu le fais remonter
   if ns.NetConsensus then
@@ -270,30 +281,33 @@ local frame
 local function Frame()
   if frame then return frame end
   local f = CreateFrame("Frame", "FogbreakerShare", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(440, 330); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+  f:SetSize(460, 380); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
   f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  -- même carnet que la fenêtre principale
   if f.SetBackdrop then
-    f:SetBackdrop({
-      bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-      tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 },
-    })
+    f:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
+    if f.SetBackdropBorderColor then f:SetBackdropBorderColor(0.72, 0.55, 0.3, 1) end
   end
+  local page = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+  page:SetPoint("TOPLEFT", 4, -4); page:SetPoint("BOTTOMRIGHT", -4, 4)
+  page:SetTexture("Interface\\AddOns\\Fogbreaker\\Media\\journal\\page")
   tinsert(UISpecialFrames, "FogbreakerShare")
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  f.title:SetPoint("TOPLEFT", 20, -18)
+  f.title:SetPoint("TOPLEFT", 20, -16)
+  if ns.JournalTitle then ns.JournalTitle(f.title, 18) end
   f.help = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.help:SetPoint("TOPLEFT", 20, -40); f.help:SetPoint("RIGHT", -20, 0); f.help:SetJustifyH("LEFT")
 
   local ok, sf = pcall(CreateFrame, "ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
   if not ok then sf = CreateFrame("ScrollFrame", nil, f) end
-  sf:SetPoint("TOPLEFT", 20, -72); sf:SetPoint("BOTTOMRIGHT", ok and -40 or -20, 48)
+  -- sous l'explication, quelle que soit sa longueur (elle prend 2 à 5 lignes selon la langue)
+  sf:SetPoint("TOPLEFT", f.help, "BOTTOMLEFT", 0, -10); sf:SetPoint("BOTTOMRIGHT", ok and -40 or -20, 48)
   local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetColorTexture(0, 0, 0, 0.5)
   bg:SetPoint("TOPLEFT", sf, -4, 4); bg:SetPoint("BOTTOMRIGHT", sf, 4, -4)
   local eb = CreateFrame("EditBox", nil, sf)
   eb:SetMultiLine(true); eb:SetAutoFocus(false); eb:SetFontObject(ChatFontNormal)
-  eb:SetWidth(370); eb:SetMaxLetters(0)
+  eb:SetWidth(390); eb:SetMaxLetters(0)
   eb:SetScript("OnEscapePressed", function() f:Hide() end)
   sf:SetScrollChild(eb)
   f.edit = eb

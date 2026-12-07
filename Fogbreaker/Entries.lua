@@ -89,8 +89,13 @@ local SEED = {
   [1338] = { 1440, 90, 40 }, [1411] = { 1447, 74, 11 }, [1429] = { 1447, 88, 31 }, [822] = { 1411, 49, 68 },
   [824] = { 1411, 51, 79 }, [825] = { 1411, 57, 82 }, [826] = { 1411, 55, 59 }, [828] = { 1411, 50, 47 },
 }
+-- Autres points d'entrée connus pour une même sous-zone (on y entre par plusieurs côtés)
+local SEED_MORE = {
+  [1069] = { { 1422, 68.2, 81.1 } }, [1094] = { { 1423, 62.3, 41.0 } },
+  [1096] = { { 1423, 61.8, 28.3 } }, [1098] = { { 1423, 50.5, 19.0 } },
+}
 ns.BASE = ns.BASE or {}
-ns.BASE.entries = SEED
+ns.BASE.entries, ns.BASE.entriesMore = SEED, SEED_MORE
 
 local function Near(a, x, y, d) return math.abs(a.x - x) <= d and math.abs(a.y - y) <= d end
 
@@ -158,6 +163,7 @@ function ns.EntryPoints(key, m, cx, cy)
   for _, e in ipairs((FogbreakerDB.entries or {})[key] or {}) do add(e) end
   local sd = SEED[key]
   if sd then add({ m = sd[1], x = sd[2], y = sd[3] }) end
+  for _, p in ipairs(SEED_MORE[key] or {}) do add({ m = p[1], x = p[2], y = p[3] }) end
   if FogbreakerDB.share ~= false then for _, e in ipairs(NetEntries(key)) do add(e) end end
   return out
 end

@@ -1349,6 +1349,15 @@ do
   SlashCmdList.FOGBREAKER("contribuer off"); FogbreakerDB.contribAsked = nil; ns.Fire("COMPLETE", a)
   DEFAULT_CHAT_FRAME.AddMessage = oldChat
   check(said == 1, "zone mal connue terminée : un seul rappel, et plus aucun après /fog contribuer off (" .. said .. ")")
+  -- ce qui a été intégré à la base ne revient plus (second point d'entrée, danger)
+  FogbreakerDB.entries = { [1069] = { { m = 1422, x = 68.2, y = 81.1 } } }
+  FogbreakerDB.legs, FogbreakerDB.passes = {}, {}
+  local saveD = FogbreakerDB.danger
+  FogbreakerDB.danger = { [1423] = { [811] = { d = 1, c = 0, lv = 59 } } }
+  ns.Invalidate()
+  local c2 = ns.Contribution()
+  check(not c2.text:find("T;1069", 1, true) and not c2.text:find("D;1423;811", 1, true), "relevés déjà intégrés (second point d'entrée, danger) : plus proposés")
+  FogbreakerDB.danger = saveD
   FogbreakerDB.contribHints = nil; FogbreakerDB.contribAsked = nil
   FogbreakerDB.entries, FogbreakerDB.legs, FogbreakerDB.passes = saveE, saveL, saveW
   ns.Invalidate()

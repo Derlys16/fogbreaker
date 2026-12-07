@@ -1,5 +1,11 @@
 # Notes de version — Fogbreaker
 
+## v1.0.36 — Fenêtre de contribution lisible (2026-12-07)
+
+- Correction : dans la fenêtre « Contribuer » (et Exporter/Importer), l'explication ne passe plus sous le texte. La fenêtre prend aussi le style carnet.
+- Correction : des relevés déjà envoyés revenaient dans « Contribuer ». La base garde maintenant plusieurs points d'entrée par sous-zone et les dangers relevés, et ils ne sont plus proposés une fois intégrés.
+- Base enrichie : 4 points d'entrée de plus (Maleterres), 2 dangers (Maleterres de l'Est), 2 mesures de relief.
+
 ## v1.0.35 — Contribue à la base (2026-12-07)
 
 - Nouveau bouton « Contribuer » (onglet Données, ou /fog contribuer) : il rassemble seulement ce que la base de l'addon n'a pas encore (points d'entrée, relief, passages, temps de transport, dangers, tes corrections). Le nombre sur le bouton indique combien de relevés tu apporterais, et son infobulle dans quelles zones.

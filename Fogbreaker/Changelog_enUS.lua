@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.36"] = { title = "Readable contribution window", notes = {
+    "Fix: in the \"Contribute\" window (and Export/Import), the explanation no longer runs under the text. The window also gets the journal style.",
+    "Fix: records you had already sent came back in \"Contribute\". The base now keeps several entry points per subzone and recorded dangers, and they are no longer offered once integrated.",
+    "Richer base: 4 more entry points (Plaguelands), 2 dangers (Eastern Plaguelands), 2 terrain measurements.",
+  } },
   ["1.0.35"] = { title = "Contribute to the base", notes = {
     "New \"Contribute\" button (Data tab, or /fog contribute): it gathers only what the addon's base doesn't have yet (entry points, terrain, passes, transport times, dangers, your corrections). The number on the button tells how many records you would add, and its tooltip in which zones.",
     "Paste the text on GitHub (Issues › \"Share my records\"): what you send goes into the next version, for every player from install, on every realm. You can also drop your Fogbreaker.lua file there directly.",

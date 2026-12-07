@@ -62,11 +62,18 @@ function ns.DangerReceive(sender, mapID, id, d, c, lv)
   return true
 end
 
+-- Dangers connus d'avance (relevés envoyés par les joueurs) : [carte][case] = { morts, combats, niveau }
+local SEED_DANGER = {
+  [1423] = { [811] = { d = 1, c = 0, lv = 59 }, [912] = { d = 1, c = 0, lv = 59 } },
+}
+ns.BASE = ns.BASE or {}
+ns.BASE.dangers = SEED_DANGER
+
 -- Score d'une case pour toi : le tien, plus celui des autres s'ils sont assez crédibles
 local function Score(mapID, id, lvl)
   local s = 0
   local o = Own(mapID)
-  local c = o and o[id]
+  local c = (o and o[id]) or (SEED_DANGER[mapID] and SEED_DANGER[mapID][id])
   if c and c.lv + LEVEL_MARGIN >= lvl then s = s + c.d * DEATH + c.c * COMBAT end
   local N = Net()
   local e = N and N[mapID] and N[mapID][id]
@@ -90,6 +97,7 @@ function ns.DangerCells(mapID)
   if c and c.key == key then return c.cells end
   local ids = {}
   for id in pairs(Own(mapID) or {}) do ids[id] = true end
+  for id in pairs(SEED_DANGER[mapID] or {}) do ids[id] = true end
   local N = Net()
   for id in pairs((N and N[mapID]) or {}) do ids[id] = true end
   local cells = {}
