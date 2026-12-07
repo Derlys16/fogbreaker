@@ -1387,6 +1387,8 @@ do
   FogbreakerDB.chars["Gros-R"] = { name = "Gros", full = "Gros Pépère", level = 70 }
   check(ns.MainChar() == "Gros Pépère" and ns.SetCredit(true, "gros pépère") and ns.CreditSettings().name == "Gros Pépère",
     "nom complet du personnage (Forever : prénom + nom)")
+  FogbreakerDB.credit.name = "Gros"   -- choix fait avant la 1.0.43 : le seul prénom
+  check(ns.CreditSettings().name == "Gros Pépère", "ancien choix (prénom seul) : remplacé par le nom complet")
   FogbreakerDB.chars["Gros-R"] = nil
   SlashCmdList.FOGBREAKER("contribute anonymous")
   check(not ns.ContributionWithCredit():find("CREDIT;", 1, true), "/fog contribute anonymous : plus de nom")

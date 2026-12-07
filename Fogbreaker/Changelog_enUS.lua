@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.44"] = { title = "First contribution integrated", notes = {
+    "First contribution received through the form and added to the base: 6 terrain measurements between subzones (Durotar, The Barrens, Mulgore…) and the terrain of The Barrens and Dustwallow Marsh. Thank you Gros Pépère!",
+    "Fix: a credit choice made before 1.0.43 kept only the first name (\"Gros\"). It is now always the full name.",
+  } },
   ["1.0.43"] = { title = "Full character names", notes = {
     "On Forever, a character has a full name (\"Gros Pépère\") but the game only gave the first name. The credits selector, the Characters view and the ranking now use the full name (updated the next time you log in on each character).",
   } },

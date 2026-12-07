@@ -301,6 +301,8 @@ ns.LegKey = LegKey
 
 -- Relief déjà relevé sur le terrain (premiers joueurs) : sert tant que ni toi ni le réseau n'avez mieux
 local SEED_LEGS = {
+  -- contribution de Gros Pépère (v1.0.43)
+  ["1361|1398"] = 1.560, ["1396|1397"] = 1.110, ["822|826"] = 1.050, ["828|830"] = 1.130, ["920|928"] = 1.200, ["928|932"] = 1.050,
   ["824|825"] = 1.150, ["1361|1396"] = 1.450,
   ["1028|1030"] = 1.277, ["1029|1030"] = 1.102, ["1029|1031"] = 1.028, ["1031|1034"] = 1.330, ["1031|1036"] = 1.108,
   ["1032|1034"] = 1.106, ["1032|1035"] = 1.915, ["1033|1034"] = 1.100, ["1033|1036"] = 1.668, ["1040|1043"] = 1.020,
@@ -357,6 +359,8 @@ local SEED_LEGS = {
   ["1355|1360"] = 1.194, ["1352|1354"] = 1.398, ["1351|1352"] = 3.228, ["1354|1355"] = 1.360,
 }
 local SEED_RUGGED = {
+  ["The Barrens"] = 1.120,
+  ["Dustwallow Marsh"] = 1.370,
   ["Ashenvale"] = 1.404, ["Azshara"] = 1.049, ["Blasted Lands"] = 1.288, ["Burning Steppes"] = 1.246,
   ["Darkshore"] = 1.097, ["Deadwind Pass"] = 2.560, ["Desolace"] = 1.091, ["Dun Morogh"] = 1.312,
   ["Durotar"] = 1.182, ["Duskwood"] = 1.430, ["Eastern Plaguelands"] = 1.960, ["Elwynn Forest"] = 1.370,

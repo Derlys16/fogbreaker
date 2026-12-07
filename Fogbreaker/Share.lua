@@ -219,7 +219,9 @@ ns.FindCreditChar = FindChar
 function ns.CreditSettings()
   local db = FogbreakerDB
   db.credit = db.credit or {}
-  if not FindChar(db.credit.name) then db.credit.name = ns.MainChar() or "" end
+  local c = FindChar(db.credit.name)
+  -- toujours le nom complet (un choix fait avant la 1.0.43 gardait le seul prénom)
+  db.credit.name = c and Label(c) or ns.MainChar() or ""
   return db.credit
 end
 -- Renvoie faux si le nom n'est pas un de tes personnages

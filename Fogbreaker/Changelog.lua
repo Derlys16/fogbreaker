@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.44", date = "2026-12-07", title = "Première contribution intégrée",
+    notes = {
+      "Première contribution reçue par le formulaire et intégrée à la base : 6 mesures de relief entre sous-zones (Durotar, Les Tarides, Mulgore…) et le relief des Tarides et du marécage d'Âprefange. Merci Gros Pépère !",
+      "Correction : un choix de remerciement fait avant la 1.0.43 gardait le seul prénom (« Gros »). C'est maintenant toujours le nom complet.",
+    },
+  },
+  {
     v = "1.0.43", date = "2026-12-07", title = "Noms complets des personnages",
     notes = {
       "Sur Forever, un personnage a un nom complet (« Gros Pépère ») mais le jeu n'en donnait que le prénom. Le sélecteur de remerciements, la vue Persos et le classement utilisent maintenant le nom complet (mis à jour à ta prochaine connexion sur chaque personnage).",

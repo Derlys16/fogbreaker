@@ -24,6 +24,10 @@ body:
       description: Paste the text starting with "FOGBREAKER 1", or drop your Fogbreaker.lua file. / Colle le texte qui commence par « FOGBREAKER 1 », ou dépose ton fichier Fogbreaker.lua.
     validations:
       required: true
+  - type: markdown
+    attributes:
+      value: |
+        If your text has a line `CREDIT;<name>`, you already chose to be credited in game: nothing more to fill. / Si ton texte contient une ligne `CREDIT;<nom>`, tu as déjà choisi d'être remercié en jeu : rien de plus à remplir.
   - type: input
     id: credit
     attributes:

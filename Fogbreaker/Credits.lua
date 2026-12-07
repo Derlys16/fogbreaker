@@ -5,7 +5,7 @@
 local ADDON, ns = ...
 
 ns.CREDITS = {
-  { name = "Gros Pépère", records = 611, zones = 38, first = "1.0.0", last = "1.0.36" },
+  { name = "Gros Pépère", records = 619, zones = 39, first = "1.0.0", last = "1.0.44" },
 }
 
 -- Ceux qui partagent sans être cités : comptés ensemble, jamais nommés
