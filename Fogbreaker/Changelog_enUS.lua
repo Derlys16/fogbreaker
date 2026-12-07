@@ -1,6 +1,14 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.32"] = { title = "The arrow no longer gets stuck", notes = {
+    "A chosen destination (\"Heading for …\") kept the arrow even when you changed plans. It is now dropped, with a message, if you head into a zone off the planned route or discover three subzones on the way. You can also cancel it: right-click \"Heading for …\" (compact frame) or the destination (Zone tab), the Clear button, or /fog stop.",
+    "The arrow shows \"Heading for …\" when it follows a destination, so you know why it is not showing the zone.",
+    "If a zone change goes unnoticed, the state is rebuilt at the next check (every 3 s). An error during the update is reported in chat instead of freezing everything.",
+    "New: /fog diag arrow tells what the arrow follows and why.",
+    "Zeppelins and boats timed in game: their real time (2 to 3 min for zeppelins, waiting included) replaces the estimate, and they keep their name in the route.",
+    "Your latest export added to the base: 216 entry points, 207 terrain measurements between subzones, 22 more zones for terrain, 60 passes between zones.",
+  } },
   ["1.0.31"] = { title = "Complete translations", notes = {
     "Fix: with a language chosen in the addon (rather than the game's), a few labels stayed in the game's language, even after /reload: \"Place markers\", \"Route\", \"Hide done\". They now follow the chosen language right away.",
     "Last texts translated: \"Known.\" on the map, faction and continents in the Characters view, flight diagnostics.",

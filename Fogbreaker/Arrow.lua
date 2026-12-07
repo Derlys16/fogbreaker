@@ -50,6 +50,23 @@ local function NextTarget()
   return nextCache.it
 end
 
+-- Annuler la destination (bouton Effacer, /fog stop, clic droit, ou abandon détecté)
+function ns.CancelGoal(why)
+  local goal = ns.travelGoal
+  if not goal then return end
+  ns.travelGoal = nil
+  if ns.arrowTarget and ns.arrowTarget.goal then ns.arrowTarget = nil end
+  if why == "detour" then
+    ns.Print(string.format(T("destination « %s » abandonnée : tu as pris un autre chemin. Choisis-la de nouveau dans « Et ensuite ? » si besoin."), goal.name or goal.zone))
+  elseif why == "explore" then
+    ns.Print(string.format(T("destination « %s » abandonnée : tu explores ici. Choisis-la de nouveau dans « Et ensuite ? » si besoin."), goal.name or goal.zone))
+  elseif why == "manual" then
+    ns.Print(string.format(T("destination « %s » annulée."), goal.name or goal.zone))
+  end
+  if ns.RefreshArrow then ns.RefreshArrow() end
+  if ns.RefreshAll then ns.RefreshAll() end
+end
+
 -- Destination choisie dans « Et ensuite ? » : la flèche mène zone après zone jusqu'à elle
 -- (sortie à pied, quai, maître de vol), puis les étapes de la zone prennent le relais.
 local goalCache = { t = nil, it = nil, zone = nil, goal = nil }
@@ -157,7 +174,7 @@ local function Tick(self, dt)
   local bearing, dist = ns.ArrowVector(it)
   if not bearing then
     self.tex:SetVertexColor(0.5, 0.5, 0.5)
-    self.name:SetText(it and (GREY .. it.name .. "|r") or (GREY .. T("Rien à explorer ici") .. "|r"))
+    self.name:SetText(it and (GREY .. (it.goal and T("Cap sur ") or "") .. it.name .. "|r") or (GREY .. T("Rien à explorer ici") .. "|r"))
     self.info:SetText("")
     return
   end
@@ -165,6 +182,7 @@ local function Tick(self, dt)
   self.tex:SetRotation(bearing - facing)
   if dist < 25 then self.tex:SetVertexColor(0.4, 1, 0.4) else self.tex:SetVertexColor(1, 0.82, 0) end
   local prefix = it.index and (it.index .. ". ") or ""
+  if it.goal then prefix = T("Cap sur ") end   -- la flèche suit une destination, pas la zone
   self.name:SetText(GOLD .. prefix .. it.name .. "|r")
   local mins = dist / Speed() / 60
   self.info:SetText(string.format(T("%d m · ~%s"), math.floor(dist + 0.5),
@@ -209,13 +227,44 @@ end)
 local lastZone
 ns.On("UPDATE", function()
   local here = ns.CurrentDataZone and ns.CurrentDataZone()
-  if ns.travelGoal and here ~= lastZone then
+  local goal = ns.travelGoal
+  if goal and here and lastZone and here ~= lastZone and here ~= goal.zone and goal.path
+    and not goal.path[here] and not (UnitOnTaxi and UnitOnTaxi("player")) then
+    ns.CancelGoal("detour")            -- tu es parti ailleurs : la flèche reprend la zone où tu es
+  elseif ns.travelGoal and here ~= lastZone then
     local g = ns.GoalTarget()
     if g then ns.Goto(g) end
   end
   lastZone = here
   ns.RefreshArrow()
 end)
+-- Plusieurs découvertes en route : tu explores plutôt que tu ne voyages
+ns.On("DISCOVERY", function()
+  local goal = ns.travelGoal
+  if not goal then return end
+  goal.found = (goal.found or 0) + 1
+  if goal.found >= 3 then ns.CancelGoal("explore") end
+end)
+
+-- /fog diag fleche : ce que suit la flèche, et pourquoi
+function ns.DumpArrow()
+  local st = ns.state
+  local mapID = ns.PlayerZone and ns.PlayerZone()
+  local it = ns.ArrowTarget()
+  local src = "?"
+  if it and it.goal then src = "destination"
+  elseif it and ns.arrowTarget and it == ns.arrowTarget then src = T("choisie au clic")
+  elseif it and st and st.route and it == st.route[1] then src = T("trajet de la zone")
+  elseif it then src = T("« Et ensuite ? »") end
+  local _, dist = ns.ArrowVector(it)
+  ns.Print(string.format(T("flèche : %s · cible %s (%s) · carte de la cible %s, ta carte %s · %s"),
+    f:IsShown() and T("affichée") or T("masquée"), it and it.name or "-", src, tostring(it and it.map), tostring(mapID),
+    dist and string.format("%d m", math.floor(dist + 0.5)) or T("hors carte")))
+  ns.Print(string.format(T("état : carte %s, zone %s, %d étape(s), %d découverte(s) · destination : %s · erreur : %s"),
+    tostring(st and st.mapID), tostring(ns.CurrentDataZone and ns.CurrentDataZone()), st and #(st.route or {}) or 0,
+    st and #(st.done or {}) or 0, ns.travelGoal and (ns.travelGoal.name or ns.travelGoal.zone) or "-",
+    failed and T("flèche en erreur") or (ns.lastError or "-")))
+end
 
 ---------------------------------------------------------------- grottes, hauteurs
 -- Arrivé à moins de 30 m d'une sous-zone qui ne se déclenche pas au bout de 30 s : elle est

@@ -4,6 +4,17 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.32", date = "2026-12-07", title = "La flèche ne reste plus bloquée",
+    notes = {
+      "Une destination choisie (« Cap sur … ») gardait la flèche, même quand tu changeais de programme. Elle est maintenant abandonnée, avec un message, si tu pars dans une zone hors du trajet prévu ou si tu découvres trois sous-zones en route. Tu peux aussi l'annuler : clic droit sur « Cap sur … » (cadre réduit) ou sur la destination (onglet Zone), bouton Effacer, ou /fog stop.",
+      "La flèche affiche « Cap sur … » quand elle suit une destination, pour qu'on sache pourquoi elle ne montre pas la zone.",
+      "Si un changement de zone passe inaperçu, l'état est refait au relevé suivant (toutes les 3 s). Une erreur pendant la mise à jour est signalée dans le chat au lieu de tout figer.",
+      "Nouveau : /fog diag fleche indique ce que suit la flèche et pourquoi.",
+      "Zeppelins et bateaux chronométrés en jeu : leur vrai temps (2 à 3 min pour les zeppelins, attente comprise) remplace l'estimation, et ils gardent leur nom dans le trajet.",
+      "Ton dernier export intégré à la base : 216 points d'entrée, 207 mesures de relief entre sous-zones, 22 zones de plus pour le relief, 60 passages entre zones.",
+    },
+  },
+  {
     v = "1.0.31", date = "2026-12-02", title = "Traductions complètes",
     notes = {
       "Correction : avec une langue choisie dans l'addon (et non celle du jeu), quelques libellés restaient dans la langue du jeu, même après /reload : « Poser les marqueurs », « Itinéraire », « Cacher finies ». Ils suivent maintenant la langue choisie, tout de suite.",

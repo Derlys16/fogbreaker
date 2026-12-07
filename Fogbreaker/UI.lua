@@ -282,7 +282,7 @@ end)
 local bClear = CreateFrame("Button", nil, zp, "UIPanelButtonTemplate")
 bClear:SetSize(80, 22); bClear:SetPoint("LEFT", bPlace, "RIGHT", 6, 0)
 ns.TS(bClear, "Effacer")
-bClear:SetScript("OnClick", function() ns.ClearMarkers(); Refresh() end)
+bClear:SetScript("OnClick", function() ns.ClearMarkers(); ns.CancelGoal("manual"); Refresh() end)
 
 local cbAuto = CreateFrame("CheckButton", nil, zp, "UICheckButtonTemplate")
 cbAuto:SetSize(24, 24); cbAuto:SetPoint("LEFT", bClear, "RIGHT", 8, 0)
@@ -351,13 +351,21 @@ end
 -- La zone choisie devient la destination : la flèche guide zone après zone jusqu'à elle
 function ns.SetDestination(zone, name, it)
   ns.travelGoal = zone and { zone = zone, name = name } or nil
+  if ns.travelGoal and ns.FirstHopTo then
+    -- les zones du trajet prévu : en sortir (hors vol) veut dire que tu as changé d'idée
+    local _, hops = ns.FirstHopTo(zone)
+    local path = { [zone] = true }
+    local here = ns.CurrentDataZone and ns.CurrentDataZone()
+    if here then path[here] = true end
+    for _, h in ipairs(hops or {}) do path[h.from] = true; path[h.to] = true end
+    ns.travelGoal.path = path
+  end
   local g = ns.GoalTarget and ns.GoalTarget()
-  if g and g.viaHop and ns.Goto(g) then
-    Sound("MAP_PING"); ns.Print(string.format(T("destination : %s. Marqueur posé %s."), name, g.departName))
-  elseif g and g.x and ns.Goto(g) then
-    Sound("MAP_PING"); ns.Print(string.format(T("destination : %s. Marqueur posé %s."), name, g.departName or ""))
-  elseif it and it.x and it.map and ns.Goto(it) then
-    Sound("MAP_PING"); ns.Print(string.format(T("destination : %s. Marqueur posé %s."), name, it.departName or ""))
+  local target = (g and g.x and g) or (it and it.x and it.map and it) or nil
+  if target then
+    -- la flèche suit le départ même si le jeu refuse le marqueur sur cette carte
+    ns.Goto(target)
+    Sound("MAP_PING"); ns.Print(string.format(T("destination : %s. Marqueur posé %s."), name, target.departName or ""))
   else
     ns.Print(string.format(T("destination : %s. Pas de position connue pour le départ : suis les consignes."), name))
   end
@@ -375,7 +383,10 @@ function ns.ItemClick(it, button)
     return
   end
   if it.nextOpt then
-    if button == "RightButton" then return end
+    if button == "RightButton" then
+      if it.goal or (ns.travelGoal and it.zone == ns.travelGoal.zone) then ns.CancelGoal("manual") end   -- clic droit sur la destination : l'annuler
+      return
+    end
     ns.SetDestination(it.zone, it.name, it)
     if ns.ClosePicker then ns.ClosePicker() end
     return
@@ -1699,6 +1710,9 @@ local function RefreshMini()
   local goal = ns.GoalTarget and ns.GoalTarget()
   if goal then
     n = n + 1; MiniMessage(n, T("Cap sur ") .. goal.name, "head")
+    MiniLine(n).item = { action = function(button)
+        if button == "RightButton" then ns.CancelGoal("manual") else local g = ns.GoalTarget(); if g then ns.Goto(g) end end
+      end, tip = { T("Cap sur ") .. goal.name, T("Clic : marqueur vers le prochain départ · clic droit : annuler la destination") } }
     n = n + 1; MiniMessage(n, GREY .. ns.HopsText(goal.hops or {}, ZoneNameOf) .. "|r")
     local via = goal.hops and goal.hops[1] and ns.PassVia(goal.hops[1].from, goal.hops[1].to)
     if via then n = n + 1; MiniMessage(n, GREY .. (via:match("^(.-) %(") or via) .. "|r") end   -- version courte

@@ -5,7 +5,9 @@ local ADDON, ns = ...
 local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
 local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
 
-local COST = { walk = 5, fly = 7, boat = 8, zep = 8, tram = 4, hearth = 2 }
+-- Temps par défaut (attente moyenne comprise). Les trajets mesurés en jeu les remplacent : zeppelins
+-- relevés entre 2 et 3 min, bateaux entre 3 et 4,5 min, attente sur le quai comprise.
+local COST = { walk = 5, fly = 7, boat = 6, zep = 5, tram = 4, hearth = 2 }
 local DANGER_PENALTY = 12   -- traverser à pied une zone trop haute pour ton niveau
 local ENEMY_PENALTY = 15     -- passer par une ville ou un transport de l'autre faction
 local AFTER_SHORTCUT = 4     -- rejoindre le maître de vol après un raccourci appris
@@ -60,6 +62,66 @@ local TRANSPORTS = {
 -- Raccourcis connus d'avance (vérifiés par des joueurs) : à sens unique
 -- passages à pied relevés sur le terrain (premiers relevés de joueurs) : point de sortie d'une zone vers sa voisine
 local SEED_PASSES = {
+  ["Alterac Mountains>Hillsbrad Foothills"] = { m = 1416, x = 72, y = 68 },
+  ["Alterac Mountains>Western Plaguelands"] = { m = 1416, x = 90, y = 48 },
+  ["Arathi Highlands>Hillsbrad Foothills"] = { m = 1417, x = 15, y = 76 },
+  ["Arathi Highlands>Wetlands"] = { m = 1417, x = 44, y = 91 },
+  ["Ashenvale>Azshara"] = { m = 1440, x = 94, y = 56 },
+  ["Ashenvale>Felwood"] = { m = 1440, x = 56, y = 30 },
+  ["Azshara>Ashenvale"] = { m = 1447, x = 8, y = 99 },
+  ["Badlands>Loch Modan"] = { m = 1418, x = 49, y = 8 },
+  ["Badlands>Searing Gorge"] = { m = 1418, x = 3, y = 62 },
+  ["Blasted Lands>Swamp of Sorrows"] = { m = 1419, x = 53, y = 5 },
+  ["Burning Steppes>Redridge Mountains"] = { m = 1428, x = 79, y = 81 },
+  ["Burning Steppes>Searing Gorge"] = { m = 1428, x = 47, y = 25 },
+  ["Deadwind Pass>Swamp of Sorrows"] = { m = 1430, x = 59, y = 41 },
+  ["Desolace>Feralas"] = { m = 1443, x = 42, y = 97 },
+  ["Desolace>Shen'dralas"] = { m = 1443, x = 58, y = 88 },
+  ["Dun Morogh>Loch Modan"] = { m = 1426, x = 84, y = 31 },
+  ["Duskwood>Elwynn Forest"] = { m = 1431, x = 90, y = 10 },
+  ["Duskwood>Redridge Mountains"] = { m = 1431, x = 91, y = 10 },
+  ["Duskwood>Stranglethorn Vale"] = { m = 1431, x = 47, y = 87 },
+  ["Dustwallow Marsh>The Barrens"] = { m = 1445, x = 30, y = 48 },
+  ["Elwynn Forest>Duskwood"] = { m = 1429, x = 88, y = 86 },
+  ["Elwynn Forest>Redridge Mountains"] = { m = 1429, x = 93, y = 84 },
+  ["Elwynn Forest>Westfall"] = { m = 1429, x = 21, y = 80 },
+  ["Felwood>Ashenvale"] = { m = 1448, x = 54, y = 92 },
+  ["Felwood>Winterspring"] = { m = 1448, x = 68, y = 6 },
+  ["Feralas>Desolace"] = { m = 1444, x = 45, y = 2 },
+  ["Feralas>Thousand Needles"] = { m = 1444, x = 89, y = 46 },
+  ["Hillsbrad Foothills>Alterac Mountains"] = { m = 1424, x = 70, y = 11 },
+  ["Hillsbrad Foothills>Arathi Highlands"] = { m = 1424, x = 68, y = 96 },
+  ["Loch Modan>Badlands"] = { m = 1432, x = 47, y = 79 },
+  ["Loch Modan>Dun Morogh"] = { m = 1432, x = 14, y = 22 },
+  ["Loch Modan>Wetlands"] = { m = 1432, x = 49, y = 11 },
+  ["Moonglade>Winterspring"] = { m = 1450, x = 40, y = 90 },
+  ["Mount Hyjal>Winterspring"] = { m = 2482, x = 83, y = 72 },
+  ["Redridge Mountains>Burning Steppes"] = { m = 1433, x = 41, y = 9 },
+  ["Redridge Mountains>Duskwood"] = { m = 1433, x = 1, y = 90 },
+  ["Redridge Mountains>Elwynn Forest"] = { m = 1433, x = 4, y = 87 },
+  ["Redridge Mountains>Riverglades"] = { m = 1433, x = 44, y = 9 },
+  ["Riverglades>Redridge Mountains"] = { m = 2548, x = 16, y = 69 },
+  ["Searing Gorge>Badlands"] = { m = 1427, x = 78, y = 57 },
+  ["Searing Gorge>Burning Steppes"] = { m = 1427, x = 58, y = 86 },
+  ["Shen'dralas>Desolace"] = { m = 2652, x = 22, y = 23 },
+  ["Stranglethorn Vale>Duskwood"] = { m = 1434, x = 40, y = 4 },
+  ["Swamp of Sorrows>Blasted Lands"] = { m = 1435, x = 33, y = 67 },
+  ["Swamp of Sorrows>Deadwind Pass"] = { m = 1435, x = 8, y = 63 },
+  ["Tanaris>Thousand Needles"] = { m = 1446, x = 51, y = 22 },
+  ["Tanaris>Un'Goro Crater"] = { m = 1446, x = 30, y = 48 },
+  ["The Barrens>Dustwallow Marsh"] = { m = 1413, x = 50, y = 79 },
+  ["The Barrens>Thousand Needles"] = { m = 1413, x = 44, y = 92 },
+  ["Thousand Needles>Feralas"] = { m = 1441, x = 9, y = 19 },
+  ["Thousand Needles>Tanaris"] = { m = 1441, x = 75, y = 97 },
+  ["Thousand Needles>The Barrens"] = { m = 1441, x = 31, y = 24 },
+  ["Un'Goro Crater>Tanaris"] = { m = 1449, x = 74, y = 86 },
+  ["Western Plaguelands>Alterac Mountains"] = { m = 1422, x = 52, y = 95 },
+  ["Westfall>Elwynn Forest"] = { m = 1436, x = 62, y = 18 },
+  ["Wetlands>Arathi Highlands"] = { m = 1437, x = 50, y = 10 },
+  ["Wetlands>Loch Modan"] = { m = 1437, x = 71, y = 90 },
+  ["Winterspring>Felwood"] = { m = 1452, x = 28, y = 35 },
+  ["Winterspring>Moonglade"] = { m = 1452, x = 28, y = 32 },
+  ["Winterspring>Mount Hyjal"] = { m = 1452, x = 51, y = 82 },
   ["Deadwind Pass>Duskwood"] = { m = 1430, x = 35, y = 36 },
   ["Duskwood>Deadwind Pass"] = { m = 1431, x = 91, y = 42 },
   ["Eastern Plaguelands>Western Plaguelands"] = { m = 1423, x = 8, y = 62 },
@@ -98,6 +160,16 @@ local SEED_SHORTCUTS = {
   -- relevé en jeu : zeppelin de Grom'gol vers Fossoyeuse (~2 min)
   ["Stranglethorn Vale>Tirisfal Glades"] = { min = 2.0, m = 1434, x = 32, y = 29,
     label = L("Zeppelin de Grom'gol vers Fossoyeuse") },
+  -- relevés en jeu (décembre 2026) : temps réels des zeppelins et bateaux, attente comprise.
+  -- Pris depuis le départ du transport, ils lui donnent son vrai temps (voir Edges).
+  ["Stranglethorn Vale>Durotar"] = { min = 1.9, m = 1434, x = 31, y = 30 },
+  ["Durotar>Tirisfal Glades"] = { min = 3.0, m = 1411, x = 51, y = 14 },
+  ["Tirisfal Glades>Durotar"] = { min = 2.1, m = 1420, x = 61, y = 58 },
+  ["Stranglethorn Vale>The Barrens"] = { min = 2.8, m = 1434, x = 28, y = 76 },
+  ["Darkshore>Teldrassil"] = { min = 3.2, m = 1439, x = 33, y = 40 },
+  -- et le chemin inverse par Shen'dralas, ~3 min
+  ["Desolace>Mulgore"] = { min = 3.1, m = 1443, x = 66, y = 17,
+    label = L("Par Shen'dralas, le plateau de Guette-ciel, jusqu'à Mulgore") },
 }
 
 ns.TRAVEL = { ADJ = ADJ, TRANSPORTS = TRANSPORTS }
@@ -110,7 +182,13 @@ function ns.Shortcuts()
   local my = ns.MyFaction and ns.MyFaction()
   for k, s in pairs(FogbreakerDB.shortcuts or {}) do
     if s.n and s.n > 0 and (not s.f or not my or s.f == my) then
-      out[k] = { min = s.sum / s.n, m = s.m, x = s.x, y = s.y, label = out[k] and out[k].label, own = true }
+      local prev = out[k]
+      -- même paire de zones mais autre départ (saut du bateau sur le quai, zeppelin à la tour) :
+      -- deux chemins différents, on garde les deux
+      if prev and prev.x and s.x and (math.abs(prev.x - s.x) > 8 or math.abs(prev.y - s.y) > 8) then
+        out[k .. "#2"] = prev; prev = nil
+      end
+      out[k] = { min = s.sum / s.n, m = s.m, x = s.x, y = s.y, label = prev and prev.label, own = true }
     end
   end
   return out
@@ -188,21 +266,32 @@ end
 
 local function Edges(knownFP, my, hearth)
   local E = {}
-  local function add(a, b, kind, cost, label, costBack, departA, departB)
+  local function add(a, b, kind, cost, label, costBack, departA, departB, extra)
     E[a] = E[a] or {}; E[b] = E[b] or {}
-    table.insert(E[a], { to = b, kind = kind, cost = cost, label = label, depart = departA })
-    table.insert(E[b], { to = a, kind = kind, cost = costBack or cost, label = label, depart = departB })
+    table.insert(E[a], { to = b, kind = kind, cost = cost, label = label, depart = departA, extra = extra })
+    table.insert(E[b], { to = a, kind = kind, cost = costBack or cost, label = label, depart = departB, extra = extra })
   end
   for _, e in ipairs(ADJ) do add(e[1], e[2], "walk", WalkCost(e[2]), nil, WalkCost(e[1])) end
   for _, t in ipairs(TRANSPORTS) do
     local enemy = t[4] ~= "N" and my and t[4] ~= my
-    add(t[1], t[2], t[3], COST[t[3]] + (enemy and ENEMY_PENALTY or 0), T(t[5]) .. (enemy and T(" (faction adverse)") or ""), nil,
-      t[6] and { x = t[6][1], y = t[6][2], name = T(t[8]) }, t[7] and { x = t[7][1], y = t[7][2], name = T(t[9]) })
+    local pen = enemy and ENEMY_PENALTY or 0
+    add(t[1], t[2], t[3], COST[t[3]] + pen, T(t[5]) .. (enemy and T(" (faction adverse)") or ""), nil,
+      t[6] and { x = t[6][1], y = t[6][2], name = T(t[8]) }, t[7] and { x = t[7][1], y = t[7][2], name = T(t[9]) }, pen)
   end
-  -- raccourcis appris (à sens unique)
+  -- raccourcis appris (à sens unique). Un « raccourci » pris depuis le départ d'un transport connu
+  -- (zeppelin, bateau) est ce transport, chronométré : il lui donne son vrai temps, avec son nom.
   for key, s in pairs(ns.Shortcuts()) do
-    local from, to = key:match("^(.-)>(.+)$")
-    if from and to and s.min then
+    local from, to = key:match("^(.-)>([^#]+)")
+    local matched = false
+    if from and to and s.min and s.x then
+      for _, e in ipairs(E[from] or {}) do
+        if e.to == to and (e.kind == "boat" or e.kind == "zep" or e.kind == "tram") and e.depart
+          and math.abs(e.depart.x - s.x) <= 8 and math.abs(e.depart.y - s.y) <= 8 then
+          e.cost = math.max(0.5, s.min) + (e.extra or 0); e.measured = true; matched = true
+        end
+      end
+    end
+    if from and to and s.min and not matched then
       E[from] = E[from] or {}; E[to] = E[to] or {}
       table.insert(E[from], { to = to, kind = "learned", cost = math.max(0.5, s.min),
         label = s.label and T(s.label) or T("Raccourci appris"),

@@ -491,13 +491,44 @@ do
   for _, h in ipairs(hf or {}) do kf[#kf + 1] = h.kind .. ">" .. h.to end
   check(hf and hf[1].kind == "zep" and hf[#hf].kind == "fly" and #hf == 2,
     "Strangleronce > Féralas : zeppelin pour Orgrimmar puis vol (" .. table.concat(kf, ", ") .. ")")
+  -- flèche bloquée sur une destination abandonnée
+  ns.Update(false)
+  ns.SetDestination("Feralas", "Féralas")
+  check(ns.travelGoal and ns.travelGoal.path and ns.travelGoal.path["Durotar"], "destination : les zones du trajet prévu sont retenues")
+  playerMap = 1418; ns.Update(false)
+  check(ns.travelGoal == nil, "parti dans une zone hors du trajet : destination abandonnée, la flèche reprend la zone")
+  playerMap = 1434; ns.Update(false)
+  ns.SetDestination("Feralas", "Féralas")
+  for _ = 1, 3 do ns.Fire("DISCOVERY", {}, ns.state) end
+  check(ns.travelGoal == nil, "trois découvertes en route : tu explores, destination abandonnée")
+  ns.SetDestination("Feralas", "Féralas")
+  local gi = ns.GoalTarget()
+  ns.ItemClick(gi, "RightButton")
+  check(ns.travelGoal == nil, "clic droit sur la destination : annulée")
+  ns.SetDestination("Feralas", "Féralas"); SlashCmdList.FOGBREAKER("stop")
+  check(ns.travelGoal == nil, "/fog stop annule aussi la destination")
+  -- évènement de zone manqué : le relevé régulier remet l'état à jour
+  playerMap = 1418; ns.Tick()
+  check(ns.state.mapID == 1418, "état périmé (zone changée sans évènement) : refait par le relevé régulier")
+  playerMap = 1434; ns.Update(false)
+  -- erreur pendant la mise à jour : signalée, pas d'état figé ni d'erreur propagée
+  local oldZS = ns.ZoneState
+  ns.ZoneState = function() error("panne simulée") end
+  local okU = pcall(ns.Update, false)
+  ns.ZoneState = oldZS
+  check(okU and ns.lastError and ns.lastError:find("panne simulée", 1, true), "erreur de mise à jour : signalée sans tout bloquer")
+  ns.Update(false)
+  ns.DumpArrow()
+  check(true, "/fog diag fleche sans erreur")
   ns.SetDestination("Tanaris", "Tanaris"); local ga = ns.GoalTarget()
   ns.SetDestination("Feralas", "Féralas"); local gb = ns.GoalTarget()
   check(ga and gb and ga.name == "Tanaris" and gb.name == "Féralas", "changer de destination se voit tout de suite (cadre réduit, flèche)")
   ns.travelGoal = nil
   check(ns.FirstHopTo("Durotar").kind == "zep", "depuis Grom'gol, pour Durotar : le zeppelin juste à côté")
   ppx, ppy = 0.26, 0.73; ns.Invalidate()
-  check(ns.FirstHopTo("Durotar").kind == "learned", "depuis le quai de Baie-du-Butin : ton saut appris reste le plus court")
+  local scs = ns.Shortcuts()
+  check(scs["Stranglethorn Vale>Durotar"] and scs["Stranglethorn Vale>Durotar"].own and scs["Stranglethorn Vale>Durotar#2"],
+    "même paire de zones, deux départs (ton saut du quai, le zeppelin de la tour) : les deux sont gardés")
   ppx, ppy = 0.319, 0.286
   FogbreakerDB.shortcuts = nil
   -- pierre de foyer à Grom'gol, joueur dans les Terres ingrates : foyer, zeppelin (à côté de l'auberge), vol
@@ -679,7 +710,7 @@ end
 do
   FogbreakerDB.shortcuts = nil
   local shortcut = ns.Shortcuts()["Stranglethorn Vale>Durotar"]
-  check(not shortcut, "plus de raccourci « saute du bateau » connu d'avance : le bateau pour Cabestan suffit")
+  check(shortcut and shortcut.x == 31 and shortcut.y == 30, "connu d'avance : le zeppelin de Grom'gol chronométré (plus de « saute du bateau »)")
   -- le joueur attend 20 s au quai de Baie-du-Butin, puis 5 min plus tard arrive à Durotar
   playerMap = 1434; ppx, ppy = 0.26, 0.73
   for _ = 1, 20 do clock = clock + 1; ns.TrailTick() end
@@ -695,7 +726,8 @@ do
   local fa = faction
   check(own and own.f ~= nil, "raccourci appris : faction notée (" .. tostring(own and own.f) .. ")")
   faction = (own.f == "H") and "Alliance" or "Horde"; ns.Invalidate()
-  check(not ns.Shortcuts()["Stranglethorn Vale>Durotar"], "raccourci d'un perso de l'autre faction : pas proposé")
+  local sco = ns.Shortcuts()["Stranglethorn Vale>Durotar"]
+  check(not (sco and sco.own), "raccourci d'un perso de l'autre faction : pas proposé")
   faction = fa; ns.Invalidate()
   -- avec la pierre de foyer : rien n'est appris
   FogbreakerDB.shortcuts = nil
