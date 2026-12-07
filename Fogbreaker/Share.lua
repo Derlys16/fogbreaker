@@ -170,6 +170,28 @@ local function ContributionCore()
   return { text = table.concat(lines, "\n"), n = n, zones = list, byZone = zones }
 end
 
+-- Remerciements : choix gardé d'une fois sur l'autre (nom du personnage par défaut)
+function ns.CreditSettings()
+  local db = FogbreakerDB
+  db.credit = db.credit or {}
+  if not db.credit.name or db.credit.name == "" then db.credit.name = UnitName and UnitName("player") or "" end
+  return db.credit
+end
+function ns.SetCredit(on, name)
+  local cr = ns.CreditSettings()
+  cr.on = on and true or false
+  if name then cr.name = (tostring(name):gsub("[;\n|]", "")) end
+end
+-- Le texte à envoyer, avec ton nom en deuxième ligne si tu veux être remercié
+function ns.ContributionWithCredit()
+  local text = ns.Contribution().text
+  local cr = ns.CreditSettings()
+  if cr.on and cr.name and cr.name ~= "" then
+    text = text:gsub("^([^\n]*)", "%1\nCREDIT;" .. cr.name:gsub("%%", "%%%%"), 1)
+  end
+  return text
+end
+
 function ns.Contribution()
   if ns.Cached then return ns.Cached("contrib", "all", 30, ContributionCore) end
   return ContributionCore()
@@ -302,7 +324,7 @@ local function Frame()
   local ok, sf = pcall(CreateFrame, "ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
   if not ok then sf = CreateFrame("ScrollFrame", nil, f) end
   -- sous l'explication, quelle que soit sa longueur (elle prend 2 à 5 lignes selon la langue)
-  sf:SetPoint("TOPLEFT", f.help, "BOTTOMLEFT", 0, -10); sf:SetPoint("BOTTOMRIGHT", ok and -40 or -20, 48)
+  sf:SetPoint("TOPLEFT", f.help, "BOTTOMLEFT", 0, -10); sf:SetPoint("BOTTOMRIGHT", ok and -40 or -20, 78)
   local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetColorTexture(0, 0, 0, 0.5)
   bg:SetPoint("TOPLEFT", sf, -4, 4); bg:SetPoint("BOTTOMRIGHT", sf, 4, -4)
   local eb = CreateFrame("EditBox", nil, sf)
@@ -311,6 +333,22 @@ local function Frame()
   eb:SetScript("OnEscapePressed", function() f:Hide() end)
   sf:SetScrollChild(eb)
   f.edit = eb
+
+  -- remerciements : ton nom dans l'onglet Notes et sur la page CurseForge, seulement si tu le veux
+  f.credit = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  f.credit:SetSize(22, 22); f.credit:SetPoint("BOTTOMLEFT", 18, 46)
+  f.creditText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.creditText:SetPoint("LEFT", f.credit, "RIGHT", 2, 1)
+  f.creditName = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+  f.creditName:SetSize(150, 20); f.creditName:SetPoint("LEFT", f.creditText, "RIGHT", 10, 0)
+  f.creditName:SetAutoFocus(false); f.creditName:SetMaxLetters(24)
+  f.credit:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(T("Remerciements"))
+    GameTooltip:AddLine(T("Coché, ton nom est joint à ta contribution : il apparaîtra dans l'onglet Notes de l'addon et sur sa page CurseForge. Décoché, tu restes anonyme."), 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  f.credit:SetScript("OnLeave", GameTooltip_Hide)
 
   f.action = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   f.action:SetSize(150, 22); f.action:SetPoint("BOTTOMLEFT", 20, 18)
@@ -323,6 +361,23 @@ end
 
 function ns.ShowShare(mode)
   local f = Frame()
+  local isContrib = mode == "contrib"
+  f.credit:SetShown(isContrib); f.creditText:SetShown(isContrib); f.creditName:SetShown(isContrib)
+  if isContrib then
+    local cr = ns.CreditSettings()
+    f.creditText:SetText(T("Me remercier sous le nom :"))
+    f.credit:SetChecked(cr.on)
+    f.creditName:SetText(cr.name or "")
+    local function fill()
+      f.edit:SetText(ns.ContributionWithCredit())
+    end
+    f.credit:SetScript("OnClick", function(self) ns.SetCredit(self:GetChecked(), f.creditName:GetText()); fill() end)
+    f.creditName:SetScript("OnTextChanged", function(self, user)
+      if user then ns.SetCredit(f.credit:GetChecked(), self:GetText()); fill() end
+    end)
+    f.creditName:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    f.creditName:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  end
   if mode == "contrib" then
     local c = ns.Contribution()
     f.title:SetText(T("Contribuer à la base"))
@@ -332,7 +387,7 @@ function ns.ShowShare(mode)
       f.help:SetText(string.format(T("%d relevé(s) que la base n'a pas encore (%s). Ctrl+C pour copier, puis colle-le sur %s (« Partager mes relevés ») ou envoie-le à Derlys16. Ils seront dans la prochaine version, pour tout le monde."),
         c.n, ns.ContributionZones(3), ns.CONTRIB_URL))
     end
-    f.edit:SetText(c.text)
+    f.edit:SetText(ns.ContributionWithCredit())
     f.action:SetText(T("Tout sélectionner"))
     f.action:SetScript("OnClick", function() f.edit:SetFocus(); f.edit:HighlightText() end)
   elseif mode == "import" then

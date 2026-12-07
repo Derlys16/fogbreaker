@@ -1790,6 +1790,7 @@ local function Help()
     T("/fog oubli N — revenir à la position par défaut de la sous-zone n° N"),
     T("/fog vols — points de vol de ta faction à récupérer (/fog vols off|on)"),
     T("/fog contribuer — tes relevés que la base n'a pas encore, à envoyer (/fog contribuer off|on : rappels)"),
+    T("/fog contribuer nom <nom> — être remercié sous ce nom · /fog contribuer anonyme — rester anonyme"),
     T("/fog carte — trajet numéroté sur la carte du monde (on/off)"),
     T("/fog pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"),
     T("/fog fleche — afficher/masquer la flèche vers la prochaine étape"),
@@ -1920,9 +1921,17 @@ SlashCmdList.FOGBREAKER = function(msg)
       Print(T("langue actuelle : %s. /fog lang fr, en, de ou es", ns.LANG_NAMES[ns.lang] or ns.lang))
     end
   elseif cmd == "contribuer" then
+    local sub, rest = arg:match("^(%S*)%s*(.-)$")
     if arg == "off" or arg == "on" then
       FogbreakerDB.contribHints = arg == "on"
       Print(arg == "on" and T("rappels de contribution activés.") or T("rappels de contribution désactivés."))
+    elseif sub == "nom" or sub == "name" then
+      local orig = (msg or ""):match("^%s*%S+%s+%S+%s+(.-)%s*$")   -- le nom tel que tapé, majuscules comprises
+      ns.SetCredit(true, (orig and orig ~= "") and orig or nil)
+      Print(string.format(T("tes contributions seront signées « %s »."), ns.CreditSettings().name))
+    elseif sub == "anonyme" or sub == "anonymous" then
+      ns.SetCredit(false)
+      Print(T("tes contributions resteront anonymes."))
     else
       ns.ShowShare("contrib")
     end

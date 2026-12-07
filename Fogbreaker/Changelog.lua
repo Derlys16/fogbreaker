@@ -3,9 +3,16 @@
 -- (le script de build le vérifie).
 local _, ns = ...
 -- Joueurs qui ont envoyé leurs relevés pour la base et accepté d'être cités (onglet Notes)
-ns.CONTRIBUTORS = {}
+ns.CONTRIBUTORS = { "Derlys16" }
 
 ns.CHANGELOG = {
+  {
+    v = "1.0.37", date = "2026-12-07", title = "Être remercié, ou rester anonyme",
+    notes = {
+      "Fenêtre « Contribuer » : case « Me remercier sous le nom » avec le nom de ton choix (celui du personnage par défaut). Cochée, ton nom est joint au texte envoyé et tu apparais dans l'onglet Notes et sur la page CurseForge. Décochée (par défaut), tu restes anonyme. Le choix est gardé.",
+      "En commande : /fog contribuer nom <nom>, ou /fog contribuer anonyme.",
+    },
+  },
   {
     v = "1.0.36", date = "2026-12-07", title = "Fenêtre de contribution lisible",
     notes = {

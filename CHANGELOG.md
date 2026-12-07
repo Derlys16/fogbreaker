@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.37 — Être remercié, ou rester anonyme (2026-12-07)
+
+- Fenêtre « Contribuer » : case « Me remercier sous le nom » avec le nom de ton choix (celui du personnage par défaut). Cochée, ton nom est joint au texte envoyé et tu apparais dans l'onglet Notes et sur la page CurseForge. Décochée (par défaut), tu restes anonyme. Le choix est gardé.
+- En commande : /fog contribuer nom <nom>, ou /fog contribuer anonyme.
+
 ## v1.0.36 — Fenêtre de contribution lisible (2026-12-07)
 
 - Correction : dans la fenêtre « Contribuer » (et Exporter/Importer), l'explication ne passe plus sous le texte. La fenêtre prend aussi le style carnet.

@@ -1358,6 +1358,15 @@ do
   local c2 = ns.Contribution()
   check(not c2.text:find("T;1069", 1, true) and not c2.text:find("D;1423;811", 1, true), "relevés déjà intégrés (second point d'entrée, danger) : plus proposés")
   FogbreakerDB.danger = saveD
+  -- remerciements : seulement si on le veut, sous le nom choisi
+  ns.SetCredit(false)
+  check(not ns.ContributionWithCredit():find("CREDIT;", 1, true), "contribution anonyme par défaut")
+  SlashCmdList.FOGBREAKER("contribuer nom Explorateur du Nord")
+  local wc = ns.ContributionWithCredit()
+  check(wc:find("^FOGBREAKER[^\n]*\nCREDIT;Explorateur du Nord"), "nom choisi joint en deuxième ligne")
+  SlashCmdList.FOGBREAKER("contribute anonymous")
+  check(not ns.ContributionWithCredit():find("CREDIT;", 1, true), "/fog contribute anonymous : plus de nom")
+  ns.ShowShare("contrib"); ns.ShowShare("export")
   FogbreakerDB.contribHints = nil; FogbreakerDB.contribAsked = nil
   FogbreakerDB.entries, FogbreakerDB.legs, FogbreakerDB.passes = saveE, saveL, saveW
   ns.Invalidate()
