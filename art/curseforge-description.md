@@ -3,29 +3,35 @@
 *Exploration Legacy route planner for WoW Forever.*
 
 **Finish the exploration Legacy challenge of WoW Forever as fast as possible.**
-Fogbreaker tells you which subzones you're missing, in which order to visit them, and how to get there: on foot, by flight path, boat, zeppelin or tram — for your faction, at your speed.
+One Legacy point for exploring all 43 zones of Azeroth (23 in the Eastern Kingdoms, 20 in Kalimdor). Fogbreaker tells you which subzones you're missing, in which order to visit them, and how to get there: on foot, by flight path, boat, zeppelin or tram — for your faction, at your speed.
 
 ## What it does
 
-- **Optimized route** inside each zone (real distances, terrain, dangers) and across Azeroth to earn the exploration Legacy point (all 43 zones: 23 in the Eastern Kingdoms, 20 in Kalimdor).
-- **"What's next?"**: compares walking to the next zone, taking a boat or a flight, and suggests the fastest.
-- **Flight paths** of your faction: which ones you're missing, shown on the world map (red = unknown), in-zone flight shortcuts when they save time.
-- **Numbered route on the world map**, TomTom waypoints or a **built-in arrow** (distance, time left).
-- **Learns the real ground**: paths you actually walk, detours around mountains, the exact spot where each subzone triggers, places where players die. The route gets better the more people play.
+- **Optimized route inside each zone**: numbered steps based on real distances, terrain and dangerous spots, with distance and time to each one.
+- **"What next?"** when a zone is done: compares walking, flights, boats and zeppelins (with their real, in-game timed durations), counts the walk to the dock, the tower or the flight master, and suggests the fastest options. It favours finishing your continent before crossing, to avoid trips back and forth.
+- **Choose any destination**: every zone you still have to explore, nearest first, with travel time and levels. One click and the arrow guides you there zone by zone. You can also click a zone in the *Azeroth* tab.
+- **Built-in arrow** (distance, time left), **numbered route on the world map**, or TomTom waypoints if you use it.
+- **Flight paths** of your faction: which ones you're missing, shown on the world map, and in-zone flight shortcuts when they save time.
+- **Learns the real ground**: paths you actually walk, detours around mountains, the exact spot where each subzone triggers, passes between zones, places where players die. Routes get better the more people play.
+- **Your characters at a glance**: progress per character (exploration counts per character), and which one is closest to the Legacy point. What you learn on one character helps all your alts.
+- **Travel journal look**: aged page, leather tabs, gold ornaments, and a matching compact frame to keep your next steps in view.
 - **Zone recaps** and time estimates calibrated on your own pace.
 - Right-click a subzone to make it your next stop. ON/OFF switch to hide everything from the map.
-- English, Français, Deutsch, Español.
+- **English, Français, Deutsch, Español**, whatever your game language.
 
 ## Automatic sharing — what is sent
 
-To learn faster, the addon exchanges anonymous exploration data with other players who have it, on a hidden chat channel (same realm and faction): discovery points, walked paths, terrain ratios, passes between zones, dangerous spots.
+To learn faster, the addon exchanges anonymous exploration data with other players who have it, on a hidden chat channel (same realm and faction): discovery points, walked paths, terrain ratios, passes between zones, transport times, dangerous spots.
 - No player names are stored (only a hash, to count distinct players).
-- Received data carries a confidence score: a single player is enough when nothing better exists, and your own game checks other players' data (correct data earns them trust, wrong data gets them ignored).
+- Every piece of received data carries a confidence score: a single player is enough when nothing better exists, and your own game checks other players' data as you play (correct data earns them trust, wrong data gets them ignored).
+- Only data that is reliable enough is passed on to others.
 - You can turn it off at any time: *Data* tab or `/fog share off`.
 
 ## Commands
 
-`/fog` opens the window, `/fog help` lists every command: `go`, `stop`, `next`, `why`, `flights`, `map`, `paths`, `arrow`, `recap`, `pause`, `share`, `lang`, `diag`… Every command also works in French (`suite`, `vols`, `carte`, `chemins`, `fleche`, `bilan`…).
+`/fog` opens the window, `/fog help` lists every command: `go`, `stop`, `next`, `why`, `all`, `flights`, `map`, `paths`, `arrow`, `recap`, `pause`, `share`, `lang`, `diag`… Every command also works in French (`suite`, `pourquoi`, `tout`, `vols`, `carte`, `chemins`, `fleche`, `bilan`…).
+
+If the arrow ever seems stuck, `/fog diag arrow` tells what it follows and why.
 
 ## Credits
 
@@ -36,14 +42,18 @@ World of Warcraft is a trademark of Blizzard Entertainment; this addon is not af
 
 ## Français
 
-**Termine les défis d'Héritage d'exploration de WoW Forever au plus vite.**
-Fogbreaker te dit quelles sous-zones il te manque, dans quel ordre les faire et comment t'y rendre : à pied, en vol, en bateau, en zeppelin ou en tram, selon ta faction et ta vitesse.
+**Termine le défi d'Héritage d'exploration de WoW Forever au plus vite.**
+Un point d'Héritage pour explorer les 43 zones d'Azeroth (23 dans les Royaumes de l'Est, 20 à Kalimdor). Fogbreaker te dit quelles sous-zones il te manque, dans quel ordre les faire et comment t'y rendre : à pied, en vol, en bateau, en zeppelin ou en tram, selon ta faction et ta vitesse.
 
-- Trajet optimisé dans chaque zone (distances réelles, relief, dangers) et sur tout Azeroth pour le point d'Héritage d'exploration (les 43 zones : 23 dans les Royaumes de l'Est, 20 à Kalimdor).
-- « Et ensuite ? » : compare la marche, le bateau et le vol pour la zone suivante.
-- Points de vol de ta faction, affichés sur la carte (rouge = inconnu), raccourcis en vol quand ils font gagner du temps.
-- Trajet numéroté sur la carte du monde, marqueurs TomTom ou flèche intégrée.
-- Apprend le vrai terrain : chemins parcourus, détours, points de déclenchement exacts, endroits dangereux.
+- **Trajet optimisé dans chaque zone** : étapes numérotées selon les distances réelles, le relief et les endroits dangereux, avec distance et temps.
+- **« Et ensuite ? »** quand une zone est finie : compare la marche, les vols, les bateaux et les zeppelins (avec leurs temps réels, mesurés en jeu), compte la marche jusqu'au quai, à la tour ou au maître de vol, et propose le plus rapide. Il privilégie la fin de ton continent avant de traverser.
+- **Choisis ta destination** : toutes les zones qui te restent, de la plus proche à la plus lointaine. Un clic et la flèche t'y guide zone après zone.
+- **Flèche intégrée**, trajet numéroté sur la carte du monde, ou marqueurs TomTom.
+- **Points de vol** de ta faction affichés sur la carte, et raccourcis en vol quand ils font gagner du temps.
+- **Apprend le vrai terrain** : chemins parcourus, détours, points de déclenchement exacts, passages entre zones, endroits dangereux.
+- **Tes personnages** : la progression de chacun, et lequel est le plus proche du point d'Héritage. Ce que tu apprends sur l'un sert à tous tes rerolls.
+- **Style carnet de voyage**, avec un cadre réduit assorti pour garder tes prochaines étapes sous les yeux.
 - Bilans de zone et estimations calibrées sur ton rythme.
-- Commandes : `/fog` (en français ou en anglais, ex. `/fog suite` ou `/fog next`).
-- **Partage automatique** anonyme entre joueurs (canal discret, même royaume et faction, aucun nom conservé, chaque donnée reçue pondérée par la fiabilité de ses auteurs, vérifiée par ton propre jeu), désactivable : onglet *Données* ou `/fog partage off`.
+- Commandes : `/fog`, en français ou en anglais (ex. `/fog suite` ou `/fog next`).
+- **Partage automatique** anonyme entre joueurs (canal discret, même royaume et faction, aucun nom conservé). Chaque donnée reçue est pondérée par la fiabilité de ses auteurs, vérifiée par ton propre jeu. Désactivable : onglet *Données* ou `/fog partage off`.
+- Interface en français, anglais, allemand et espagnol.
