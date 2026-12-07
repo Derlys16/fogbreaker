@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 local T = function(s, ...) return ns.T(s, ...) end   -- traduction (Locale.lua)
 local L = function(s) return s end                     -- texte à traduire plus tard, à l'usage
-local W, H = 390, 500
+local W, H = 420, 500
 local GOLD, GREY, GREEN, RED = "|cffffd100", "|cff9d9d9d", "|cff7fff7f", "|cffff7f7f"
 local MAP_ICON = "Interface\\Icons\\INV_Misc_Map_01"
 local LOGO = "Interface\\AddOns\\Fogbreaker\\Media\\icon"          -- l'icône de Fogbreaker
@@ -214,24 +214,35 @@ local tabs, pages = {}, {}
 local currentTab = 1
 local Refresh
 
-local TAB_NAMES = { L("Zone"), L("Azeroth"), L("Vols"), L("Données"), L("Notes") }
+local TAB_NAMES = { L("Zone"), L("Azeroth"), L("Vols"), L("Données"), L("Notes"), L("Crédits") }
 local TAB_ICONS = { "Interface\\Icons\\INV_Misc_Spyglass_02", "Interface\\Icons\\INV_Misc_Map_01",
-  "Interface\\Icons\\Ability_Mount_Wyvern_01", "Interface\\Icons\\INV_Misc_Book_09", "Interface\\Icons\\INV_Scroll_03" }
+  "Interface\\Icons\\Ability_Mount_Wyvern_01", "Interface\\Icons\\INV_Misc_Book_09", "Interface\\Icons\\INV_Scroll_03",
+  "Interface\\Icons\\INV_Crown_01" }
 -- le bord des onglets : ils sont posés sur ce filet, comme des marque-pages de cuir
 local tabLine = main:CreateTexture(nil, "ARTWORK")
 tabLine:SetHeight(1); tabLine:SetPoint("TOPLEFT", 14, -93); tabLine:SetPoint("TOPRIGHT", -14, -93)
 tabLine:SetColorTexture(0.84, 0.67, 0.38, 0.6)
 for i, name in ipairs(TAB_NAMES) do
   local b = CreateFrame("Button", nil, main)
-  b:SetSize(69, 27)
-  b:SetPoint("TOPLEFT", 18 + (i - 1) * 71, -66)
+  -- le dernier onglet (Crédits) ne montre que son icône, la couronne ; son nom est dans l'infobulle
+  local iconOnly = i == #TAB_NAMES
+  b:SetSize(iconOnly and 30 or 68, 27)
+  b:SetPoint("TOPLEFT", 18 + (i - 1) * 70, -66)
   b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetTexture(J .. "tab")
-  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(16, 16); b.icon:SetPoint("LEFT", 6, -1)
+  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(16, 16)
+  if iconOnly then b.icon:SetPoint("CENTER", 0, -1) else b.icon:SetPoint("LEFT", 6, -1) end
   b.icon:SetTexture(TAB_ICONS[i]); b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   b.label:SetPoint("LEFT", b.icon, "RIGHT", 3, 0); b.label:SetPoint("RIGHT", -3, -1)
   b.label:SetJustifyH("LEFT"); b.label:SetWordWrap(false)
   ns.TS(b.label, name)
+  if iconOnly then
+    b.label:Hide()
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:AddLine(T(name)); GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", GameTooltip_Hide)
+  end
   local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 2, -2); hl:SetPoint("BOTTOMRIGHT", -2, 0)
   hl:SetColorTexture(1, 0.85, 0.5, 0.1)
   b:SetScript("OnClick", function() ns.SelectTab(i); Sound("IG_MAINMENU_OPTION_CHECKBOX_ON") end)
@@ -1577,12 +1588,6 @@ local function RefreshNotes()
   local seen = ns.prevVersion   -- version avant la mise à jour (nil = rien à surligner)
   local out = {}
   -- notes de version : français et anglais (allemand, espagnol : en anglais, et on le dit)
-  -- merci à ceux qui ont envoyé leurs relevés (avec leur accord)
-  if ns.CONTRIBUTORS and #ns.CONTRIBUTORS > 0 then
-    out[#out + 1] = GOLD .. T("Merci aux contributeurs") .. "|r  " .. table.concat(ns.CONTRIBUTORS, ", ")
-    out[#out + 1] = GREY .. T("Envoie tes relevés (onglet Données, Contribuer) pour rejoindre la liste.") .. "|r"
-    out[#out + 1] = " "
-  end
   if ns.lang == "de" or ns.lang == "es" then out[#out + 1] = GREY .. T("Notes de version en anglais.") .. "|r"; out[#out + 1] = " " end
   for _, e in ipairs(ns.CHANGELOG or {}) do
     local isNew = seen and VersionLess(seen, e.v)
@@ -1596,6 +1601,117 @@ local function RefreshNotes()
   nScroll.content:SetHeight(nText:GetStringHeight() + 10)
 end
 
+---------------------------------------------------------------- page 6 : Crédits
+-- Les contributeurs, du plus gros au plus petit. Les 5 premiers mis en valeur (médailles, barre),
+-- puis les autres, puis les anonymes comptés ensemble, et ce que toi tu pourrais apporter.
+local cp = pages[6]
+local cTitle = cp:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+cTitle:SetPoint("TOP", 0, -2); JournalTitle(cTitle, 18); ns.TS(cTitle, "Merci aux explorateurs")
+local cDiv = Divider(cp); cDiv:SetPoint("TOPLEFT", 40, -24); cDiv:SetPoint("TOPRIGHT", -40, -24)
+local cSummary = cp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+cSummary:SetPoint("TOPLEFT", 0, -38); cSummary:SetPoint("RIGHT", 0, 0); cSummary:SetJustifyH("CENTER"); cSummary:SetSpacing(2)
+
+local MEDAL = { { 1, 0.84, 0.2 }, { 0.82, 0.85, 0.9 }, { 0.85, 0.55, 0.3 }, { 0.75, 0.62, 0.4 }, { 0.75, 0.62, 0.4 } }
+local TOP_H = 40
+local topRows = {}
+local function TopRow(i)
+  if topRows[i] then return topRows[i] end
+  local r = CreateFrame("Frame", nil, cp)
+  r:SetHeight(TOP_H); r:SetPoint("TOPLEFT", 0, -78 - (i - 1) * (TOP_H + 4)); r:SetPoint("RIGHT", 0, 0)
+  r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints(); r.bg:SetColorTexture(0, 0, 0, 0.25)
+  r.seal = r:CreateTexture(nil, "ARTWORK"); r.seal:SetSize(30, 30); r.seal:SetPoint("LEFT", 6, 0); r.seal:SetTexture(J .. "seal")
+  r.rank = r:CreateFontString(nil, "OVERLAY", "GameFontNormal"); r.rank:SetPoint("CENTER", r.seal, "CENTER", 0, 0)
+  r.name = r:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); r.name:SetPoint("TOPLEFT", 44, -5)
+  r.stats = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.stats:SetPoint("TOPRIGHT", -8, -7)
+  r.barBg = r:CreateTexture(nil, "ARTWORK"); r.barBg:SetHeight(6); r.barBg:SetPoint("BOTTOMLEFT", 44, 7); r.barBg:SetPoint("RIGHT", -8, 0)
+  r.barBg:SetColorTexture(0, 0, 0, 0.5)
+  r.bar = r:CreateTexture(nil, "OVERLAY"); r.bar:SetHeight(6); r.bar:SetPoint("BOTTOMLEFT", 44, 7)
+  r.sub = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.sub:SetPoint("BOTTOMRIGHT", r.barBg, "TOPRIGHT", 0, 2)
+  topRows[i] = r
+  return r
+end
+local cOthers = cp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+cOthers:SetPoint("LEFT", 0, 0); cOthers:SetPoint("RIGHT", 0, 0); cOthers:SetJustifyH("LEFT"); cOthers:SetSpacing(2)
+if cOthers.SetMaxLines then cOthers:SetMaxLines(2) end   -- la place sous le top 5 est comptée
+local cYou = cp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+cYou:SetPoint("BOTTOMLEFT", 0, 34); cYou:SetPoint("RIGHT", 0, 0); cYou:SetJustifyH("CENTER"); cYou:SetSpacing(2)
+local cBtn = CreateFrame("Button", nil, cp, "UIPanelButtonTemplate")
+cBtn:SetSize(150, 22); cBtn:SetPoint("BOTTOM", 0, 4)
+cBtn:SetScript("OnClick", function() ns.ShowShare("contrib") end)
+
+local function ClassHex(class)
+  local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+  if not c then return "|cffffd100" end
+  return string.format("|cff%02x%02x%02x", c.r * 255, c.g * 255, c.b * 255)
+end
+
+function ns.SortedCredits()
+  local list = {}
+  for _, c in ipairs(ns.CREDITS or {}) do list[#list + 1] = c end
+  table.sort(list, function(a, b)
+    if (a.records or 0) ~= (b.records or 0) then return (a.records or 0) > (b.records or 0) end
+    if (a.zones or 0) ~= (b.zones or 0) then return (a.zones or 0) > (b.zones or 0) end
+    return a.name < b.name
+  end)
+  return list
+end
+
+function ns.RefreshCredits()
+  local list = ns.SortedCredits()
+  local total, zmax = 0, 0
+  for _, c in ipairs(list) do total = total + (c.records or 0); zmax = math.max(zmax, c.zones or 0) end
+  local anon = ns.CREDITS_ANON or {}
+  cSummary:SetText(string.format(T("%s%d|r contributeur(s) cité(s) · %s%d|r relevé(s) apporté(s) à la base"), GOLD, #list, GOLD, total)
+    .. ((anon.players or 0) > 0 and ("\n" .. GREY .. string.format(T("et %d explorateur(s) anonyme(s), %d relevé(s) partagé(s)"), anon.players, anon.records or 0) .. "|r") or ""))
+  local top = list[1] and list[1].records or 1
+  for i = 1, 5 do
+    local c, r = list[i], TopRow(i)
+    if c then
+      r:Show()
+      local m = MEDAL[i]
+      r.rank:SetText(i); r.rank:SetTextColor(m[1], m[2], m[3])
+      r.seal:SetVertexColor(m[1], m[2], m[3])
+      r.name:SetText(ClassHex(c.class) .. c.name .. "|r")
+      if i == 1 then JournalTitle(r.name, 17) else r.name:SetFontObject("GameFontNormal") end
+      r.stats:SetText(string.format(T("%s%d|r relevés · %s%d|r zones"), GOLD, c.records or 0, GOLD, c.zones or 0))
+      r.sub:SetText(GREY .. (c.first and string.format(T("depuis la v%s"), c.first) or "") .. "|r")
+      local w = math.max(2, (cp:GetWidth() > 0 and (cp:GetWidth() - 52) or 320) * (c.records or 0) / math.max(top, 1))
+      r.bar:SetWidth(w); r.bar:SetColorTexture(m[1], m[2], m[3], 0.8)
+      r.bg:SetColorTexture(m[1], m[2], m[3], i <= 3 and 0.08 or 0.04)
+    else
+      r:Hide()
+    end
+  end
+  -- les suivants, en une liste
+  local rest = {}
+  for i = 6, #list do rest[#rest + 1] = ClassHex(list[i].class) .. list[i].name .. "|r " .. GREY .. "(" .. (list[i].records or 0) .. ")|r" end
+  local shown = math.min(#list, 5)
+  cOthers:ClearAllPoints()
+  cOthers:SetPoint("TOPLEFT", 0, -78 - shown * (TOP_H + 4) - 6); cOthers:SetPoint("RIGHT", 0, 0)
+  if #list == 0 then
+    cOthers:SetText(GREY .. T("Personne n'est encore cité ici. Sois le premier !") .. "|r")
+  elseif #rest > 0 then
+    cOthers:SetText(GOLD .. T("Et aussi : ") .. "|r" .. table.concat(rest, ", "))
+  else
+    cOthers:SetText("")
+  end
+  -- et toi ?
+  local mine = ns.Contribution and ns.Contribution().n or 0
+  local cr = ns.CreditSettings and ns.CreditSettings() or {}
+  local where
+  for i, c in ipairs(list) do if cr.name and c.name == cr.name then where = i end end
+  if where then
+    cYou:SetText(string.format(T("Classement : tu es %s%d|r sur %d."), GOLD, where, #list) ..
+      (mine > 0 and ("\n" .. string.format(T("%d nouveau(x) relevé(s) à envoyer pour monter encore."), mine)) or ""))
+  elseif mine > 0 then
+    cYou:SetText(string.format(T("Tu as %s%d|r relevé(s) que la base n'a pas encore."), GOLD, mine) .. "\n" ..
+      GREY .. T("Envoie-les en cochant « Me remercier sous le nom » pour apparaître ici.") .. "|r")
+  else
+    cYou:SetText(GREY .. T("Explore, puis envoie tes relevés en cochant « Me remercier sous le nom » pour apparaître ici.") .. "|r")
+  end
+  cBtn:SetText(mine > 0 and string.format(T("Contribuer (%d)"), mine) or T("Contribuer"))
+end
+
 ---------------------------------------------------------------- rafraîchissement
 Refresh = function()
   UpdatePauseButtons()
@@ -1606,7 +1722,8 @@ Refresh = function()
   elseif currentTab == 2 then RefreshAzeroth()
   elseif currentTab == 3 then ns.RefreshFlights()
   elseif currentTab == 4 then RefreshData()
-  else RefreshNotes() end
+  elseif currentTab == 5 then RefreshNotes()
+  else ns.RefreshCredits() end
 end
 ns.RefreshUI = Refresh
 

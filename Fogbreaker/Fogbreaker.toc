@@ -7,7 +7,7 @@
 ## Notes-esMX: Explora Azeroth lo más rápido posible: recorrido optimizado, vuelos, caminos y relieve compartidos para el desafío de Legado de exploración.
 ## Author: Derlys16
 ## IconTexture: Interface\AddOns\Fogbreaker\Media\icon
-## Version: 1.0.39
+## Version: 1.0.40
 ## SavedVariables: FogbreakerDB
 ## OptionalDeps: TomTom
 ## X-Curse-Project-ID: 1846346
@@ -21,6 +21,7 @@ Data.lua
 CritData.lua
 Changelog.lua
 Changelog_enUS.lua
+Credits.lua
 Core.lua
 Travel.lua
 Share.lua

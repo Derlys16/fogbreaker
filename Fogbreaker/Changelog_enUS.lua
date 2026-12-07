@@ -1,6 +1,11 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.40"] = { title = "Credits tab", notes = {
+    "New Credits tab (the crown): credited contributors from biggest to smallest, with the records they added to the base and the zones they covered. The top 5 stand out (gold, silver and bronze medals, progress bar), the others are listed below, and anonymous explorers are counted together.",
+    "At the bottom of the tab: your place in the ranking, or how many records you could add, with the Contribute button.",
+    "The Notes tab now only holds the patch notes. The main window is slightly wider to fit the new tab.",
+  } },
   ["1.0.39"] = { title = "Credits: pick one of your characters", notes = {
     "\"Contribute\" window: no more free text for the name, but a ‹ › selector among your characters, in class colour. Your main character comes first: highest level, then most played with the addon, then furthest in exploration.",
     "/fog contribute name <character> now only accepts one of your characters.",

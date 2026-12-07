@@ -2,10 +2,15 @@
 -- La version la plus récente en premier. Le "v" doit correspondre au "## Version" des .toc
 -- (le script de build le vérifie).
 local _, ns = ...
--- Joueurs qui ont envoyé leurs relevés pour la base et accepté d'être cités (onglet Notes)
-ns.CONTRIBUTORS = { "Gros Pépère" }
-
 ns.CHANGELOG = {
+  {
+    v = "1.0.40", date = "2026-12-07", title = "Onglet Crédits",
+    notes = {
+      "Nouvel onglet Crédits (la couronne) : les contributeurs cités, du plus gros au plus petit, avec leurs relevés apportés à la base et les zones couvertes. Les 5 premiers sont mis en valeur (médailles or, argent, bronze, barre de progression), les suivants listés dessous, et les explorateurs anonymes comptés ensemble.",
+      "En bas de l'onglet : ta place au classement, ou combien de relevés tu pourrais apporter, avec le bouton Contribuer.",
+      "L'onglet Notes ne contient plus que les notes de version. La fenêtre principale est un peu plus large pour loger le nouvel onglet.",
+    },
+  },
   {
     v = "1.0.39", date = "2026-12-07", title = "Remerciements : choix parmi tes personnages",
     notes = {

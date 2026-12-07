@@ -1,5 +1,11 @@
 # Notes de version — Fogbreaker
 
+## v1.0.40 — Onglet Crédits (2026-12-07)
+
+- Nouvel onglet Crédits (la couronne) : les contributeurs cités, du plus gros au plus petit, avec leurs relevés apportés à la base et les zones couvertes. Les 5 premiers sont mis en valeur (médailles or, argent, bronze, barre de progression), les suivants listés dessous, et les explorateurs anonymes comptés ensemble.
+- En bas de l'onglet : ta place au classement, ou combien de relevés tu pourrais apporter, avec le bouton Contribuer.
+- L'onglet Notes ne contient plus que les notes de version. La fenêtre principale est un peu plus large pour loger le nouvel onglet.
+
 ## v1.0.39 — Remerciements : choix parmi tes personnages (2026-12-07)
 
 - Fenêtre « Contribuer » : plus de texte libre pour le nom, mais un sélecteur ‹ › parmi tes personnages, en couleur de classe. Ton personnage principal est proposé d'abord : le plus haut niveau, puis le plus joué avec l'addon, puis le plus avancé en exploration.

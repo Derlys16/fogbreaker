@@ -119,7 +119,7 @@ end
 
 ---------------------------------------------------------------- chargement
 local ns = {}
-for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Locale_deDE.lua", "Locale_esES.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "Arrow.lua", "Recap.lua", "UI.lua", "MapPins.lua" }) do
+for _, f in ipairs({ "Locale.lua", "Locale_enUS.lua", "Locale_deDE.lua", "Locale_esES.lua", "Data.lua", "CritData.lua", "Changelog.lua", "Changelog_enUS.lua", "Credits.lua", "Core.lua", "Travel.lua", "Share.lua", "Sync.lua", "Diag.lua", "Paths.lua", "Entries.lua", "Dangers.lua", "Arrow.lua", "Recap.lua", "UI.lua", "MapPins.lua" }) do
   local chunk = assert(loadfile(ADDON_DIR .. f))
   chunk("Fogbreaker", ns)
   -- texte traduit au chargement, avant que la langue choisie soit connue : il resterait dans la
@@ -171,7 +171,7 @@ ns.Update(false)
 check(discovered == "Collines hirsutes", "découverte détectée")
 
 -- commandes
-for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
+for _, i in ipairs({ 1, 2, 3, 4, 5, 6 }) do ns.SelectTab(i) end
 check(true, "les quatre onglets s'affichent sans erreur")
 for _, c in ipairs({ "", "go", "stop", "auto", "tout", "notes", "version", "aide", "ici 1", "oubli 1", "minimap" }) do
   SlashCmdList.FOGBREAKER(c)
@@ -237,7 +237,7 @@ local both = {}
 for _, f in ipairs(ns.MissingFlights({ name = "Tanaris" }, 1)) do both[#both + 1] = f.name end
 check(table.concat(both, ",") == "Gadgetzan", "vol neutre (Gadgetzan) proposé aux deux factions")
 SlashCmdList.FOGBREAKER("vols")
-for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
+for _, i in ipairs({ 1, 2, 3, 4, 5, 6 }) do ns.SelectTab(i) end
 check(true, "commande /fog vols et onglets avec vols sans erreur")
 
 -- trajet sur la carte du monde
@@ -670,7 +670,7 @@ do
   CAPTURE = {}
   local oldChat = DEFAULT_CHAT_FRAME.AddMessage
   DEFAULT_CHAT_FRAME.AddMessage = function(_, m) CAPTURE[#CAPTURE + 1] = m end
-  for _, i in ipairs({ 1, 2, 3, 4, 5 }) do ns.SelectTab(i) end
+  for _, i in ipairs({ 1, 2, 3, 4, 5, 6 }) do ns.SelectTab(i) end
   SlashCmdList.FOGBREAKER("aide"); SlashCmdList.FOGBREAKER("diag")
   for _, pm in ipairs({ 1, 3, 1418 }) do
     playerMap = pm; ns.Update(false); ns.SelectTab(1)
@@ -687,7 +687,7 @@ do
   for _, a in ipairs(ACH) do for _, c in ipairs(a.crit) do names[#names + 1] = c[1] end end
   for _, m in pairs(maps) do names[#names + 1] = m end
   names[#names + 1] = GetBindLocation()
-  for _, c in ipairs(ns.CONTRIBUTORS or {}) do names[#names + 1] = c end   -- noms propres, pas du français
+  for _, c in ipairs(ns.CREDITS or {}) do names[#names + 1] = c.name end   -- noms propres, pas du français
   local french = {}
   for _, txt in ipairs(CAPTURE) do
     local plain = txt:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
@@ -1379,6 +1379,15 @@ do
   check(not ns.ContributionWithCredit():find("CREDIT;", 1, true), "/fog contribute anonymous : plus de nom")
   FogbreakerDB.chars = saveChars
   ns.ShowShare("contrib"); ns.ShowShare("export")
+  -- onglet Crédits : du plus gros contributeur au plus petit, les 5 premiers mis en valeur
+  local saveCredits = ns.CREDITS
+  ns.CREDITS = { { name = "B", records = 50, zones = 3 }, { name = "A", records = 900, zones = 30 }, { name = "C", records = 50, zones = 9 },
+    { name = "D", records = 10 }, { name = "E", records = 5 }, { name = "F", records = 2 }, { name = "G", records = 1 } }
+  local sc = ns.SortedCredits()
+  check(sc[1].name == "A" and sc[2].name == "C" and sc[3].name == "B" and sc[7].name == "G", "crédits triés : relevés, puis zones")
+  ns.SelectTab(6)
+  check(true, "onglet Crédits affiché (top 5 + les suivants) sans erreur")
+  ns.CREDITS = {}; ns.SelectTab(6); ns.CREDITS = saveCredits; ns.SelectTab(6)
   FogbreakerDB.contribHints = nil; FogbreakerDB.contribAsked = nil
   FogbreakerDB.entries, FogbreakerDB.legs, FogbreakerDB.passes = saveE, saveL, saveW
   ns.Invalidate()
