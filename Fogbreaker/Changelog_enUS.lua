@@ -1,6 +1,12 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.35"] = { title = "Contribute to the base", notes = {
+    "New \"Contribute\" button (Data tab, or /fog contribute): it gathers only what the addon's base doesn't have yet (entry points, terrain, passes, transport times, dangers, your corrections). The number on the button tells how many records you would add, and its tooltip in which zones.",
+    "Paste the text on GitHub (Issues › \"Share my records\"): what you send goes into the next version, for every player from install, on every realm. You can also drop your Fogbreaker.lua file there directly.",
+    "When you finish a zone the base barely knows, a single message suggests it (/fog contribute off to hide it).",
+    "Notes tab: contributors who wish are thanked there by name.",
+  } },
   ["1.0.34"] = { title = "A single Legacy point", notes = {
     "Fix: the exploration Legacy challenge gives a single point, for all 43 zones of Azeroth (23 in the Eastern Kingdoms, 20 in Kalimdor), not one per continent. The Azeroth tab, the Characters view and /fog all now count it that way.",
     "Effect on routes: the addon no longer pushes you toward the continent \"closest to its point\". It favours the one you are on, to finish it before crossing and avoid trips back and forth.",

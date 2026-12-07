@@ -27,6 +27,12 @@ To learn faster, the addon exchanges anonymous exploration data with other playe
 - Only data that is reliable enough is passed on to others.
 - You can turn it off at any time: *Data* tab or `/fog share off`.
 
+## Contribute your records
+
+Automatic sharing helps the players you meet on your realm. Your **Contribute** button does more: it gathers only what the addon's base doesn't know yet (entry points, terrain, passes, transport times, dangerous spots) and the number tells you how much you'd add. Paste it on GitHub (*Issues → Share my records*) and it goes into the next version — **for every player, from install, on every realm and both factions**. Contributors who wish are thanked by name in the addon and here.
+
+In game: *Data* tab → **Contribute**, or `/fog contribute`.
+
 ## Commands
 
 `/fog` opens the window, `/fog help` lists every command: `go`, `stop`, `next`, `why`, `all`, `flights`, `map`, `paths`, `arrow`, `recap`, `pause`, `share`, `lang`, `diag`… Every command also works in French (`suite`, `pourquoi`, `tout`, `vols`, `carte`, `chemins`, `fleche`, `bilan`…).
@@ -57,3 +63,5 @@ Un point d'Héritage pour explorer les 43 zones d'Azeroth (23 dans les Royaumes 
 - Commandes : `/fog`, en français ou en anglais (ex. `/fog suite` ou `/fog next`).
 - **Partage automatique** anonyme entre joueurs (canal discret, même royaume et faction, aucun nom conservé). Chaque donnée reçue est pondérée par la fiabilité de ses auteurs, vérifiée par ton propre jeu. Désactivable : onglet *Données* ou `/fog partage off`.
 - Interface en français, anglais, allemand et espagnol.
+
+**Contribue à la base.** Le partage automatique aide les joueurs que tu croises. Le bouton **Contribuer** (onglet *Données*, ou `/fog contribuer`) rassemble seulement ce que la base de l'addon n'a pas encore, et le nombre affiché te dit ce que tu apporterais. Colle-le sur GitHub (*Issues → Partager mes relevés*) : il entre dans la prochaine version, **pour tous les joueurs dès l'installation, sur tous les royaumes et dans les deux factions**. Les contributeurs qui le souhaitent sont remerciés par leur nom dans l'addon et ici.

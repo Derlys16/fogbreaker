@@ -340,6 +340,9 @@ local SEED_RUGGED = {
   ["Teldrassil"] = 1.329, ["The Hinterlands"] = 1.630, ["Tirisfal Glades"] = 1.248, ["Western Plaguelands"] = 1.110,
   ["Westfall"] = 1.040, ["Wetlands"] = 1.120, ["Winterspring"] = 1.399,
 }
+-- La base livrée avec l'addon (pour savoir ce qu'un joueur peut y ajouter : Share.lua)
+ns.BASE = ns.BASE or {}
+ns.BASE.legs, ns.BASE.rugged = SEED_LEGS, SEED_RUGGED
 
 function ns.Ratio(zone, ka, kb)
   local db = FogbreakerDB
@@ -1404,6 +1407,13 @@ function ns.CheckShortcut(zone)
   ns.Print(T("raccourci appris : %s > %s en ~%d min. Il sera proposé dans tes trajets.", ns.ZoneDisplayName(from), ns.ZoneDisplayName(zone), math.floor(minutes + 0.5)))
 end
 
+-- Zone de la base pour une carte (sous-zone, ville comprise)
+function ns.ZoneOfMap(mapID)
+  local a = mapID and mapToAch[mapID]
+  if a and a.data then return a.data.name end
+  return ns.CityZone(mapID)
+end
+
 function ns.ZoneDisplayName(zone)
   for _, a in ipairs(achs) do
     if a.data and a.data.name == zone and a.mapName then return a.mapName end
@@ -1778,6 +1788,7 @@ local function Help()
     T("/fog ici N — enregistrer ta position pour la sous-zone n° N"),
     T("/fog oubli N — revenir à la position par défaut de la sous-zone n° N"),
     T("/fog vols — points de vol de ta faction à récupérer (/fog vols off|on)"),
+    T("/fog contribuer — tes relevés que la base n'a pas encore, à envoyer (/fog contribuer off|on : rappels)"),
     T("/fog carte — trajet numéroté sur la carte du monde (on/off)"),
     T("/fog pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"),
     T("/fog fleche — afficher/masquer la flèche vers la prochaine étape"),
@@ -1805,7 +1816,7 @@ local ALIASES = {
   paths = "chemins", arrow = "fleche", ["flèche"] = "fleche", recap = "bilan", bilans = "bilan",
   resume = "on", reprise = "on", off = "pause", next = "suite", why = "pourquoi", share = "partage",
   changelog = "notes", v = "version", clear = "stop", effacer = "stop", aide = "help",
-  language = "lang", langue = "lang",
+  language = "lang", langue = "lang", contribute = "contribuer", contrib = "contribuer",
 }
 ns.COMMAND_ALIASES = ALIASES
 SlashCmdList.FOGBREAKER = function(msg)
@@ -1906,6 +1917,13 @@ SlashCmdList.FOGBREAKER = function(msg)
       Print(T("langue : %s.", ns.LANG_NAMES[arg]))
     else
       Print(T("langue actuelle : %s. /fog lang fr, en, de ou es", ns.LANG_NAMES[ns.lang] or ns.lang))
+    end
+  elseif cmd == "contribuer" then
+    if arg == "off" or arg == "on" then
+      FogbreakerDB.contribHints = arg == "on"
+      Print(arg == "on" and T("rappels de contribution activés.") or T("rappels de contribution désactivés."))
+    else
+      ns.ShowShare("contrib")
     end
   elseif cmd == "diag" and (arg == "vols" or arg == "flights") then
     ns.DumpTaxi()

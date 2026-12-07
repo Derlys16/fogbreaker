@@ -176,6 +176,8 @@ local SEED_SHORTCUTS = {
 }
 
 ns.TRAVEL = { ADJ = ADJ, TRANSPORTS = TRANSPORTS }
+ns.BASE = ns.BASE or {}
+ns.BASE.passes, ns.BASE.shortcuts = SEED_PASSES, SEED_SHORTCUTS
 
 -- Raccourcis : les tiens d'abord, puis ceux reçus assez crédibles, puis ceux connus d'avance
 function ns.Shortcuts()

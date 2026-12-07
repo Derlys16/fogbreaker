@@ -78,6 +78,118 @@ function ns.ExportText()
   return table.concat(lines, "\n"), #keys, #pk, nnet + nraw
 end
 
+---------------------------------------------------------------- contribution
+-- Seulement ce que la base livrée avec l'addon n'a pas encore : un texte court à envoyer, qui
+-- profitera à tout le monde dès l'installation (autres royaumes et autre faction compris).
+ns.CONTRIB_URL = "github.com/Derlys16/fogbreaker/issues"
+
+local function ContributionCore()
+  local db, B = FogbreakerDB, ns.BASE or {}
+  local lines, zones, n = { HEADER .. " CONTRIB v" .. tostring(ns.VERSION) }, {}, 0
+  local function add(line, zone)
+    lines[#lines + 1] = line; n = n + 1
+    if zone then zones[zone] = (zones[zone] or 0) + 1 end
+  end
+  local function fromKey(k) return type(k) == "string" and k:match("^(.-)>") or nil end
+  -- tes corrections de position
+  for k, p in pairs(db.pos or {}) do
+    if p.src == "manual" then
+      add(table.concat({ "P", Clean(k), Clean(p.zone), Clean(p.m), p.x, p.y, "manual", Clean(p.name) }, ";"), p.zone)
+    end
+  end
+  -- points d'entrée absents de la base (ou loin de celui qu'elle connaît)
+  for k, list in pairs(db.entries or {}) do
+    local sd = B.entries and B.entries[k]
+    for _, e in ipairs(list) do
+      if not (sd and sd[1] == e.m and math.abs(sd[2] - e.x) <= 4 and math.abs(sd[3] - e.y) <= 4) then
+        add(table.concat({ "T", Clean(k), Clean(e.m), string.format("%.1f", e.x), string.format("%.1f", e.y) }, ";"),
+          ns.ZoneOfMap and ns.ZoneOfMap(e.m))
+      end
+    end
+  end
+  for k, s in pairs(db.legs or {}) do
+    if not s.imported and (s.n or 0) > 0 and not (B.legs and B.legs[k]) then
+      add(table.concat({ "L", Clean(k), Clean(s.zone), string.format("%.3f", s.sum / s.n), s.n }, ";"), s.zone)
+    end
+  end
+  for z, s in pairs(db.rugged or {}) do
+    if not s.imported and (s.n or 0) > 0 and not (B.rugged and B.rugged[z]) then
+      add(table.concat({ "R", Clean(z), string.format("%.3f", s.sum / s.n), s.n }, ";"), z)
+    end
+  end
+  for k, w in pairs(db.passes or {}) do
+    if not (B.passes and B.passes[k]) then
+      add(table.concat({ "W", Clean(k), Clean(w.m), w.x, w.y }, ";"), fromKey(k))
+    end
+  end
+  for k, s in pairs(db.shortcuts or {}) do
+    if s.n and s.n > 0 and not s.imported and not (B.shortcuts and B.shortcuts[k]) then
+      add(table.concat({ "C", Clean(k), Clean(s.m), s.x or "", s.y or "", string.format("%.2f", s.sum / s.n), s.n }, ";"), fromKey(k))
+    end
+  end
+  for m, t in pairs(db.danger or {}) do
+    for id, c in pairs(t) do add(table.concat({ "D", m, id, c.d, c.c, c.lv }, ";"), ns.ZoneOfMap and ns.ZoneOfMap(m)) end
+  end
+  -- ce que les autres joueurs t'ont appris et que la base n'a pas : tu le fais remonter
+  if ns.NetConsensus then
+    local net = ns.NetConsensus()
+    for k, v in pairs(net.W or {}) do
+      if not (B.passes and B.passes[k]) and not (db.passes and db.passes[k]) then
+        add(table.concat({ "NW", Clean(k), Clean(v.m), string.format("%.1f", v.x), string.format("%.1f", v.y) }, ";"), fromKey(k))
+      end
+    end
+    for k, v in pairs(net.L or {}) do
+      if not (B.legs and B.legs[k]) and not (db.legs and db.legs[k]) then
+        add(table.concat({ "NL", Clean(k), string.format("%.3f", v.r), v.n or 0 }, ";"))
+      end
+    end
+    for k, v in pairs(net.R or {}) do
+      if not (B.rugged and B.rugged[k]) and not (db.rugged and db.rugged[k]) then
+        add(table.concat({ "NR", Clean(k), string.format("%.3f", v.r), v.n or 0 }, ";"), k)
+      end
+    end
+  end
+  table.sort(lines, function(a, b)
+    if a:find("^FOGBREAKER") then return true elseif b:find("^FOGBREAKER") then return false end
+    return a < b
+  end)
+  local list = {}
+  for z, c in pairs(zones) do list[#list + 1] = { zone = z, n = c } end
+  table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.zone < b.zone end)
+  return { text = table.concat(lines, "\n"), n = n, zones = list, byZone = zones }
+end
+
+function ns.Contribution()
+  if ns.Cached then return ns.Cached("contrib", "all", 30, ContributionCore) end
+  return ContributionCore()
+end
+
+-- Les zones où tu apportes le plus, en clair : « Silithus, Féralas, Tanaris »
+function ns.ContributionZones(max)
+  local out = {}
+  for i, z in ipairs(ns.Contribution().zones) do
+    if i > (max or 3) then break end
+    out[#out + 1] = ns.ZoneDisplayName and ns.ZoneDisplayName(z.zone) or z.zone
+  end
+  return table.concat(out, ", ")
+end
+
+-- Fin d'une zone encore mal connue de la base : on le dit une fois, sans insister
+ns.On("COMPLETE", function(a)
+  local db = FogbreakerDB
+  if db.contribHints == false then return end
+  local zone = a and a.data and a.data.name
+  if not zone then return end
+  db.contribAsked = db.contribAsked or {}
+  if db.contribAsked[zone] then return end
+  local c = ns.Contribution()
+  local here = c.byZone[zone] or 0
+  if here < 3 then return end
+  db.contribAsked[zone] = true
+  ns.Print(string.format(T("tu viens de relever %s, encore peu connue de la base (%d relevé(s) nouveaux). Envoie-les pour tout le monde : onglet Données, bouton Contribuer, ou /fog contribuer. (/fog contribuer off pour ne plus voir ce message)"),
+    ns.ZoneDisplayName and ns.ZoneDisplayName(zone) or zone, here))
+end)
+
 -- Renvoie le nombre de positions, de passages et de noms ajoutés. N'écrase jamais tes propres relevés.
 function ns.ImportText(text)
   local db = FogbreakerDB
@@ -197,7 +309,19 @@ end
 
 function ns.ShowShare(mode)
   local f = Frame()
-  if mode == "import" then
+  if mode == "contrib" then
+    local c = ns.Contribution()
+    f.title:SetText(T("Contribuer à la base"))
+    if c.n == 0 then
+      f.help:SetText(T("Rien de nouveau pour la base pour l'instant : tout ce que tu as relevé y est déjà. Merci !"))
+    else
+      f.help:SetText(string.format(T("%d relevé(s) que la base n'a pas encore (%s). Ctrl+C pour copier, puis colle-le sur %s (« Partager mes relevés ») ou envoie-le à Derlys16. Ils seront dans la prochaine version, pour tout le monde."),
+        c.n, ns.ContributionZones(3), ns.CONTRIB_URL))
+    end
+    f.edit:SetText(c.text)
+    f.action:SetText(T("Tout sélectionner"))
+    f.action:SetScript("OnClick", function() f.edit:SetFocus(); f.edit:HighlightText() end)
+  elseif mode == "import" then
     f.title:SetText(T("Importer des relevés"))
     f.help:SetText(T("Colle ici un texte exporté (Ctrl+V), puis clique sur Importer. Tes propres relevés ne sont jamais écrasés."))
     f.edit:SetText("")

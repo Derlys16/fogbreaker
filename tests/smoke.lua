@@ -1322,6 +1322,38 @@ do
   check(not FogbreakerDB.shortcuts["Durotar>Tirisfal Glades"], "raccourci d'une minute appris par erreur (portail) : retiré au chargement")
 end
 
+-- contribution : seulement ce que la base n'a pas encore
+do
+  local saveE, saveL, saveW = FogbreakerDB.entries, FogbreakerDB.legs, FogbreakerDB.passes
+  local seedKey, sd = next(ns.BASE.entries)
+  FogbreakerDB.entries = { [seedKey] = { { m = sd[1], x = sd[2] + 0.5, y = sd[3] } }, [999001] = { { m = 1418, x = 40, y = 40 } } }
+  local seedLeg = next(ns.BASE.legs)
+  FogbreakerDB.legs = { [seedLeg] = { sum = 1.2, n = 1, zone = "Badlands" }, ["999001|999002"] = { sum = 1.3, n = 1, zone = "Badlands" } }
+  FogbreakerDB.passes = { ["Badlands>Searing Gorge"] = { m = 1418, x = 1, y = 1 }, ["Badlands>Nowhere"] = { m = 1418, x = 2, y = 2 } }
+  ns.Invalidate()
+  local c = ns.Contribution()
+  check(c.text:find("T;999001", 1, true) and not c.text:find("T;" .. seedKey .. ";", 1, true), "contribution : point d'entrée nouveau envoyé, celui de la base non")
+  check(c.text:find("L;999001|999002", 1, true) and not c.text:find("L;" .. seedLeg, 1, true), "contribution : relief nouveau seulement")
+  check(c.text:find("W;Badlands>Nowhere", 1, true) and not c.text:find("W;Badlands>Searing Gorge", 1, true), "contribution : passage nouveau seulement")
+  check(c.byZone["Badlands"] and c.byZone["Badlands"] >= 3, "contribution : comptée par zone (" .. tostring(c.byZone["Badlands"]) .. ")")
+  check(ns.ImportText(c.text) ~= nil, "contribution : texte lisible par l'import (même format)")
+  ns.ShowShare("contrib"); SlashCmdList.FOGBREAKER("contribute"); ns.SelectTab(4)
+  -- fin d'une zone mal connue : un seul rappel
+  FogbreakerDB.contribAsked = nil
+  local said = 0
+  local oldChat = DEFAULT_CHAT_FRAME.AddMessage
+  DEFAULT_CHAT_FRAME.AddMessage = function(_, m) if m:find("Contribuer", 1, true) then said = said + 1 end end
+  local a
+  for _, r in ipairs((ns.AllProgress())) do if r.ach.data and r.ach.data.name == "Badlands" then a = r.ach end end
+  ns.Fire("COMPLETE", a); ns.Fire("COMPLETE", a)
+  SlashCmdList.FOGBREAKER("contribuer off"); FogbreakerDB.contribAsked = nil; ns.Fire("COMPLETE", a)
+  DEFAULT_CHAT_FRAME.AddMessage = oldChat
+  check(said == 1, "zone mal connue terminée : un seul rappel, et plus aucun après /fog contribuer off (" .. said .. ")")
+  FogbreakerDB.contribHints = nil; FogbreakerDB.contribAsked = nil
+  FogbreakerDB.entries, FogbreakerDB.legs, FogbreakerDB.passes = saveE, saveL, saveW
+  ns.Invalidate()
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

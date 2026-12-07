@@ -1,5 +1,12 @@
 # Notes de version — Fogbreaker
 
+## v1.0.35 — Contribue à la base (2026-12-07)
+
+- Nouveau bouton « Contribuer » (onglet Données, ou /fog contribuer) : il rassemble seulement ce que la base de l'addon n'a pas encore (points d'entrée, relief, passages, temps de transport, dangers, tes corrections). Le nombre sur le bouton indique combien de relevés tu apporterais, et son infobulle dans quelles zones.
+- Le texte se colle sur GitHub (Issues › « Partager mes relevés ») : ce que tu envoies entre dans la prochaine version, pour tous les joueurs dès l'installation, sur tous les royaumes. On peut aussi y déposer directement son fichier Fogbreaker.lua.
+- À la fin d'une zone encore peu connue de la base, un seul message te le propose (/fog contribuer off pour ne plus le voir).
+- Onglet Notes : les contributeurs qui le souhaitent y sont remerciés par leur nom.
+
 ## v1.0.34 — Un seul point d'Héritage (2026-12-07)
 
 - Correction : le défi d'Héritage d'exploration rapporte un seul point, pour les 43 zones d'Azeroth (23 dans les Royaumes de l'Est, 20 à Kalimdor), et non un par continent. L'onglet Azeroth, la vue Persos et /fog tout le comptent ainsi.

@@ -1420,7 +1420,7 @@ local shareStatus = Lines(-46)
 Section(L("Mes relevés"), -104)
 local mineText = Lines(-126)
 local bExport = CreateFrame("Button", nil, dp, "UIPanelButtonTemplate")
-bExport:SetSize(110, 22); bExport:SetPoint("TOPLEFT", 0, -178); ns.TS(bExport, "Exporter")
+bExport:SetSize(76, 22); bExport:SetPoint("TOPLEFT", 0, -178); ns.TS(bExport, "Exporter")
 bExport:SetScript("OnClick", function() ns.ShowShare("export") end)
 bExport:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1430,11 +1430,32 @@ bExport:SetScript("OnEnter", function(self)
 end)
 bExport:SetScript("OnLeave", GameTooltip_Hide)
 local bImport = CreateFrame("Button", nil, dp, "UIPanelButtonTemplate")
-bImport:SetSize(110, 22); bImport:SetPoint("LEFT", bExport, "RIGHT", 6, 0); ns.TS(bImport, "Importer")
+bImport:SetSize(76, 22); bImport:SetPoint("LEFT", bExport, "RIGHT", 4, 0); ns.TS(bImport, "Importer")
 bImport:SetScript("OnClick", function() ns.ShowShare("import") end)
+-- contribuer : seulement ce que la base n'a pas encore, avec le nombre bien visible
+local bContrib = CreateFrame("Button", nil, dp, "UIPanelButtonTemplate")
+bContrib:SetSize(104, 22); bContrib:SetPoint("LEFT", bImport, "RIGHT", 4, 0)
+bContrib:SetScript("OnClick", function() ns.ShowShare("contrib") end)
+bContrib:SetScript("OnEnter", function(self)
+  local c = ns.Contribution()
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(T("Contribuer à la base"))
+  if c.n > 0 then
+    GameTooltip:AddLine(string.format(T("%d de tes relevés ne sont pas encore dans la base de l'addon : %s."), c.n, ns.ContributionZones(4)), 1, 1, 1, true)
+  else
+    GameTooltip:AddLine(T("Tout ce que tu as relevé est déjà dans la base. Merci !"), 1, 1, 1, true)
+  end
+  GameTooltip:AddLine(T("Le partage automatique aide les joueurs que tu croises. Ce que tu envoies ici entre dans l'addon lui-même : tout le monde en profite dès l'installation, sur tous les royaumes."), 0.8, 0.8, 0.8, true)
+  GameTooltip:Show()
+end)
+bContrib:SetScript("OnLeave", GameTooltip_Hide)
+ns.RefreshContrib = function()
+  local n = ns.Contribution().n
+  bContrib:SetText(n > 0 and string.format(T("Contribuer (%d)"), n) or T("Contribuer"))
+end
 -- chemins connus : les passages réellement empruntés, affichés sur la carte du monde
 local cbPaths = CreateFrame("CheckButton", nil, dp, "UICheckButtonTemplate")
-cbPaths:SetSize(22, 22); cbPaths:SetPoint("LEFT", bImport, "RIGHT", 6, 0)
+cbPaths:SetSize(22, 22); cbPaths:SetPoint("LEFT", bContrib, "RIGHT", 2, 0)
 local cbPathsText = cbPaths:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 cbPathsText:SetPoint("LEFT", cbPaths, "RIGHT", 0, 1); ns.TS(cbPathsText, "Chemins")
 cbPaths:SetScript("OnClick", function(self)
@@ -1528,6 +1549,7 @@ local function RefreshData()
   else
     shareStatus:SetText(GREY .. T("Rien n'est envoyé ni utilisé.|r"))
   end
+  if ns.RefreshContrib then ns.RefreshContrib() end
   mineText:SetText(string.format(
     T("Positions relevées : %s%d|r   ·   corrections : %s%d|r\n") ..
     T("Passages entre zones : %s%d|r   ·   relief : %s%d|r paire(s), %s%d|r zone(s)\n") ..
@@ -1555,6 +1577,12 @@ local function RefreshNotes()
   local seen = ns.prevVersion   -- version avant la mise à jour (nil = rien à surligner)
   local out = {}
   -- notes de version : français et anglais (allemand, espagnol : en anglais, et on le dit)
+  -- merci à ceux qui ont envoyé leurs relevés (avec leur accord)
+  if ns.CONTRIBUTORS and #ns.CONTRIBUTORS > 0 then
+    out[#out + 1] = GOLD .. T("Merci aux contributeurs") .. "|r  " .. table.concat(ns.CONTRIBUTORS, ", ")
+    out[#out + 1] = GREY .. T("Envoie tes relevés (onglet Données, Contribuer) pour rejoindre la liste.") .. "|r"
+    out[#out + 1] = " "
+  end
   if ns.lang == "de" or ns.lang == "es" then out[#out + 1] = GREY .. T("Notes de version en anglais.") .. "|r"; out[#out + 1] = " " end
   for _, e in ipairs(ns.CHANGELOG or {}) do
     local isNew = seen and VersionLess(seen, e.v)

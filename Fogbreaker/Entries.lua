@@ -89,6 +89,8 @@ local SEED = {
   [1338] = { 1440, 90, 40 }, [1411] = { 1447, 74, 11 }, [1429] = { 1447, 88, 31 }, [822] = { 1411, 49, 68 },
   [824] = { 1411, 51, 79 }, [825] = { 1411, 57, 82 }, [826] = { 1411, 55, 59 }, [828] = { 1411, 50, 47 },
 }
+ns.BASE = ns.BASE or {}
+ns.BASE.entries = SEED
 
 local function Near(a, x, y, d) return math.abs(a.x - x) <= d and math.abs(a.y - y) <= d end
 

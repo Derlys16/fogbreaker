@@ -2,7 +2,19 @@
 -- La version la plus récente en premier. Le "v" doit correspondre au "## Version" des .toc
 -- (le script de build le vérifie).
 local _, ns = ...
+-- Joueurs qui ont envoyé leurs relevés pour la base et accepté d'être cités (onglet Notes)
+ns.CONTRIBUTORS = {}
+
 ns.CHANGELOG = {
+  {
+    v = "1.0.35", date = "2026-12-07", title = "Contribue à la base",
+    notes = {
+      "Nouveau bouton « Contribuer » (onglet Données, ou /fog contribuer) : il rassemble seulement ce que la base de l'addon n'a pas encore (points d'entrée, relief, passages, temps de transport, dangers, tes corrections). Le nombre sur le bouton indique combien de relevés tu apporterais, et son infobulle dans quelles zones.",
+      "Le texte se colle sur GitHub (Issues › « Partager mes relevés ») : ce que tu envoies entre dans la prochaine version, pour tous les joueurs dès l'installation, sur tous les royaumes. On peut aussi y déposer directement son fichier Fogbreaker.lua.",
+      "À la fin d'une zone encore peu connue de la base, un seul message te le propose (/fog contribuer off pour ne plus le voir).",
+      "Onglet Notes : les contributeurs qui le souhaitent y sont remerciés par leur nom.",
+    },
+  },
   {
     v = "1.0.34", date = "2026-12-07", title = "Un seul point d'Héritage",
     notes = {

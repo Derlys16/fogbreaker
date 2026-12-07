@@ -1,0 +1,42 @@
+name: Share my records / Partager mes relevés
+description: Send the exploration data the addon's base doesn't have yet. / Envoie les relevés que la base de l'addon n'a pas encore.
+title: "[Records] "
+labels: ["data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Thank you!** What you send goes into the next version of Fogbreaker, for every player, on every realm.
+
+        **How to:** in game, open Fogbreaker → *Data* tab → **Contribute** (or type `/fog contribute`). Press Ctrl+C, then paste below.
+        If the text is too long, you can instead drag and drop your file `WTF/Account/<ACCOUNT>/SavedVariables/Fogbreaker.lua` (in your WoW Forever folder) into the box below (it contains your character names and realm).
+
+        ---
+
+        **Merci !** Ce que tu envoies entre dans la prochaine version de Fogbreaker, pour tous les joueurs, sur tous les royaumes.
+
+        **Comment faire :** en jeu, ouvre Fogbreaker → onglet *Données* → **Contribuer** (ou tape `/fog contribuer`). Ctrl+C, puis colle ci-dessous.
+        Si le texte est trop long, tu peux à la place glisser-déposer ton fichier `WTF/Account/<COMPTE>/SavedVariables/Fogbreaker.lua` (dans ton dossier WoW Forever) dans la case ci-dessous (il contient tes noms de personnages et ton royaume).
+  - type: textarea
+    id: records
+    attributes:
+      label: Records / Relevés
+      description: Paste the text starting with "FOGBREAKER 1", or drop your Fogbreaker.lua file. / Colle le texte qui commence par « FOGBREAKER 1 », ou dépose ton fichier Fogbreaker.lua.
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: Name for the credits (optional) / Nom pour les remerciements (facultatif)
+      description: Leave empty to stay anonymous. / Laisse vide pour rester anonyme.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Credits / Remerciements
+      options:
+        - label: I agree to be thanked by this name in the addon's notes and on its CurseForge page. / J'accepte d'être remercié sous ce nom dans les notes de l'addon et sur sa page CurseForge.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything to add? / Une remarque ?
+      description: Zones explored, odd spots, bugs… / Zones explorées, endroits bizarres, bugs…
