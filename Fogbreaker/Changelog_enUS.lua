@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.43"] = { title = "Full character names", notes = {
+    "On Forever, a character has a full name (\"Gros Pépère\") but the game only gave the first name. The credits selector, the Characters view and the ranking now use the full name (updated the next time you log in on each character).",
+  } },
   ["1.0.42"] = { title = "Form link", notes = {
     "\"Contribute\" window: a \"Form link\" button. The game cannot open web pages, so it shows the GitHub form link already selected: Ctrl+C, then paste it into your browser.",
   } },

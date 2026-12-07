@@ -202,11 +202,16 @@ function ns.CreditChars()
   if #list == 0 and UnitName then list[1] = { name = UnitName("player") } end
   return list
 end
-function ns.MainChar() local c = ns.CreditChars()[1]; return c and c.name end
+-- Nom affiché : le nom complet quand le jeu le donne (« Gros Pépère »), sinon le prénom
+local function Label(c) return c.full or c.name end
+ns.CharLabel = Label
+function ns.MainChar() local c = ns.CreditChars()[1]; return c and Label(c) end
 local function FindChar(name)
   if not name then return nil end
   local low = tostring(name):lower()
-  for i, c in ipairs(ns.CreditChars()) do if c.name:lower() == low then return c, i end end
+  for i, c in ipairs(ns.CreditChars()) do
+    if Label(c):lower() == low or c.name:lower() == low then return c, i end
+  end
 end
 ns.FindCreditChar = FindChar
 
@@ -223,7 +228,7 @@ function ns.SetCredit(on, name)
   if name then
     local c = FindChar(name)
     if not c then return false end
-    cr.name = c.name
+    cr.name = Label(c)
   end
   cr.on = on and true or false
   return true
@@ -429,7 +434,7 @@ function ns.ShowShare(mode)
       local c = ns.FindCreditChar(ns.CreditSettings().name) or {}
       local col = c.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[c.class]
       local hex = col and string.format("|cff%02x%02x%02x", col.r * 255, col.g * 255, col.b * 255) or "|cffffd100"
-      f.creditWho:SetText(hex .. (c.name or "?") .. "|r")
+      f.creditWho:SetText(hex .. (c.name and Label(c) or "?") .. "|r")
       local many = #ns.CreditChars() > 1
       f.creditPrev:SetEnabled(many); f.creditNext:SetEnabled(many)
       f.edit:SetText(ns.ContributionWithCredit())
@@ -438,7 +443,7 @@ function ns.ShowShare(mode)
       local list = ns.CreditChars()
       local _, i = ns.FindCreditChar(ns.CreditSettings().name)
       i = ((i or 1) - 1 + d) % #list + 1
-      ns.SetCredit(f.credit:GetChecked(), list[i].name)
+      ns.SetCredit(f.credit:GetChecked(), Label(list[i]))
       show()
     end
     f.credit:SetScript("OnClick", function(self) ns.SetCredit(self:GetChecked()); show() end)

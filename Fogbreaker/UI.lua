@@ -1075,17 +1075,17 @@ local function ShowChars()
   local best = chars[1]
   local rem = (23 - best.ek) + (20 - best.k)
   if rem > 0 then
-    Head(string.format(T("%sLe plus proche du point d'Héritage :|r %s%s|r"), GOLD, ClassColor(best.class), best.name))
+    Head(string.format(T("%sLe plus proche du point d'Héritage :|r %s%s|r"), GOLD, ClassColor(best.class), (best.full or best.name)))
     local h = Head(GREY .. string.format(T("encore %d zone(s) sur 43"), rem) .. "|r")
     PlainFont(h.text, GameFontHighlightSmall)
   else
-    Head(GREEN .. T("Point d'Héritage obtenu avec ") .. best.name .. " !|r")
+    Head(GREEN .. T("Point d'Héritage obtenu avec ") .. (best.full or best.name) .. " !|r")
   end
   Head(GOLD .. T("Tes personnages|r"))
   local me = UnitName and UnitName("player")
   for _, c in ipairs(chars) do
     local r = Take(charPool, NewCharRow, CROW_H)
-    r.name:SetText(ClassColor(c.class) .. c.name .. "|r" .. (c.name == me and (GREY .. T("  (connecté)|r")) or ""))
+    r.name:SetText(ClassColor(c.class) .. (c.full or c.name) .. "|r" .. (c.name == me and (GREY .. T("  (connecté)|r")) or ""))
     r.sub:SetText(GREY .. string.format(T("niv. %d · %s · %s"), c.level or 0,
       c.faction == "H" and T("Horde") or (c.faction == "A" and T("Alliance") or "?"), c.realm or "") .. "|r")
     local function part(label, n, total) return (n >= total and GREEN or "") .. label .. " " .. n .. "/" .. total .. "|r" end

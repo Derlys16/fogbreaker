@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.43", date = "2026-12-07", title = "Noms complets des personnages",
+    notes = {
+      "Sur Forever, un personnage a un nom complet (« Gros Pépère ») mais le jeu n'en donnait que le prénom. Le sélecteur de remerciements, la vue Persos et le classement utilisent maintenant le nom complet (mis à jour à ta prochaine connexion sur chaque personnage).",
+    },
+  },
+  {
     v = "1.0.42", date = "2026-12-07", title = "Lien du formulaire",
     notes = {
       "Fenêtre « Contribuer » : bouton « Lien du formulaire ». Le jeu ne peut pas ouvrir de page web, alors il affiche le lien du formulaire GitHub déjà sélectionné : Ctrl+C, puis colle-le dans ton navigateur.",

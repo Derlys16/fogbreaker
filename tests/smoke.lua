@@ -62,6 +62,7 @@ local speed = 0
 GetUnitSpeed = function() return speed end
 IsSwimming = function() return false end
 GetBindLocation = function() return "Comté-de-l'Or" end
+GetUnitName = function() return "Testeur Complet" end
 GetItemCooldown = function() return 0, 0 end
 UnitClass = function() return "Guerrier", "WARRIOR" end
 time = os.time
@@ -1383,6 +1384,10 @@ do
   SlashCmdList.FOGBREAKER("contribuer nom petit")
   check(ns.ContributionWithCredit():find("\nCREDIT;Petit"), "un autre de tes personnages, choisi par son nom")
   check(not ns.SetCredit(true, "Arthas") and ns.CreditSettings().name == "Petit", "un nom qui n'est pas un de tes personnages : refusé")
+  FogbreakerDB.chars["Gros-R"] = { name = "Gros", full = "Gros Pépère", level = 70 }
+  check(ns.MainChar() == "Gros Pépère" and ns.SetCredit(true, "gros pépère") and ns.CreditSettings().name == "Gros Pépère",
+    "nom complet du personnage (Forever : prénom + nom)")
+  FogbreakerDB.chars["Gros-R"] = nil
   SlashCmdList.FOGBREAKER("contribute anonymous")
   check(not ns.ContributionWithCredit():find("CREDIT;", 1, true), "/fog contribute anonymous : plus de nom")
   FogbreakerDB.chars = saveChars

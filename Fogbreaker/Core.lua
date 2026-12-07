@@ -1676,6 +1676,16 @@ function ns.Hearth()
 end
 
 ---------------------------------------------------------------- 7. progression de chaque personnage
+-- Nom complet du personnage : sur Forever, UnitName ne donne que le prénom (« Gros »), GetUnitName
+-- le nom entier (« Gros Pépère »). On retire un éventuel « -Royaume ».
+local function FullName(name, realm)
+  local full = GetUnitName and GetUnitName("player", true)
+  if type(full) ~= "string" or full == "" then return name end
+  if realm and realm ~= "" then full = full:gsub("%-" .. realm:gsub("%p", "%%%0") .. "$", "") end
+  return full
+end
+ns.FullName = FullName
+
 -- Temps de jeu avec l'addon, par personnage (pour reconnaître le personnage principal)
 local sessionStart
 function ns.SaveChar()
@@ -1692,7 +1702,7 @@ function ns.SaveChar()
   local played = (old and old.played or 0) + math.max(0, now - sessionStart)
   sessionStart = now
   FogbreakerDB.chars[key] = {
-    name = name, realm = realm, class = class, level = UnitLevel and UnitLevel("player") or 0,
+    name = name, full = FullName(name, realm), realm = realm, class = class, level = UnitLevel and UnitLevel("player") or 0,
     faction = MyFaction(), ek = ex.EK, k = ex.K, zones = ex.done, points = ex.points,
     t = now, played = played,
   }
