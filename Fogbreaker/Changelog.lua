@@ -7,6 +7,13 @@ ns.CONTRIBUTORS = { "Gros Pépère" }
 
 ns.CHANGELOG = {
   {
+    v = "1.0.39", date = "2026-12-07", title = "Remerciements : choix parmi tes personnages",
+    notes = {
+      "Fenêtre « Contribuer » : plus de texte libre pour le nom, mais un sélecteur ‹ › parmi tes personnages, en couleur de classe. Ton personnage principal est proposé d'abord : le plus haut niveau, puis le plus joué avec l'addon, puis le plus avancé en exploration.",
+      "/fog contribuer nom <personnage> n'accepte plus qu'un de tes personnages.",
+    },
+  },
+  {
     v = "1.0.38", date = "2026-12-07", title = "Merci, Gros Pépère",
     notes = {
       "Les contributeurs sont cités sous leur nom de personnage : premier de la liste, Gros Pépère.",

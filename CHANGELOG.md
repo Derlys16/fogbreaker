@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.39 — Remerciements : choix parmi tes personnages (2026-12-07)
+
+- Fenêtre « Contribuer » : plus de texte libre pour le nom, mais un sélecteur ‹ › parmi tes personnages, en couleur de classe. Ton personnage principal est proposé d'abord : le plus haut niveau, puis le plus joué avec l'addon, puis le plus avancé en exploration.
+- /fog contribuer nom <personnage> n'accepte plus qu'un de tes personnages.
+
 ## v1.0.38 — Merci, Gros Pépère (2026-12-07)
 
 - Les contributeurs sont cités sous leur nom de personnage : premier de la liste, Gros Pépère.

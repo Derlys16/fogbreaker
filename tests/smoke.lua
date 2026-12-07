@@ -1359,14 +1359,25 @@ do
   local c2 = ns.Contribution()
   check(not c2.text:find("T;1069", 1, true) and not c2.text:find("D;1423;811", 1, true), "relevés déjà intégrés (second point d'entrée, danger) : plus proposés")
   FogbreakerDB.danger = saveD
-  -- remerciements : seulement si on le veut, sous le nom choisi
+  -- remerciements : seulement si on le veut, sous le nom d'un de ses personnages
+  local saveChars = FogbreakerDB.chars
+  FogbreakerDB.chars = {
+    ["Petit-R"] = { name = "Petit", level = 20, played = 90000, zones = 5 },
+    ["Gros Pépère-R"] = { name = "Gros Pépère", level = 60, played = 3000, zones = 30, class = "WARRIOR" },
+    ["Moyen-R"] = { name = "Moyen", level = 60, played = 1000, zones = 40 },
+  }
+  FogbreakerDB.credit = nil
+  check(ns.MainChar() == "Gros Pépère", "personnage principal : le plus haut niveau, puis le plus joué (" .. tostring(ns.MainChar()) .. ")")
   ns.SetCredit(false)
   check(not ns.ContributionWithCredit():find("CREDIT;", 1, true), "contribution anonyme par défaut")
-  SlashCmdList.FOGBREAKER("contribuer nom Explorateur du Nord")
-  local wc = ns.ContributionWithCredit()
-  check(wc:find("^FOGBREAKER[^\n]*\nCREDIT;Explorateur du Nord"), "nom choisi joint en deuxième ligne")
+  SlashCmdList.FOGBREAKER("contribuer nom")
+  check(ns.ContributionWithCredit():find("^FOGBREAKER[^\n]*\nCREDIT;Gros Pépère"), "remercié sous le personnage principal par défaut")
+  SlashCmdList.FOGBREAKER("contribuer nom petit")
+  check(ns.ContributionWithCredit():find("\nCREDIT;Petit"), "un autre de tes personnages, choisi par son nom")
+  check(not ns.SetCredit(true, "Arthas") and ns.CreditSettings().name == "Petit", "un nom qui n'est pas un de tes personnages : refusé")
   SlashCmdList.FOGBREAKER("contribute anonymous")
   check(not ns.ContributionWithCredit():find("CREDIT;", 1, true), "/fog contribute anonymous : plus de nom")
+  FogbreakerDB.chars = saveChars
   ns.ShowShare("contrib"); ns.ShowShare("export")
   FogbreakerDB.contribHints = nil; FogbreakerDB.contribAsked = nil
   FogbreakerDB.entries, FogbreakerDB.legs, FogbreakerDB.passes = saveE, saveL, saveW

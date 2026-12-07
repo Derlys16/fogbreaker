@@ -170,17 +170,45 @@ local function ContributionCore()
   return { text = table.concat(lines, "\n"), n = n, zones = list, byZone = zones }
 end
 
--- Remerciements : choix gardé d'une fois sur l'autre (nom du personnage par défaut)
+-- Remerciements : on choisit parmi ses propres personnages (pas de texte libre). Le personnage
+-- principal est proposé d'abord : le plus haut niveau, puis le plus joué, puis le plus avancé.
+function ns.CreditChars()
+  local list = {}
+  for _, c in pairs(FogbreakerDB.chars or {}) do if c.name then list[#list + 1] = c end end
+  table.sort(list, function(a, b)
+    if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) > (b.level or 0) end
+    if (a.played or 0) ~= (b.played or 0) then return (a.played or 0) > (b.played or 0) end
+    if (a.zones or 0) ~= (b.zones or 0) then return (a.zones or 0) > (b.zones or 0) end
+    return a.name < b.name
+  end)
+  if #list == 0 and UnitName then list[1] = { name = UnitName("player") } end
+  return list
+end
+function ns.MainChar() local c = ns.CreditChars()[1]; return c and c.name end
+local function FindChar(name)
+  if not name then return nil end
+  local low = tostring(name):lower()
+  for i, c in ipairs(ns.CreditChars()) do if c.name:lower() == low then return c, i end end
+end
+ns.FindCreditChar = FindChar
+
+-- Choix gardé d'une fois sur l'autre ; un nom qui n'est plus un de tes personnages revient au principal
 function ns.CreditSettings()
   local db = FogbreakerDB
   db.credit = db.credit or {}
-  if not db.credit.name or db.credit.name == "" then db.credit.name = UnitName and UnitName("player") or "" end
+  if not FindChar(db.credit.name) then db.credit.name = ns.MainChar() or "" end
   return db.credit
 end
+-- Renvoie faux si le nom n'est pas un de tes personnages
 function ns.SetCredit(on, name)
   local cr = ns.CreditSettings()
+  if name then
+    local c = FindChar(name)
+    if not c then return false end
+    cr.name = c.name
+  end
   cr.on = on and true or false
-  if name then cr.name = (tostring(name):gsub("[;\n|]", "")) end
+  return true
 end
 -- Le texte à envoyer, avec ton nom en deuxième ligne si tu veux être remercié
 function ns.ContributionWithCredit()
@@ -339,9 +367,16 @@ local function Frame()
   f.credit:SetSize(22, 22); f.credit:SetPoint("BOTTOMLEFT", 18, 46)
   f.creditText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.creditText:SetPoint("LEFT", f.credit, "RIGHT", 2, 1)
-  f.creditName = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
-  f.creditName:SetSize(150, 20); f.creditName:SetPoint("LEFT", f.creditText, "RIGHT", 10, 0)
-  f.creditName:SetAutoFocus(false); f.creditName:SetMaxLetters(24)
+  -- sélecteur parmi tes personnages : ‹ Nom ›
+  local function Arrow(label)
+    local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    b:SetSize(22, 20); b:SetText(label)
+    return b
+  end
+  f.creditPrev = Arrow("<"); f.creditPrev:SetPoint("LEFT", f.creditText, "RIGHT", 8, 0)
+  f.creditWho = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.creditWho:SetWidth(130); f.creditWho:SetPoint("LEFT", f.creditPrev, "RIGHT", 4, 0); f.creditWho:SetJustifyH("CENTER")
+  f.creditNext = Arrow(">"); f.creditNext:SetPoint("LEFT", f.creditWho, "RIGHT", 4, 0)
   f.credit:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(T("Remerciements"))
@@ -362,21 +397,31 @@ end
 function ns.ShowShare(mode)
   local f = Frame()
   local isContrib = mode == "contrib"
-  f.credit:SetShown(isContrib); f.creditText:SetShown(isContrib); f.creditName:SetShown(isContrib)
+  for _, w in ipairs({ f.credit, f.creditText, f.creditPrev, f.creditWho, f.creditNext }) do w:SetShown(isContrib) end
   if isContrib then
     local cr = ns.CreditSettings()
     f.creditText:SetText(T("Me remercier sous le nom :"))
     f.credit:SetChecked(cr.on)
-    f.creditName:SetText(cr.name or "")
-    local function fill()
+    local function show()
+      local c = ns.FindCreditChar(ns.CreditSettings().name) or {}
+      local col = c.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[c.class]
+      local hex = col and string.format("|cff%02x%02x%02x", col.r * 255, col.g * 255, col.b * 255) or "|cffffd100"
+      f.creditWho:SetText(hex .. (c.name or "?") .. "|r")
+      local many = #ns.CreditChars() > 1
+      f.creditPrev:SetEnabled(many); f.creditNext:SetEnabled(many)
       f.edit:SetText(ns.ContributionWithCredit())
     end
-    f.credit:SetScript("OnClick", function(self) ns.SetCredit(self:GetChecked(), f.creditName:GetText()); fill() end)
-    f.creditName:SetScript("OnTextChanged", function(self, user)
-      if user then ns.SetCredit(f.credit:GetChecked(), self:GetText()); fill() end
-    end)
-    f.creditName:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    f.creditName:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    local function step(d)
+      local list = ns.CreditChars()
+      local _, i = ns.FindCreditChar(ns.CreditSettings().name)
+      i = ((i or 1) - 1 + d) % #list + 1
+      ns.SetCredit(f.credit:GetChecked(), list[i].name)
+      show()
+    end
+    f.credit:SetScript("OnClick", function(self) ns.SetCredit(self:GetChecked()); show() end)
+    f.creditPrev:SetScript("OnClick", function() step(-1) end)
+    f.creditNext:SetScript("OnClick", function() step(1) end)
+    show()
   end
   if mode == "contrib" then
     local c = ns.Contribution()

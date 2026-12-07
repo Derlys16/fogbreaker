@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.39"] = { title = "Credits: pick one of your characters", notes = {
+    "\"Contribute\" window: no more free text for the name, but a ‹ › selector among your characters, in class colour. Your main character comes first: highest level, then most played with the addon, then furthest in exploration.",
+    "/fog contribute name <character> now only accepts one of your characters.",
+  } },
   ["1.0.38"] = { title = "Thank you, Gros Pépère", notes = {
     "Contributors are credited by their character name: first on the list, Gros Pépère.",
   } },

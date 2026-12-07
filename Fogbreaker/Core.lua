@@ -1650,6 +1650,8 @@ function ns.Hearth()
 end
 
 ---------------------------------------------------------------- 7. progression de chaque personnage
+-- Temps de jeu avec l'addon, par personnage (pour reconnaître le personnage principal)
+local sessionStart
 function ns.SaveChar()
   if not (UnitName and ns.achs and #ns.achs > 0) then return end
   local _, ex = ns.AllProgress()
@@ -1657,10 +1659,16 @@ function ns.SaveChar()
   local realm = GetRealmName and GetRealmName() or "?"
   local class = UnitClass and select(2, UnitClass("player"))
   FogbreakerDB.chars = FogbreakerDB.chars or {}
-  FogbreakerDB.chars[name .. "-" .. realm] = {
+  local key = name .. "-" .. realm
+  local old = FogbreakerDB.chars[key]
+  local now = time and time() or 0
+  sessionStart = sessionStart or now
+  local played = (old and old.played or 0) + math.max(0, now - sessionStart)
+  sessionStart = now
+  FogbreakerDB.chars[key] = {
     name = name, realm = realm, class = class, level = UnitLevel and UnitLevel("player") or 0,
     faction = MyFaction(), ek = ex.EK, k = ex.K, zones = ex.done, points = ex.points,
-    t = time and time() or 0,
+    t = now, played = played,
   }
 end
 
@@ -1790,7 +1798,7 @@ local function Help()
     T("/fog oubli N — revenir à la position par défaut de la sous-zone n° N"),
     T("/fog vols — points de vol de ta faction à récupérer (/fog vols off|on)"),
     T("/fog contribuer — tes relevés que la base n'a pas encore, à envoyer (/fog contribuer off|on : rappels)"),
-    T("/fog contribuer nom <nom> — être remercié sous ce nom · /fog contribuer anonyme — rester anonyme"),
+    T("/fog contribuer nom <personnage> — être remercié sous le nom d'un de tes personnages · /fog contribuer anonyme — rester anonyme"),
     T("/fog carte — trajet numéroté sur la carte du monde (on/off)"),
     T("/fog pause / on — mettre l'exploration en pause (rien sur la carte) ou la réactiver"),
     T("/fog fleche — afficher/masquer la flèche vers la prochaine étape"),
@@ -1926,9 +1934,15 @@ SlashCmdList.FOGBREAKER = function(msg)
       FogbreakerDB.contribHints = arg == "on"
       Print(arg == "on" and T("rappels de contribution activés.") or T("rappels de contribution désactivés."))
     elseif sub == "nom" or sub == "name" then
-      local orig = (msg or ""):match("^%s*%S+%s+%S+%s+(.-)%s*$")   -- le nom tel que tapé, majuscules comprises
-      ns.SetCredit(true, (orig and orig ~= "") and orig or nil)
-      Print(string.format(T("tes contributions seront signées « %s »."), ns.CreditSettings().name))
+      -- seulement un de tes personnages (aucun texte libre)
+      if rest ~= "" and not ns.SetCredit(true, rest) then
+        local names = {}
+        for _, c in ipairs(ns.CreditChars()) do names[#names + 1] = c.name end
+        Print(string.format(T("« %s » n'est pas un de tes personnages. Choix possibles : %s."), rest, table.concat(names, ", ")))
+      else
+        if rest == "" then ns.SetCredit(true) end
+        Print(string.format(T("tes contributions seront signées « %s »."), ns.CreditSettings().name))
+      end
     elseif sub == "anonyme" or sub == "anonymous" then
       ns.SetCredit(false)
       Print(T("tes contributions resteront anonymes."))
