@@ -666,6 +666,14 @@ do
   check(ns.lang == "fr", "client en français : interface en français par défaut")
   ns.SetLang("en")
   check(ns.T("Vols") == "Flights" and ns.T("%d min", 5) == "5 min", "anglais : textes traduits")
+  local enRows = {}
+  for _, r in ipairs((ns.AllProgress())) do enRows[r.name] = true end
+  check(enRows["Riverglades"] and not enRows["Rives-Claires"], "anglais sur client français : noms de zones en anglais (base)")
+  playerMap = 2; ns.Update(false)
+  local enSub
+  for _, it in ipairs(ns.state.missing) do if it.gameName and it.name ~= it.gameName then enSub = it end end
+  for _, it in ipairs(ns.state.done) do if it.gameName and it.name ~= it.gameName then enSub = it end end
+  check(enSub, "anglais sur client français : sous-zones en anglais (" .. tostring(enSub and (enSub.gameName .. " > " .. enSub.name)) .. ")")
   -- tout afficher en anglais et chercher les textes restés en français
   CAPTURE = {}
   local oldChat = DEFAULT_CHAT_FRAME.AddMessage

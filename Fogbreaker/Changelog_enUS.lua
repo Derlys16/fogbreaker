@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.41"] = { title = "Zone names in English", notes = {
+    "Addon in English on a game in another language: the 43 zones now show their English name everywhere (tabs, compact frame, arrow, messages). Subzones too, when the base knows their English name; otherwise the game's name is kept.",
+    "Slightly wider tabs: \"Azeroth\" and the others are no longer cut off. Wider \"Characters\" button.",
+  } },
   ["1.0.40"] = { title = "Credits tab", notes = {
     "New Credits tab (the crown): credited contributors from biggest to smallest, with the records they added to the base and the zones they covered. The top 5 stand out (gold, silver and bronze medals, progress bar), the others are listed below, and anonymous explorers are counted together.",
     "At the bottom of the tab: your place in the ranking, or how many records you could add, with the Contribute button.",

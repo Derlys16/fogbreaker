@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.41", date = "2026-12-07", title = "Noms de zones en anglais",
+    notes = {
+      "Addon en anglais sur un jeu dans une autre langue : les 43 zones s'affichent maintenant sous leur nom anglais partout (onglets, cadre réduit, flèche, messages). Les sous-zones aussi, quand la base connaît leur nom anglais ; sinon le nom du jeu reste affiché.",
+      "Onglets un peu plus larges : « Azeroth » et les autres ne sont plus coupés. Bouton « Persos » élargi (« Characters » en anglais).",
+    },
+  },
+  {
     v = "1.0.40", date = "2026-12-07", title = "Onglet Crédits",
     notes = {
       "Nouvel onglet Crédits (la couronne) : les contributeurs cités, du plus gros au plus petit, avec leurs relevés apportés à la base et les zones couvertes. Les 5 premiers sont mis en valeur (médailles or, argent, bronze, barre de progression), les suivants listés dessous, et les explorateurs anonymes comptés ensemble.",

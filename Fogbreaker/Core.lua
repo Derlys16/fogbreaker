@@ -163,12 +163,38 @@ end
 local function KeyFor(achID, critID, index) return (critID and critID > 0) and critID or (achID .. ":" .. index) end
 
 -- Tous les critères d'un haut fait, avec état et coordonnées
+-- Noms affichés : ceux du jeu, sauf si l'addon est en anglais sur un client d'une autre langue.
+-- La base connaît alors le nom anglais de chaque zone et sous-zone. (Pour l'allemand ou l'espagnol
+-- sur un client français, la base n'a pas les noms : on garde ceux du jeu, comme sur ta carte.)
+local function WantEnglishNames()
+  if ns.lang ~= "en" then return false end
+  local loc = GetLocale and GetLocale() or "enUS"
+  return not loc:find("^en")
+end
+ns.WantEnglishNames = WantEnglishNames
+-- Nom affiché d'une zone (haut fait d'exploration)
+function ns.AchLabel(a)
+  if not a then return "" end
+  if WantEnglishNames() and a.data and a.data.name then return a.data.name end
+  return a.mapName or a.name or ""
+end
+
 local function Criteria(a)
   local out = {}
   local n = GetAchievementNumCriteria(a.id) or 0
   for i = 1, n do
     local str, _, done, _, _, _, _, _, _, critID = GetAchievementCriteriaInfo(a.id, i)
-    local item = { name = str, key = KeyFor(a.id, critID, i), map = a.mapID, done = done and true or false }
+    local item = { name = str, gameName = str, key = KeyFor(a.id, critID, i), map = a.mapID, done = done and true or false }
+    -- nom anglais de la sous-zone (base), si l'addon est en anglais sur un client d'une autre langue
+    if a.data and WantEnglishNames() then
+      -- par les mots-clés de la base ; sans correspondance sûre, on garde le nom du jeu
+      local nstr, best, bestScore = norm(str), nil, 0
+      for _, p in ipairs(a.data.pts) do
+        local s = score(nstr, p.alts)
+        if s > bestScore then best, bestScore = p, s end
+      end
+      if best and best[1] then item.name = best[1] end
+    end
     local o = FogbreakerDB.pos[item.key]
     local exact = ns.CRIT and critID and ns.CRIT[critID]
     -- priorité : tes relevés > position exacte du guide > import > estimation de la base
@@ -1101,7 +1127,7 @@ AllProgressRaw = function()
     end
     local info = a.data and ns.ZONE_INFO and ns.ZONE_INFO[a.data.name]
     local tag, hostile = ns.Advice(info)
-    local row = { ach = a, name = a.mapName or a.name, icon = a.icon, total = #all, done = done,
+    local row = { ach = a, name = ns.AchLabel(a), icon = a.icon, total = #all, done = done,
       unknown = unknown, missing = miss, info = info, tag = tag, hostile = hostile }
     if info and done == #all then
       ex.done = ex.done + 1
@@ -1417,7 +1443,7 @@ end
 
 function ns.ZoneDisplayName(zone)
   for _, a in ipairs(achs) do
-    if a.data and a.data.name == zone and a.mapName then return a.mapName end
+    if a.data and a.data.name == zone then return ns.AchLabel(a) end
   end
   return zone
 end
@@ -1881,7 +1907,7 @@ SlashCmdList.FOGBREAKER = function(msg)
       if #miss > 0 then
         local names = {}
         for _, f in ipairs(miss) do names[#names + 1] = f.name .. (f.unsure and " (?)" or "") end
-        DEFAULT_CHAT_FRAME:AddMessage("  " .. (a.mapName or a.name) .. " : " .. table.concat(names, ", "))
+        DEFAULT_CHAT_FRAME:AddMessage("  " .. ns.AchLabel(a) .. " : " .. table.concat(names, ", "))
         total = total + #miss
       end
     end

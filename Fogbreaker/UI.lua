@@ -226,14 +226,14 @@ for i, name in ipairs(TAB_NAMES) do
   local b = CreateFrame("Button", nil, main)
   -- le dernier onglet (Crédits) ne montre que son icône, la couronne ; son nom est dans l'infobulle
   local iconOnly = i == #TAB_NAMES
-  b:SetSize(iconOnly and 30 or 68, 27)
-  b:SetPoint("TOPLEFT", 18 + (i - 1) * 70, -66)
+  b:SetSize(iconOnly and 24 or 71, 27)
+  b:SetPoint("TOPLEFT", 18 + (i - 1) * 72, -66)
   b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetTexture(J .. "tab")
-  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(16, 16)
-  if iconOnly then b.icon:SetPoint("CENTER", 0, -1) else b.icon:SetPoint("LEFT", 6, -1) end
+  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(14, 14)
+  if iconOnly then b.icon:SetPoint("CENTER", 0, -1) else b.icon:SetPoint("LEFT", 5, -1) end
   b.icon:SetTexture(TAB_ICONS[i]); b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  b.label:SetPoint("LEFT", b.icon, "RIGHT", 3, 0); b.label:SetPoint("RIGHT", -3, -1)
+  b.label:SetPoint("LEFT", b.icon, "RIGHT", 2, 0); b.label:SetPoint("RIGHT", -2, -1)
   b.label:SetJustifyH("LEFT"); b.label:SetWordWrap(false)
   ns.TS(b.label, name)
   if iconOnly then
@@ -322,7 +322,7 @@ local ROW_H = 26
 -- « Et ensuite ? » : prochaines zones conseillées depuis ta position
 local function ZoneNameOf(zone)
   for _, a in ipairs(ns.achs) do
-    if a.data and a.data.name == zone and a.mapName then return a.mapName end
+    if a.data and a.data.name == zone then return ns.AchLabel(a) end
   end
   return zone
 end
@@ -727,7 +727,7 @@ local function RefreshZone()
   end
 
   local done, total = #st.done, st.total
-  zName:SetText(st.ach.mapName or st.zoneName or st.ach.name)
+  zName:SetText(ns.AchLabel(st.ach))
   zBar:Show(); zBar:Set(done, total)
   zBar.text:SetText(string.format("%d / %d  —  %d %%", done, total, math.floor(done / math.max(total, 1) * 100 + 0.5)))
   bClear:Enable()
@@ -835,11 +835,11 @@ end
 
 -- vue et options
 local bZones = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
-bZones:SetSize(64, 20); bZones:SetPoint("TOPLEFT", 0, -68); ns.TS(bZones, "Zones")
+bZones:SetSize(70, 20); bZones:SetPoint("TOPLEFT", 0, -68); ns.TS(bZones, "Zones")
 local bRoute = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
 bRoute:SetSize(80, 20); bRoute:SetPoint("LEFT", bZones, "RIGHT", 3, 0); ns.TS(bRoute, "Itinéraire")
 local bChars = CreateFrame("Button", nil, ap, "UIPanelButtonTemplate")
-bChars:SetSize(64, 20); bChars:SetPoint("LEFT", bRoute, "RIGHT", 3, 0); ns.TS(bChars, "Persos")
+bChars:SetSize(84, 20); bChars:SetPoint("LEFT", bRoute, "RIGHT", 3, 0); ns.TS(bChars, "Persos")
 bZones:SetScript("OnClick", function() FogbreakerDB.azView = "zones"; RefreshAzeroth() end)
 bRoute:SetScript("OnClick", function() FogbreakerDB.azView = "route"; RefreshAzeroth() end)
 bChars:SetScript("OnClick", function() FogbreakerDB.azView = "chars"; RefreshAzeroth() end)
@@ -1040,7 +1040,7 @@ local function NameOfZone(rowsByZone)
     local r = rowsByZone[zone]
     if r then return r.name end
     for _, a in ipairs(ns.achs) do
-      if a.data and a.data.name == zone and a.mapName then return a.mapName end
+      if a.data and a.data.name == zone then return ns.AchLabel(a) end
     end
     return zone
   end
@@ -1865,11 +1865,11 @@ local function RefreshMini()
     n = n + 1; MiniMessage(n, GREY .. T("Pas d'exploration ici.|r"))
     MiniNext()
   elseif #st.route == 0 then
-    mTitle:SetText(st.ach.mapName or st.zoneName or "")
+    mTitle:SetText(ns.AchLabel(st.ach))
     n = n + 1; MiniMessage(n, GREEN .. T("Tout est exploré !|r"))
     MiniNext()
   else
-    mTitle:SetText(string.format("%s  |cffc8b48a%d/%d|r", st.ach.mapName or st.zoneName or "", #st.done, st.total))
+    mTitle:SetText(string.format("%s  |cffc8b48a%d/%d|r", ns.AchLabel(st.ach), #st.done, st.total))
     local base = n
     for i, it in ipairs(st.route) do
       if i > MAX_LINES then break end
@@ -1977,7 +1977,7 @@ mb:SetScript("OnEnter", function(self)
   GameTooltip:SetOwner(self, "ANCHOR_LEFT")
   GameTooltip:AddLine("Fogbreaker " .. GREY .. "v" .. ns.VERSION .. "|r")
   if st and st.ach then
-    GameTooltip:AddLine(string.format("%s : %d / %d", st.ach.mapName or st.zoneName or "", #st.done, st.total), 1, 1, 1)
+    GameTooltip:AddLine(string.format("%s : %d / %d", ns.AchLabel(st.ach), #st.done, st.total), 1, 1, 1)
   else
     GameTooltip:AddLine(T("Pas d'exploration dans cette zone."), 0.7, 0.7, 0.7)
   end
@@ -2030,7 +2030,7 @@ ns.On("DISCOVERY", function(it, st)
 end)
 
 ns.On("COMPLETE", function(a)
-  BigMessage(GOLD .. (a.mapName or a.name) .. T(" entièrement explorée !|r"))
-  ns.Print(GOLD .. (a.mapName or a.name) .. T("|r terminée ! Direction l'onglet Azeroth pour la suite."))
+  BigMessage(GOLD .. ns.AchLabel(a) .. T(" entièrement explorée !|r"))
+  ns.Print(GOLD .. ns.AchLabel(a) .. T("|r terminée ! Direction l'onglet Azeroth pour la suite."))
   Sound("READY_CHECK", "IG_QUEST_LIST_COMPLETE")
 end)

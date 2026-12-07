@@ -48,6 +48,9 @@ end
 function ns.SetLang(lang)
   FogbreakerDB.lang = lang
   ns.ApplyLang()
+  -- les noms de zones et de sous-zones affichés peuvent changer (anglais sur client non anglais)
+  if ns.Invalidate then ns.Invalidate() end
+  if ns.Update and ns.state then ns.Update(ns.placed) end
   if ns.RefreshAll then ns.RefreshAll() end
 end
 

@@ -25,7 +25,7 @@ function ns.RecapTrack(st)
   if not runs[id] then
     local perSub = ns.ExploreMinutes and ns.ExploreMinutes() or 2
     if not perSub or perSub ~= perSub or perSub <= 0 or perSub == math.huge then perSub = 2 end
-    runs[id] = { name = st.ach.mapName or st.ach.name, est = #st.missing * perSub * ns.Calibration(), active = 0, left = #st.missing }
+    runs[id] = { name = ns.AchLabel(st.ach), est = #st.missing * perSub * ns.Calibration(), active = 0, left = #st.missing }
   end
 end
 
