@@ -537,3 +537,5 @@ X["Personne n'est encore cité ici. Sois le premier !"] = "Todavía no hay nadie
 X["Tu as %s%d|r relevé(s) que la base n'a pas encore."] = "Tienes %s%d|r registro(s) que la base aún no tiene."
 X["depuis la v%s"] = "desde la v%s"
 X["et %d explorateur(s) anonyme(s), %d relevé(s) partagé(s)"] = "y %d explorador(es) anónimo(s), %d registro(s) compartido(s)"
+X["Ctrl+C pour copier le lien, puis colle-le dans ton navigateur."] = "Ctrl+C para copiar el enlace, luego pégalo en tu navegador."
+X["Lien du formulaire"] = "Enlace del formulario"

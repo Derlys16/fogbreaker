@@ -1387,6 +1387,8 @@ do
   check(not ns.ContributionWithCredit():find("CREDIT;", 1, true), "/fog contribute anonymous : plus de nom")
   FogbreakerDB.chars = saveChars
   ns.ShowShare("contrib"); ns.ShowShare("export")
+  ns.ShowLink(ns.CONTRIB_LINK)
+  check(ns.CONTRIB_LINK:find("^https://github.com/Derlys16/fogbreaker/issues/new%?template=share%-data.yml$"), "lien du formulaire prêt à copier")
   -- onglet Crédits : du plus gros contributeur au plus petit, les 5 premiers mis en valeur
   local saveCredits = ns.CREDITS
   ns.CREDITS = { { name = "B", records = 50, zones = 3 }, { name = "A", records = 900, zones = 30 }, { name = "C", records = 50, zones = 9 },

@@ -563,3 +563,5 @@ E["Personne n'est encore cité ici. Sois le premier !"] = "Nobody is credited he
 E["Tu as %s%d|r relevé(s) que la base n'a pas encore."] = "You have %s%d|r record(s) the base doesn't have yet."
 E["depuis la v%s"] = "since v%s"
 E["et %d explorateur(s) anonyme(s), %d relevé(s) partagé(s)"] = "and %d anonymous explorer(s), %d shared record(s)"
+E["Ctrl+C pour copier le lien, puis colle-le dans ton navigateur."] = "Ctrl+C to copy the link, then paste it into your browser."
+E["Lien du formulaire"] = "Form link"

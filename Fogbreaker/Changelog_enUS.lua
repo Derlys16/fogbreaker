@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.42"] = { title = "Form link", notes = {
+    "\"Contribute\" window: a \"Form link\" button. The game cannot open web pages, so it shows the GitHub form link already selected: Ctrl+C, then paste it into your browser.",
+  } },
   ["1.0.41"] = { title = "Zone names in English", notes = {
     "Addon in English on a game in another language: the 43 zones now show their English name everywhere (tabs, compact frame, arrow, messages). Subzones too, when the base knows their English name; otherwise the game's name is kept.",
     "Slightly wider tabs: \"Azeroth\" and the others are no longer cut off. Wider \"Characters\" button.",

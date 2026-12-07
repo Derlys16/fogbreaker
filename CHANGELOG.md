@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.42 — Lien du formulaire (2026-12-07)
+
+- Fenêtre « Contribuer » : bouton « Lien du formulaire ». Le jeu ne peut pas ouvrir de page web, alors il affiche le lien du formulaire GitHub déjà sélectionné : Ctrl+C, puis colle-le dans ton navigateur.
+
 ## v1.0.41 — Noms de zones en anglais (2026-12-07)
 
 - Addon en anglais sur un jeu dans une autre langue : les 43 zones s'affichent maintenant sous leur nom anglais partout (onglets, cadre réduit, flèche, messages). Les sous-zones aussi, quand la base connaît leur nom anglais ; sinon le nom du jeu reste affiché.

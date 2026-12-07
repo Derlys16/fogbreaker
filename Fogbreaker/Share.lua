@@ -82,6 +82,24 @@ end
 -- Seulement ce que la base livrée avec l'addon n'a pas encore : un texte court à envoyer, qui
 -- profitera à tout le monde dès l'installation (autres royaumes et autre faction compris).
 ns.CONTRIB_URL = "github.com/Derlys16/fogbreaker/issues"
+ns.CONTRIB_LINK = "https://github.com/Derlys16/fogbreaker/issues/new?template=share-data.yml"
+
+-- Un addon ne peut pas ouvrir le navigateur : on montre le lien, déjà sélectionné, prêt à copier
+function ns.ShowLink(url)
+  if not (StaticPopupDialogs and StaticPopup_Show) then ns.Print(url) return end
+  StaticPopupDialogs["FOGBREAKER_LINK"] = StaticPopupDialogs["FOGBREAKER_LINK"] or {
+    text = "", button1 = CLOSE or "OK", hasEditBox = true, editBoxWidth = 360,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+    OnShow = function(self, data)
+      local eb = self.editBox or self.EditBox
+      if eb then eb:SetText(data or ""); eb:HighlightText(); eb:SetFocus() end
+    end,
+    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+    EditBoxOnEnterPressed = function(self) self:GetParent():Hide() end,
+  }
+  StaticPopupDialogs["FOGBREAKER_LINK"].text = T("Ctrl+C pour copier le lien, puis colle-le dans ton navigateur.")
+  StaticPopup_Show("FOGBREAKER_LINK", nil, nil, url)
+end
 
 local function ContributionCore()
   local db, B = FogbreakerDB, ns.BASE or {}
@@ -389,6 +407,10 @@ local function Frame()
   f.action:SetSize(150, 22); f.action:SetPoint("BOTTOMLEFT", 20, 18)
   local close = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   close:SetSize(90, 22); close:SetPoint("BOTTOMRIGHT", -20, 18); close:SetText(T("Fermer"))
+  -- le lien du formulaire GitHub, à copier (le jeu ne peut pas ouvrir de page web)
+  f.link = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  f.link:SetSize(150, 22); f.link:SetPoint("RIGHT", close, "LEFT", -6, 0)
+  f.link:SetScript("OnClick", function() ns.ShowLink(ns.CONTRIB_LINK) end)
   close:SetScript("OnClick", function() f:Hide() end)
   frame = f
   return f
@@ -397,7 +419,8 @@ end
 function ns.ShowShare(mode)
   local f = Frame()
   local isContrib = mode == "contrib"
-  for _, w in ipairs({ f.credit, f.creditText, f.creditPrev, f.creditWho, f.creditNext }) do w:SetShown(isContrib) end
+  for _, w in ipairs({ f.credit, f.creditText, f.creditPrev, f.creditWho, f.creditNext, f.link }) do w:SetShown(isContrib) end
+  f.link:SetText(T("Lien du formulaire"))
   if isContrib then
     local cr = ns.CreditSettings()
     f.creditText:SetText(T("Me remercier sous le nom :"))

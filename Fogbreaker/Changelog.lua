@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.42", date = "2026-12-07", title = "Lien du formulaire",
+    notes = {
+      "Fenêtre « Contribuer » : bouton « Lien du formulaire ». Le jeu ne peut pas ouvrir de page web, alors il affiche le lien du formulaire GitHub déjà sélectionné : Ctrl+C, puis colle-le dans ton navigateur.",
+    },
+  },
+  {
     v = "1.0.41", date = "2026-12-07", title = "Noms de zones en anglais",
     notes = {
       "Addon en anglais sur un jeu dans une autre langue : les 43 zones s'affichent maintenant sous leur nom anglais partout (onglets, cadre réduit, flèche, messages). Les sous-zones aussi, quand la base connaît leur nom anglais ; sinon le nom du jeu reste affiché.",
