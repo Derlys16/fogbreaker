@@ -6,14 +6,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Thank you!** What you send goes into the next version of Fogbreaker, for every player, on every realm.
+        **Thank you!** What you send goes into the next version of Fogbreaker, for every player, on every realm. It is checked and integrated automatically: you'll get an answer here within a few minutes.
 
         **How to:** in game, open Fogbreaker → *Data* tab → **Contribute** (or type `/fog contribute`). Press Ctrl+C, then paste below.
         If the text is too long, you can instead drag and drop your file `WTF/Account/<ACCOUNT>/SavedVariables/Fogbreaker.lua` (in your WoW Forever folder) into the box below (it contains your character names and realm).
 
         ---
 
-        **Merci !** Ce que tu envoies entre dans la prochaine version de Fogbreaker, pour tous les joueurs, sur tous les royaumes.
+        **Merci !** Ce que tu envoies entre dans la prochaine version de Fogbreaker, pour tous les joueurs, sur tous les royaumes. C'est vérifié et intégré automatiquement : tu auras une réponse ici en quelques minutes.
 
         **Comment faire :** en jeu, ouvre Fogbreaker → onglet *Données* → **Contribuer** (ou tape `/fog contribuer`). Ctrl+C, puis colle ci-dessous.
         Si le texte est trop long, tu peux à la place glisser-déposer ton fichier `WTF/Account/<COMPTE>/SavedVariables/Fogbreaker.lua` (dans ton dossier WoW Forever) dans la case ci-dessous (il contient tes noms de personnages et ton royaume).

@@ -1,6 +1,10 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.46"] = { title = "Contributions integrated automatically", notes = {
+    "Records sent through the GitHub form are now checked and integrated automatically: if everything is plausible, a new version goes out right away and the player gets an answer on their submission. Otherwise, it waits for a manual review.",
+    "Checks: format, values within limits, entry points close to their subzone, passes between neighbouring zones, proper credit name, size, and at most 5 automatic releases per day.",
+  } },
   ["1.0.45"] = { title = "The contribution counter no longer climbs on its own", notes = {
     "The number on the \"Contribute\" button and the reminders now only count your own records. What automatic sharing teaches you from other players arrives even when you stand still: it is still attached to the text as a bonus, but no longer raises the counter.",
     "3 more terrain measurements in the base (received through sharing).",

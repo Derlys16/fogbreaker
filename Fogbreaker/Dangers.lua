@@ -63,9 +63,15 @@ function ns.DangerReceive(sender, mapID, id, d, c, lv)
 end
 
 -- Dangers connus d'avance (relevés envoyés par les joueurs) : [carte][case] = { morts, combats, niveau }
-local SEED_DANGER = {
-  [1423] = { [811] = { d = 1, c = 0, lv = 59 }, [912] = { d = 1, c = 0, lv = 59 } },
+-- (liste à plat { carte, case, morts, combats, niveau } : tools/integrate.py y ajoute des lignes)
+local SEED_DANGER_LIST = {
+  { 1423, 811, 1, 0, 59 }, { 1423, 912, 1, 0, 59 },
 }
+local SEED_DANGER = {}
+for _, e in ipairs(SEED_DANGER_LIST) do
+  SEED_DANGER[e[1]] = SEED_DANGER[e[1]] or {}
+  SEED_DANGER[e[1]][e[2]] = { d = e[3], c = e[4], lv = e[5] }
+end
 ns.BASE = ns.BASE or {}
 ns.BASE.dangers = SEED_DANGER
 

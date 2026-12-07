@@ -1,0 +1,159 @@
+# Contributions des joueurs : à chaque issue « Share my records » (étiquette data), le texte est
+# contrôlé et intégré à la base par tools/integrate.py.
+#   - tout est plausible     → commit sur main, publication (CurseForge + release), réponse, issue fermée
+#   - un contrôle a échoué   → proposition (pull request) à valider à la main, réponse sur l'issue
+#   - rien de nouveau        → réponse, issue fermée
+#   - pas de texte reconnu   → réponse expliquant quoi coller, issue laissée ouverte
+# Sécurité : le texte de l'issue n'est jamais interprété par le shell (passé par variable
+# d'environnement, écrit dans un fichier) ; le script le lit comme de simples données.
+name: Contribution
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+
+env:
+  GH_REPO: ${{ github.repository }}
+
+concurrency:
+  group: contributions
+  cancel-in-progress: false
+
+jobs:
+  integrate:
+    if: contains(github.event.issue.labels.*.name, 'data') && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    steps:
+      # le dépôt est en SHA-256 : actions/checkout ne le gère pas, on récupère main à la main
+      - name: Récupérer le code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin main
+          git checkout -q -B main FETCH_HEAD
+          git config user.name "fogbreaker-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Lire la contribution
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: printf '%s' "$BODY" > "$RUNNER_TEMP/body.txt"
+
+      - name: Limite de publications automatiques (5 par 24 h)
+        id: cap
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SINCE=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          N=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=20" --jq "[.[] | select(.created_at > \"${SINCE}\")] | length")
+          echo "recent=$N"
+          if [ "$N" -ge 5 ]; then echo "review=--review" >> "$GITHUB_OUTPUT"; else echo "review=" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Contrôler et intégrer
+        id: run
+        env:
+          ISSUE: ${{ github.event.issue.number }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          python3 tools/integrate.py "$RUNNER_TEMP/body.txt" --issue "$ISSUE" --author "$AUTHOR" \
+            ${{ steps.cap.outputs.review }} --out "$RUNNER_TEMP/result.json"
+          cat "$RUNNER_TEMP/result.json"
+          echo "status=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['status'])" "$RUNNER_TEMP/result.json")" >> "$GITHUB_OUTPUT"
+          echo "version=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['version'] or '')" "$RUNNER_TEMP/result.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Lua 5.4 (tests)
+        if: steps.run.outputs.status == 'ok' || steps.run.outputs.status == 'review'
+        run: sudo apt-get update -q && sudo apt-get install -y -q liblua5.4-0
+
+      - name: Construire et tester
+        id: build
+        if: steps.run.outputs.status == 'ok' || steps.run.outputs.status == 'review'
+        continue-on-error: true
+        run: python3 build.py
+
+      - name: Rédiger la réponse
+        id: msg
+        env:
+          STATUS: ${{ steps.run.outputs.status }}
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          python3 - "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/comment.md" <<'PY'
+          import json, os, sys
+          r = json.load(open(sys.argv[1], encoding="utf-8"))
+          st, build = os.environ["STATUS"], os.environ.get("BUILD", "")
+          if st == "ok" and build == "failure":
+              st = "review"; r["reasons"].append("les tests de l'addon ont échoué avec ces données")
+          out = []
+          if st == "ok":
+              out += [f"✅ {r['summary_fr']}", "", f"Publié dans la **v{r['version']}** (CurseForge et GitHub dans quelques minutes).", "",
+                      f"✅ {r['summary_en']}", "", f"Released in **v{r['version']}** (CurseForge and GitHub in a few minutes)."]
+          elif st == "review":
+              out += ["🔎 Merci ! Ton envoi est préparé, mais un contrôle automatique demande une vérification à la main avant publication :", ""]
+              out += [f"- {x}" for x in r["reasons"]]
+              out += ["", "🔎 Thanks! Your contribution is ready, but an automatic check asks for a manual review before release (reasons above)."]
+          elif st == "nothing":
+              out += [f"👍 {r['summary_fr']}", "", f"👍 {r['summary_en']}"]
+          else:
+              out += [f"ℹ️ {r['summary_fr']}", "", f"ℹ️ {r['summary_en']}"]
+          open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out) + "\n")
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"final={st}\n")
+          PY
+
+      - name: Publier (tout est plausible)
+        if: steps.msg.outputs.final == 'ok'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          V: ${{ steps.run.outputs.version }}
+        run: |
+          git add -A Fogbreaker data CHANGELOG.md
+          git commit -q -m "v${V} : contribution intégrée (issue #${ISSUE})"
+          git push -q origin main
+          # un push fait par ce jeton ne relance pas d'autre workflow : on lance la publication
+          gh workflow run release.yml --ref main
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
+          gh issue close "$ISSUE" --reason completed
+
+      - name: Proposer (vérification à la main)
+        if: steps.msg.outputs.final == 'review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          V: ${{ steps.run.outputs.version }}
+        run: |
+          BR="contrib/issue-${ISSUE}"
+          git checkout -q -B "$BR"
+          git add -A Fogbreaker data CHANGELOG.md
+          git commit -q -m "v${V} : contribution à vérifier (issue #${ISSUE})"
+          git push -q -f origin "$BR"
+          PR=$(gh pr list --head "$BR" --json url --jq '.[0].url')
+          if [ -z "$PR" ]; then
+            PR=$(gh pr create --head "$BR" --base main --title "Contribution à vérifier (issue #${ISSUE})" \
+              --body-file "$RUNNER_TEMP/comment.md")
+          fi
+          printf '\n%s\n' "Proposition / Pull request : ${PR}" >> "$RUNNER_TEMP/comment.md"
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
+
+      - name: Répondre (rien de nouveau)
+        if: steps.msg.outputs.final == 'nothing'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
+          gh issue close "$ISSUE" --reason completed
+
+      - name: Répondre (texte non reconnu)
+        if: steps.msg.outputs.final == 'invalid'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comment.md"

@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.46", date = "2026-12-07", title = "Contributions intégrées automatiquement",
+    notes = {
+      "Les relevés envoyés par le formulaire GitHub sont maintenant contrôlés et intégrés automatiquement : si tout est plausible, une nouvelle version part dans la foulée et le joueur reçoit une réponse sur son envoi. Sinon, l'envoi attend une vérification à la main.",
+      "Contrôles : format, valeurs dans les limites, points d'entrée proches de leur sous-zone, passages entre zones voisines, nom de remerciement correct, volume, et au plus 5 publications automatiques par jour.",
+    },
+  },
+  {
     v = "1.0.45", date = "2026-12-07", title = "Le compteur de contribution ne monte plus tout seul",
     notes = {
       "Le nombre sur le bouton « Contribuer » et les rappels ne comptent plus que tes propres relevés. Ce que le partage automatique t'apprend des autres joueurs arrive même quand tu ne bouges pas : il est toujours joint au texte, en bonus, mais ne fait plus monter le compteur.",

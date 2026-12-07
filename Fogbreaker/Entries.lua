@@ -90,10 +90,16 @@ local SEED = {
   [824] = { 1411, 51, 79 }, [825] = { 1411, 57, 82 }, [826] = { 1411, 55, 59 }, [828] = { 1411, 50, 47 },
 }
 -- Autres points d'entrée connus pour une même sous-zone (on y entre par plusieurs côtés)
-local SEED_MORE = {
-  [1069] = { { 1422, 68.2, 81.1 } }, [1094] = { { 1423, 62.3, 41.0 } },
-  [1096] = { { 1423, 61.8, 28.3 } }, [1098] = { { 1423, 50.5, 19.0 } },
+-- (liste à plat { critère, carte, x, y } : tools/integrate.py y ajoute des lignes)
+local SEED_MORE_LIST = {
+  { 1069, 1422, 68.2, 81.1 }, { 1094, 1423, 62.3, 41.0 },
+  { 1096, 1423, 61.8, 28.3 }, { 1098, 1423, 50.5, 19.0 },
 }
+local SEED_MORE = {}
+for _, e in ipairs(SEED_MORE_LIST) do
+  SEED_MORE[e[1]] = SEED_MORE[e[1]] or {}
+  table.insert(SEED_MORE[e[1]], { e[2], e[3], e[4] })
+end
 ns.BASE = ns.BASE or {}
 ns.BASE.entries, ns.BASE.entriesMore = SEED, SEED_MORE
 

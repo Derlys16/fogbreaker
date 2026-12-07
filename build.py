@@ -16,6 +16,7 @@ import ctypes
 import ctypes.util
 import pathlib
 import re
+import subprocess
 import sys
 import zipfile
 
@@ -179,6 +180,13 @@ def main():
     e = lua.run((ROOT / "tests" / "smoke.lua").read_bytes())
     if e:
         fail(f"test de fumée : {e}")
+
+    # contributions des joueurs : le script d'intégration, sur une copie du dépôt
+    if "--no-integrate-test" not in sys.argv:
+        r = subprocess.run([sys.executable, str(ROOT / "tests" / "test_integrate.py")], capture_output=True, text=True)
+        if r.returncode:
+            fail("intégration des contributions :\n" + (r.stderr or r.stdout)[-1500:])
+        print(r.stdout.strip())
 
     out = ROOT / "dist" / f"Fogbreaker-v{version}.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

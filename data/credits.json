@@ -1,0 +1,15 @@
+{
+  "players": {
+    "Gros Pépère": {
+      "records": 619,
+      "zones": 39,
+      "zoneList": [],
+      "first": "1.0.0",
+      "last": "1.0.44"
+    }
+  },
+  "anonymous": {
+    "players": 11,
+    "records": 3697
+  }
+}
