@@ -26,8 +26,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  integrate:
+  # déjà traitée entre-temps (issue fermée, par exemple après une modification) : rien à refaire
+  gate:
     if: contains(github.event.issue.labels.*.name, 'data') && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    outputs:
+      open: ${{ steps.s.outputs.open }}
+    steps:
+      - id: s
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: echo "open=$([ "$(gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}" --jq .state)" = open ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  integrate:
+    needs: gate
+    if: needs.gate.outputs.open == 'true'
     runs-on: ubuntu-latest
     steps:
       # le dépôt est en SHA-256 : actions/checkout ne le gère pas, on récupère main à la main
@@ -47,15 +61,7 @@ jobs:
           BODY: ${{ github.event.issue.body }}
         run: printf '%s' "$BODY" > "$RUNNER_TEMP/body.txt"
 
-      # déjà traitée entre-temps (issue fermée) : rien à refaire
-      - name: Encore ouverte ?
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ISSUE: ${{ github.event.issue.number }}
-        run: |
-          if [ "$(gh api "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}" --jq .state)" != "open" ]; then
-            echo "Issue déjà fermée : rien à faire."; exit 1
-          fi
+
 
       - name: Limite de publications automatiques (5 par 24 h)
         id: cap
