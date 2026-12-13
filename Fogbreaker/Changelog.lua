@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.51", date = "2026-12-13", title = "Contribution d'un joueur",
+    notes = {
+      "Contribution intégrée (issue #4) : 226 relevé(s) ajouté(s) à la base (Arathi Highlands, Burning Steppes, Durotar, Hillsbrad Foothills…). Merci Gros Pépère !",
+    },
+  },
+  {
     v = "1.0.50", date = "2026-12-07", title = "Persos : avec qui finir le plus vite",
     notes = {
       "Une zone explorée l'est pour tout le compte : compter les zones par personnage n'avait pas de sens. La vue Persos classe maintenant tes personnages selon le temps estimé pour finir le défi, avec les vols, le niveau, la vitesse et la dernière position de chacun. Elle signale aussi les zones trop hautes pour lui et la date de sa dernière connexion.",

@@ -62,6 +62,14 @@ local TRANSPORTS = {
 -- Raccourcis connus d'avance (vérifiés par des joueurs) : à sens unique
 -- passages à pied relevés sur le terrain (premiers relevés de joueurs) : point de sortie d'une zone vers sa voisine
 local SEED_PASSES = {
+  ["Badlands>Riverglades"] = { m = 1418, x = 55, y = 87 },
+  ["Duskwood>Westfall"] = { m = 1431, x = 3, y = 28 },
+  ["Hillsbrad Foothills>The Hinterlands"] = { m = 1424, x = 90, y = 26 },
+  ["Riverglades>Badlands"] = { m = 2548, x = 32, y = 30 },
+  ["Silithus>Un'Goro Crater"] = { m = 1451, x = 85.5, y = 13 },
+  ["The Hinterlands>Hillsbrad Foothills"] = { m = 1425, x = 6, y = 61 },
+  ["Un'Goro Crater>Silithus"] = { m = 1449, x = 28.5, y = 10 },
+  ["Westfall>Duskwood"] = { m = 1436, x = 64, y = 31 },
   ["Alterac Mountains>Hillsbrad Foothills"] = { m = 1416, x = 72, y = 68 },
   ["Alterac Mountains>Western Plaguelands"] = { m = 1416, x = 90, y = 48 },
   ["Arathi Highlands>Hillsbrad Foothills"] = { m = 1417, x = 15, y = 76 },

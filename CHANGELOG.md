@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.51 — Contribution d'un joueur (2026-12-13)
+
+- Contribution intégrée (issue #4) : 226 relevé(s) ajouté(s) à la base (Arathi Highlands, Burning Steppes, Durotar, Hillsbrad Foothills…). Merci Gros Pépère !
+
 ## v1.0.50 — Persos : avec qui finir le plus vite (2026-12-07)
 
 - Une zone explorée l'est pour tout le compte : compter les zones par personnage n'avait pas de sens. La vue Persos classe maintenant tes personnages selon le temps estimé pour finir le défi, avec les vols, le niveau, la vitesse et la dernière position de chacun. Elle signale aussi les zones trop hautes pour lui et la date de sa dernière connexion.

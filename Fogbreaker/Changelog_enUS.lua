@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.51"] = { title = "A player's contribution", notes = {
+    "Contribution integrated (issue #4): 226 record(s) added to the base (Arathi Highlands, Burning Steppes, Durotar, Hillsbrad Foothills…). Thank you Gros Pépère!",
+  } },
   ["1.0.50"] = { title = "Characters: who finishes fastest", notes = {
     "An explored zone counts for the whole account, so counting zones per character made no sense. The Characters view now ranks your characters by the estimated time to finish the challenge, with each one's flights, level, speed and last position. It also flags zones too high for them and when they last logged in.",
     "Once the Legacy point is earned, the view simply says so: it counts for the whole account.",
