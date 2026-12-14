@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.52"] = { title = "A player's contribution", notes = {
+    "Contribution integrated (issue #5): 20 record(s) added to the base (Darkshore, Mount Hyjal, Mulgore, Teldrassil…). Thank you Basir Perry!",
+  } },
   ["1.0.51"] = { title = "A player's contribution", notes = {
     "Contribution integrated (issue #4): 226 record(s) added to the base (Arathi Highlands, Burning Steppes, Durotar, Hillsbrad Foothills…). Thank you Gros Pépère!",
   } },

@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.52 — Contribution d'un joueur (2026-12-14)
+
+- Contribution intégrée (issue #5) : 20 relevé(s) ajouté(s) à la base (Darkshore, Mount Hyjal, Mulgore, Teldrassil…). Merci Basir Perry !
+
 ## v1.0.51 — Contribution d'un joueur (2026-12-13)
 
 - Contribution intégrée (issue #4) : 226 relevé(s) ajouté(s) à la base (Arathi Highlands, Burning Steppes, Durotar, Hillsbrad Foothills…). Merci Gros Pépère !

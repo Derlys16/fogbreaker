@@ -13,6 +13,10 @@ local MAX_FROM_CENTER = 25   -- unités : au-delà, ce n'est pas un bord de la s
 
 -- Points d'entrée déjà relevés sur le terrain (premiers joueurs) : [critère] = { carte, x, y }
 local SEED = {
+  [1309] = { 1438, 54.8, 96.7 },
+  [915] = { 1412, 41.5, 24.5 },
+  [916] = { 1412, 51.1, 25.8 },
+  [941] = { 1413, 44.8, 88.7 },
   [1060] = { 1421, 45.7, 42.4 },
   [1062] = { 1421, 48.7, 51.8 },
   [1104] = { 1424, 56.6, 21.5 },
@@ -116,6 +120,10 @@ local SEED = {
 -- Autres points d'entrée connus pour une même sous-zone (on y entre par plusieurs côtés)
 -- (liste à plat { critère, carte, x, y } : tools/integrate.py y ajoute des lignes)
 local SEED_MORE_LIST = {
+  { 1300, 1438, 43.3, 54.2 },
+  { 1315, 1439, 60.3, 18.5 },
+  { 1322, 1439, 41.9, 80.1 },
+  { 1322, 1439, 44.1, 63.5 },
   { 1069, 1422, 68.2, 81.1 }, { 1094, 1423, 62.3, 41.0 },
   { 1096, 1423, 61.8, 28.3 }, { 1098, 1423, 50.5, 19.0 },
 }

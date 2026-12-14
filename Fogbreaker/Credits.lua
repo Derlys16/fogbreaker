@@ -6,6 +6,7 @@ local ADDON, ns = ...
 
 ns.CREDITS = {
   { name = "Gros Pépère", records = 660, zones = 45, first = "1.0.0", last = "1.0.51" },
+  { name = "Basir Perry", records = 15, zones = 5, first = "1.0.52", last = "1.0.52" },
 }
 
 -- Ceux qui partagent sans être cités : comptés ensemble, jamais nommés

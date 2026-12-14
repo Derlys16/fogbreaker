@@ -13,6 +13,19 @@
       ],
       "first": "1.0.0",
       "last": "1.0.51"
+    },
+    "Basir Perry": {
+      "records": 15,
+      "zones": 5,
+      "zoneList": [
+        "Darkshore",
+        "Mount Hyjal",
+        "Mulgore",
+        "Teldrassil",
+        "The Barrens"
+      ],
+      "first": "1.0.52",
+      "last": "1.0.52"
     }
   },
   "anonymous": {

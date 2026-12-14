@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.52", date = "2026-12-14", title = "Contribution d'un joueur",
+    notes = {
+      "Contribution intégrée (issue #5) : 20 relevé(s) ajouté(s) à la base (Darkshore, Mount Hyjal, Mulgore, Teldrassil…). Merci Basir Perry !",
+    },
+  },
+  {
     v = "1.0.51", date = "2026-12-13", title = "Contribution d'un joueur",
     notes = {
       "Contribution intégrée (issue #4) : 226 relevé(s) ajouté(s) à la base (Arathi Highlands, Burning Steppes, Durotar, Hillsbrad Foothills…). Merci Gros Pépère !",
