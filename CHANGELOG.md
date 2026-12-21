@@ -1,5 +1,17 @@
 # Notes de version — Fogbreaker
 
+## v1.0.53 — Moins d'à-coups en jeu (2026-12-21)
+
+- Le partage relançait tous les calculs (itinéraire, « Et ensuite ? », carte) à chaque donnée reçue : avec beaucoup de joueurs, le jeu se figeait par instants et le personnage pouvait revenir en arrière. Ces calculs suivent désormais au plus toutes les 15 secondes.
+- Les chemins à envoyer et à relayer sont préparés carte par carte : un pas ou une donnée reçue ne fait plus tout recalculer.
+- Le graphe des chemins d'une zone n'est plus refait à chaque pas : au plus toutes les 10 secondes, tout de suite après un gros changement.
+- Les chemins reçus des autres joueurs sont plafonnés à 8 000 passages par zone, en oubliant d'abord ceux qu'un seul joueur a envoyés : la sauvegarde et la mémoire maigrissent.
+- Dans une zone sans haut fait d'exploration (capitale…), chaque progression de haut fait relançait une mise à jour complète deux fois par seconde : c'est fini.
+- La liste des données confirmées à relayer aux autres joueurs, coûteuse à préparer, est refaite au plus toutes les 10 minutes (au lieu de chaque minute).
+- La préparation des données partagées (tes chemins, ce que les autres ont confirmé) se fait en tâche de fond, quelques millisecondes par image : elle créait plus de 30 Mo d'un coup et figeait le jeu, surtout peu après la connexion.
+- Quand la flèche est masquée, sa vérification toutes les 5 s ne recalcule plus « Et ensuite ? » ; et « Et ensuite ? » est recalculé au plus toutes les 30 s (au lieu de 10).
+- Nouvelle commande /fog mem : mesure pendant 30 s la mémoire créée par chaque partie de l'addon, à copier au développeur.
+
 ## v1.0.52 — Contribution d'un joueur (2026-12-14)
 
 - Contribution intégrée (issue #5) : 20 relevé(s) ajouté(s) à la base (Darkshore, Mount Hyjal, Mulgore, Teldrassil…). Merci Basir Perry !
