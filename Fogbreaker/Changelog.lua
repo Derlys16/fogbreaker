@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.55", date = "2026-12-21", title = "Contribution d'un joueur",
+    notes = {
+      "Contribution intégrée (issue #7) : 581 relevé(s) ajouté(s) à la base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Merci Gros Pépère !",
+    },
+  },
+  {
     v = "1.0.54", date = "2026-12-21", title = "Encore moins de calculs",
     notes = {
       "Données reçues des autres joueurs : les calculs lourds ne sont relancés que si le résultat change vraiment. Avant, une donnée déjà connue suffisait.",

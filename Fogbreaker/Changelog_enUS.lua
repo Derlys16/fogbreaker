@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.55"] = { title = "A player's contribution", notes = {
+    "Contribution integrated (issue #7): 581 record(s) added to the base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Thank you Gros Pépère!",
+  } },
   ["1.0.54"] = { title = "Even fewer calculations", notes = {
     "Data received from other players: heavy calculations only restart when the result really changes. Before, already known data was enough.",
     "Zone progress is kept as long as nothing changes (discovery, record, level, continent), instead of being recomputed every 3 seconds.",

@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.55 — Contribution d'un joueur (2026-12-21)
+
+- Contribution intégrée (issue #7) : 581 relevé(s) ajouté(s) à la base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Merci Gros Pépère !
+
 ## v1.0.54 — Encore moins de calculs (2026-12-21)
 
 - Données reçues des autres joueurs : les calculs lourds ne sont relancés que si le résultat change vraiment. Avant, une donnée déjà connue suffisait.

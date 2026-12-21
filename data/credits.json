@@ -1,18 +1,26 @@
 {
   "players": {
     "Gros Pépère": {
-      "records": 660,
-      "zones": 45,
+      "records": 732,
+      "zones": 53,
       "zoneList": [
+        "Alterac Mountains",
         "Arathi Highlands",
+        "Ashenvale",
+        "Badlands",
         "Burning Steppes",
         "Durotar",
         "Hillsbrad Foothills",
         "Silverpine Forest",
-        "The Barrens"
+        "Stonetalon Mountains",
+        "The Barrens",
+        "The Hinterlands",
+        "Thousand Needles",
+        "Tirisfal Glades",
+        "Wetlands"
       ],
       "first": "1.0.0",
-      "last": "1.0.51"
+      "last": "1.0.55"
     },
     "Basir Perry": {
       "records": 15,
