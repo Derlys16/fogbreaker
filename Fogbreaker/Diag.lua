@@ -100,3 +100,50 @@ end
 ns.On("LOGIN", function()
   C_Timer.After(25, function() pcall(ns.PrintDiagnostic, true) end)
 end)
+
+---------------------------------------------------------------- mémoire
+-- /fog mem : pendant quelques secondes, compte la mémoire que crée chaque fonction de l'addon.
+-- Sert à trouver ce qui produit des déchets (le ramasse-miettes de Lua fige alors le jeu par
+-- instants). Les chiffres sont inclusifs : une fonction compte aussi ce que créent celles qu'elle appelle.
+local profiling = false
+function ns.MemProfile(seconds)
+  if profiling then ns.Print(T("mesure de la mémoire déjà en cours.")) return end
+  seconds = seconds or 30
+  profiling = true
+  local stats, originals, wrappers = {}, {}, {}
+  local skip = { T = true, TS = true, On = true, Print = true, MemProfile = true }
+  local count = collectgarbage
+  local function finish(s, before, ...)
+    local d = count("count") - before
+    if d > 0 then s.kb = s.kb + d end      -- négatif : le ramasse-miettes est passé pendant l'appel
+    return ...
+  end
+  for k, fn in pairs(ns) do
+    if type(fn) == "function" and not skip[k] then
+      local s = { n = 0, kb = 0 }
+      stats[k], originals[k] = s, fn
+      local w = function(...)
+        s.n = s.n + 1
+        return finish(s, count("count"), fn(...))
+      end
+      wrappers[k] = w
+      ns[k] = w
+    end
+  end
+  local t0 = GetTime()
+  ns.Print(T("mesure de la mémoire pendant %d s : joue normalement (cours, reçois des données…).", seconds))
+  C_Timer.After(seconds, function()
+    for k, w in pairs(wrappers) do if ns[k] == w then ns[k] = originals[k] end end
+    profiling = false
+    local list = {}
+    for k, s in pairs(stats) do if s.kb > 0 then list[#list + 1] = { k = k, n = s.n, kb = s.kb } end end
+    table.sort(list, function(a, b) return a.kb > b.kb end)
+    local dt = math.max(1, GetTime() - t0)
+    ns.Print(T("mémoire créée en %d s, par fonction (inclusif) :", math.floor(dt + 0.5)))
+    for i = 1, math.min(12, #list) do
+      local e = list[i]
+      DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s : %.1f Mo (%d appels)", e.k, e.kb / 1024, e.n))
+    end
+    if #list == 0 then DEFAULT_CHAT_FRAME:AddMessage("  -") end
+  end)
+end

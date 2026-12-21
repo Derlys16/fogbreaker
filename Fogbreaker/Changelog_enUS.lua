@@ -1,6 +1,17 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.53"] = { title = "Smoother in game", notes = {
+    "Sharing restarted every heavy calculation (route, \"What next?\", map) on each piece of data received: with many players, the game froze for an instant and your character could snap back. These calculations now follow at most every 15 seconds.",
+    "Paths to send and relay are prepared map by map: a step or a received record no longer recomputes everything.",
+    "A zone's path graph is no longer rebuilt at every step: at most every 10 seconds, right away after a big change.",
+    "Paths received from other players are capped at 8,000 passages per zone, dropping first those sent by a single player: smaller saved data and less memory.",
+    "In a zone without an exploration achievement (capital city…), every achievement progress restarted a full update twice a second: fixed.",
+    "The list of confirmed data relayed to other players, costly to prepare, is rebuilt at most every 10 minutes (instead of every minute).",
+    "Shared data (your paths, what others confirmed) is now prepared in the background, a few milliseconds per frame: it created over 30 MB at once and froze the game, especially shortly after login.",
+    "When the arrow is hidden, its check every 5 s no longer recomputes \"What next?\"; and \"What next?\" is recomputed at most every 30 s (instead of 10).",
+    "New /fog mem command: measures for 30 s the memory each part of the addon creates, to copy to the developer.",
+  } },
   ["1.0.52"] = { title = "A player's contribution", notes = {
     "Contribution integrated (issue #5): 20 record(s) added to the base (Darkshore, Mount Hyjal, Mulgore, Teldrassil…). Thank you Basir Perry!",
   } },

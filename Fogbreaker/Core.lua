@@ -1965,8 +1965,11 @@ local lastSig
 -- recalcule que si l'exploration de la zone actuelle a vraiment avancé, ou si tu as changé de zone.
 function ns.ExplorationChanged()
   local st = ns.state
-  if not (st and st.ach) then return true end
+  if not st then return true end
   if PlayerZone() ~= st.mapID then return true end
+  -- zone sans haut fait d'exploration (capitale…) : rien à recompter. Avant, chaque
+  -- CRITERIA_UPDATE (très fréquent) y relançait une mise à jour complète.
+  if not st.ach then return false end
   local n, done = GetAchievementNumCriteria(st.ach.id) or 0, 0
   for i = 1, n do
     local _, _, d = GetAchievementCriteriaInfo(st.ach.id, i)
@@ -2064,6 +2067,7 @@ local function Help()
     T("/fog partage [on|off] — partage automatique avec les autres joueurs (état sans argument)"),
     T("/fog lang fr|en|de|es — langue de l'interface"),
     T("/fog diag — autodiagnostic (à copier au développeur en cas de souci)"),
+    T("/fog mem — mesure 30 s la mémoire créée par l'addon (à copier au développeur)"),
     T("les commandes marchent aussi en anglais : all, here, forget, flights, map, paths, arrow, recap, next, why, share."),
     T("/fog notes — notes de version"),
     T("/fog version — version installée"),
@@ -2207,6 +2211,8 @@ SlashCmdList.FOGBREAKER = function(msg)
     ns.DumpTaxi()
   elseif cmd == "diag" and (arg == "fleche" or arg == "flèche" or arg == "arrow") then
     ns.DumpArrow()
+  elseif cmd == "mem" or cmd == "memoire" or cmd == "mémoire" then
+    ns.MemProfile(tonumber(arg) or 30)
   elseif cmd == "diag" then
     ns.PrintDiagnostic(false)
   elseif cmd == "pourquoi" or cmd == "why" then

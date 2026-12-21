@@ -54,7 +54,43 @@ local function Store()
   return db.net
 end
 
+---------------------------------------------------------------- travail lourd étalé
+-- Préparer les paquets (tes chemins, le consensus de tout ce qui a été reçu) créait plus de
+-- 30 Mo et figeait le jeu d'un coup. Ce travail tourne maintenant en tâche de fond, quelques
+-- millisecondes par image ; les paquets utilisent la dernière version prête.
+-- Sans minuteur (tests), il se fait d'un coup, comme avant.
+local SLICE_MS = 4
+local job = { co = nil, start = 0, sync = false }
+function ns.Slice()
+  if job.co and not job.sync and debugprofilestop and coroutine.running() == job.co
+    and debugprofilestop() - job.start > SLICE_MS then
+    coroutine.yield()
+  end
+end
+local function StepJob()
+  if not job.co then return end
+  job.start = debugprofilestop and debugprofilestop() or 0
+  local ok, err = coroutine.resume(job.co)
+  if not ok then
+    -- tâche de fond impossible sur ce client : on revient au calcul d'un coup
+    job.co, job.sync, ns.sliceError = nil, true, tostring(err)
+  elseif coroutine.status(job.co) == "dead" then
+    job.co = nil
+  end
+end
+local function StartJob(fn)
+  if job.co then return end
+  if job.sync or not (C_Timer and C_Timer.NewTicker and coroutine and debugprofilestop) then
+    fn()
+    return
+  end
+  job.co = coroutine.create(fn)
+  StepJob()
+end
+if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(0.05, StepJob) end
+
 ---------------------------------------------------------------- ce qu'on diffuse : ses propres relevés
+local ownPaths = {}               -- tes chemins prêts à partir (préparés en tâche de fond)
 local function OwnRecords()
   local db, out = FogbreakerDB, {}
   for k, p in pairs(db.pos or {}) do
@@ -79,16 +115,16 @@ local function OwnRecords()
   -- chemins parcourus (Paths.lua)
   if ns.EntryOwnRecords then for _, r in ipairs(ns.EntryOwnRecords()) do out[#out + 1] = r end end
   if ns.DangerOwnRecords then for _, r in ipairs(ns.DangerOwnRecords()) do out[#out + 1] = r end end
-  if ns.PathOwnRecords then for _, r in ipairs(ns.PathOwnRecords()) do out[#out + 1] = r end end
+  for _, r in ipairs(ownPaths) do out[#out + 1] = r end
   return out
 end
 
 -- Relais : on renvoie aussi ce que le réseau a confirmé (confiance de relais, voir plus bas). Les données circulent ainsi de proche en proche, même entre joueurs jamais
--- connectés en même temps. Liste reconstruite au plus une fois par minute.
+-- connectés en même temps. Liste reconstruite au plus toutes les 10 minutes.
+local RELAY_EVERY = 600
 local relay = { t = nil, list = {} }
-local function RelayRecords()
+local function BuildRelay()
   local now = GetTime and GetTime() or 0
-  if relay.t and (now - relay.t < 60 or (relay.v == ns.netVersion and now - relay.t < 300)) then return relay.list end
   local out = {}
   if ns.NetConsensus then
     local net = ns.NetConsensus()
@@ -104,18 +140,34 @@ local function RelayRecords()
       if v.x and (v.conf or 0) >= RELAY then out[#out + 1] = string.format("S,%s,%.1f,%s,%d,%d", k, v.min, tostring(v.m or 0), v.x, v.y) end
     end
   end
+  ns.Slice()
   if ns.EntryRelayRecords then for _, r in ipairs(ns.EntryRelayRecords()) do out[#out + 1] = r end end
+  ns.Slice()
   if ns.DangerRelayRecords then for _, r in ipairs(ns.DangerRelayRecords()) do out[#out + 1] = r end end
+  ns.Slice()
   if ns.PathRelayRecords then for _, r in ipairs(ns.PathRelayRecords()) do out[#out + 1] = r end end
   relay.t, relay.list, relay.v = now, out, ns.netVersion
-  return out
 end
+
+-- Tâche de fond : tes chemins (seule la carte qui a changé est refaite), puis le relais s'il est dû
+local function Prepare()
+  StartJob(function()
+    if ns.PathOwnRecords then ownPaths = ns.PathOwnRecords() end
+    local now = GetTime and GetTime() or 0
+    if not relay.t or now - relay.t >= RELAY_EVERY then BuildRelay() end
+  end)
+end
+-- la dernière liste prête (la refaire coûte cher : au plus toutes les 10 min)
+local function RelayRecords() return relay.list end
+-- tâche de fond en cours ?, nombre de chaînes de tes chemins prêtes, taille du relais prêt
+function ns.ShareJobState() return job.co ~= nil, #ownPaths, #relay.list end
 
 -- Une nouveauté (découverte) part au prochain envoi
 function ns.ShareSoon(record) if record then table.insert(queue, 1, record) end end
 
 local relayCursor, relayTurn = 1, false
 local function Pack()
+  Prepare()
   local parts, len = {}, 0
   while #queue > 0 do
     local r = queue[1]
@@ -160,7 +212,28 @@ end
 local unpack = unpack or table.unpack
 local memo = {}
 ns.netVersion = 0
-local function Dirty() memo = {}; ns.netVersion = ns.netVersion + 1 end
+-- Chaque donnée reçue relançait aussitôt les calculs lourds (itinéraire, « Et ensuite ? »,
+-- carte) : avec beaucoup de joueurs sur le canal, le jeu se figeait par à-coups et le serveur
+-- te ramenait en arrière. Le consensus reste à jour tout de suite ; les calculs lourds suivent
+-- au plus toutes les NET_REFRESH secondes (tout de suite là où il n'y a pas de minuteur).
+local NET_REFRESH = 15
+local netBumpT, netPending = nil, false
+local function BumpNet()
+  netPending = false
+  netBumpT = GetTime and GetTime() or 0
+  ns.netVersion = ns.netVersion + 1
+end
+local function Dirty()
+  memo = {}
+  local now = GetTime and GetTime() or 0
+  if not (C_Timer and C_Timer.NewTicker) or not netBumpT or now - netBumpT >= NET_REFRESH then BumpNet()
+  else netPending = true end
+end
+if C_Timer and C_Timer.NewTicker then
+  C_Timer.NewTicker(5, function()
+    if netPending and (GetTime() - (netBumpT or 0)) >= NET_REFRESH then BumpNet() end
+  end)
+end
 ns.NetDirty = Dirty
 local function Memo(tag, key, fn)
   local k = tag .. (Enabled() and "+" or "-") .. tostring(key)
@@ -480,13 +553,20 @@ function ns.NetConsensus()
   local out = { P = {}, W = {}, L = {}, R = {} }
   if not FogbreakerDB or not FogbreakerDB.net then return out end
   local was = FogbreakerDB.share
-  FogbreakerDB.share = true
+  -- partage coupé : on le rallume le temps du calcul, alors sans pause (tâche de fond) au milieu
+  if was == false then FogbreakerDB.share = true end
+  local slice = was ~= false and ns.Slice or function() end
   local st = Store()
-  for k in pairs(st.P) do local x, y, n, c = ns.NetPosition(k); if x then out.P[k] = { x = x, y = y, n = n, conf = c } end end
-  for k in pairs(st.W) do local w = ns.NetPass(k); if w then out.W[k] = w end end
-  for k in pairs(st.L) do local r, n, c = ns.NetLeg(k); if r then out.L[k] = { r = r, n = n, conf = c } end end
+  -- les clés d'abord : des données peuvent arriver pendant une pause
+  local function keys(t) local o = {} for k in pairs(t) do o[#o + 1] = k end return o end
+  for i, k in ipairs(keys(st.P)) do local x, y, n, c = ns.NetPosition(k); if x then out.P[k] = { x = x, y = y, n = n, conf = c } end; if i % 25 == 0 then slice() end end
+  slice()
+  for i, k in ipairs(keys(st.W)) do local w = ns.NetPass(k); if w then out.W[k] = w end; if i % 25 == 0 then slice() end end
+  slice()
+  for i, k in ipairs(keys(st.L)) do local r, n, c = ns.NetLeg(k); if r then out.L[k] = { r = r, n = n, conf = c } end; if i % 25 == 0 then slice() end end
+  slice()
   for k in pairs(st.R) do local r, n, c = ns.NetRugged(k); if r then out.R[k] = { r = r, n = n, conf = c } end end
-  FogbreakerDB.share = was
+  if was == false then FogbreakerDB.share = false end
   return out
 end
 

@@ -929,7 +929,7 @@ do
   ns.Receive("G,1418," .. chain, "Una-R")
   check(select(1, ns.PathNetStats()) == 0 and #ns.PathSegments(1418) == 21, "chemin reçu d'un seul joueur : utilisable, pas encore confirmé")
   local solo = false
-  clock = clock + 61
+  clock = clock + 601
   for i = 1, 6 do local m = ns.PackForTest(); if m and m:find("G,1418,", 1, true) then solo = true end end
   check(not solo, "chemin d'un seul joueur : pas relayé")
   ns.Receive("G,1418," .. chain, "Dos-R")
@@ -942,11 +942,11 @@ do
   -- relais : ce qui est confirmé repart dans tes paquets
   FogbreakerDB.pos = {}; FogbreakerDB.passes = {}; FogbreakerDB.legs = {}; FogbreakerDB.rugged = {}; FogbreakerDB.shortcuts = {}
   local relayed = false
-  clock = clock + 61
+  clock = clock + 601
   for i = 1, 6 do local m = ns.PackForTest(); if m and m:find("G,1418,", 1, true) then relayed = true end end
   check(relayed, "relais : les chemins confirmés repartent sur le canal")
   for _, who in ipairs({ "A1-R", "A2-R", "A3-R" }) do ns.Receive("P,77001,22.0,33.0", who) end
-  clock = clock + 61
+  clock = clock + 601
   local packs = {}
   for i = 1, 12 do packs[#packs + 1] = ns.PackForTest() or "" end
   local all = table.concat(packs, ";")
@@ -986,7 +986,7 @@ do
   -- export / relais
   FogbreakerDB.entries = nil; ns.AddEntry("ef", 1418, 12, 13)
   check(ns.ExportText():find("\nT;ef;1418;12.0;13.0", 1, true) ~= nil, "export : tes points d'entrée")
-  clock = clock + 61
+  clock = clock + 601
   local all = {}
   for i = 1, 12 do all[#all + 1] = ns.PackForTest() or "" end
   check(table.concat(all, ";"):find("T,ed,1418,33.2,70.1", 1, true) ~= nil, "relais : point d'entrée confirmé renvoyé")
@@ -1440,6 +1440,55 @@ do
   check(true, "Persos : affichage sans erreur")
   FogbreakerDB.chars, FogbreakerDB.fp = saveChars, saveFP
   ns.Invalidate()
+end
+
+-- chemins : listes à envoyer gardées carte par carte, plafond des chemins reçus
+do
+  local saveP, saveNet = FogbreakerDB.paths, FogbreakerDB.net
+  FogbreakerDB.paths, FogbreakerDB.net = nil, nil
+  playerMap = 1418; speed = 7; onTaxi = false
+  ppx, ppy = 0.200, 0.200; ns.PathTick()
+  for k = 1, 10 do ppx = 0.200 + k * 0.005; ns.PathTick() end
+  local a = ns.PathOwnRecords()
+  check(#a == 1 and a[1]:match("^G,1418,"), "tes chemins : une chaîne pour la carte parcourue")
+  check(ns.PathOwnRecords() == a, "tes chemins : liste réutilisée tant que rien ne change")
+  playerMap = 1411; ppx, ppy = 0.500, 0.500; ns.PathTick()
+  for k = 1, 5 do ppy = 0.500 + k * 0.005; ns.PathTick() end
+  local b = ns.PathOwnRecords()
+  local m1418, m1411 = 0, 0
+  for _, r in ipairs(b) do if r:match("^G,1418,") then m1418 = m1418 + 1 elseif r:match("^G,1411,") then m1411 = m1411 + 1 end end
+  check(b ~= a and m1418 == 1 and m1411 == 1, "tes chemins : nouvelle carte ajoutée, l'ancienne gardée")
+  -- plafond : une carte trop pleine perd d'abord les passages d'un seul joueur
+  local g = ns.PathNetStore(1420, true)
+  local max = ns.PATH_NET_MAX
+  for i = 1, max + 500 do g.e[i] = (i <= 300) and true or "abc"; if i <= 300 then g.ok = g.ok + 1 else g.n = (g.n or 0) + 1 end end
+  local removed = ns.PathNetPrune()
+  local total, confirmed = 0, 0
+  for _, v in pairs(g.e) do total = total + 1; if v == true then confirmed = confirmed + 1 end end
+  check(removed == 500 and total == max and confirmed == 300 and g.ok == 300 and g.n == max - 300,
+    "chemins reçus plafonnés à " .. max .. " passages par carte, les confirmés gardés")
+  FogbreakerDB.paths, FogbreakerDB.net = saveP, saveNet
+  playerMap = 1418
+end
+
+-- zone sans haut fait d'exploration : CRITERIA_UPDATE ne relance plus de mise à jour
+do
+  playerMap = 1454
+  ns.Update(false)
+  check(ns.state and not ns.state.ach and ns.ExplorationChanged() == false, "capitale : un CRITERIA_UPDATE ne relance pas de mise à jour")
+  playerMap = 1418
+  check(ns.ExplorationChanged() == true, "changement de zone : la mise à jour est relancée")
+  ns.Update(false)
+end
+
+-- /fog mem : mesure puis remet les fonctions en place
+do
+  local before = ns.Update
+  CAPTURE = {}
+  SlashCmdList.FOGBREAKER("mem 1")
+  local printed = table.concat(CAPTURE, "\n")
+  CAPTURE = nil
+  check(ns.Update == before, "/fog mem : fonctions d'origine remises en place après la mesure")
 end
 
 -- notes de version

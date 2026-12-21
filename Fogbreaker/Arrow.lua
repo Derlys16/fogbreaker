@@ -271,8 +271,14 @@ end
 -- sans doute en hauteur, en contrebas ou dans une grotte. Un conseil, une fois par sous-zone.
 local near = { key = nil, since = nil }
 local warned = {}
+-- La prochaine étape du trajet de la zone, sans calculer « Et ensuite ? » (coûteux)
+local function RouteTarget()
+  for _, it in ipairs((ns.state and ns.state.route) or {}) do if it.x then return it end end
+end
+
 function ns.NearTargetCheck()
-  local it = ns.ArrowTarget()
+  -- flèche masquée : on regarde seulement le trajet de la zone, sans recalculer « Et ensuite ? »
+  local it = (f:IsShown() and ns.ArrowTarget()) or (not f:IsShown() and RouteTarget()) or nil
   if not (it and it.key and not it.fp and not it.hop) then near.key = nil; return end
   local _, dist = ns.ArrowVector(it)
   local now = GetTime and GetTime() or 0

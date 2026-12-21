@@ -435,7 +435,7 @@ function ns.PlanRoute(filter, budget)
     function() return PlanRouteRaw(filter, budget) end)
 end
 function ns.NextOptions(max)
-  return ns.Cached("next", tostring(max) .. "|" .. HereKey(), 10, function() return NextOptionsRaw(max) end)
+  return ns.Cached("next", tostring(max) .. "|" .. HereKey(), 30, function() return NextOptionsRaw(max) end)   -- coûteux (~2 Mo) : 30 s
 end
 
 local PlanRouteCore

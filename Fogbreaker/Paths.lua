@@ -98,6 +98,7 @@ end
 
 function ns.PathForget(mapID)
   if FogbreakerDB.paths then FogbreakerDB.paths[mapID] = nil end
+  if ns.PathIndexReset then ns.PathIndexReset(mapID) end
 end
 
 -- Segments à dessiner pour une carte : chaque passage une fois (« walk » ou « swim »).
@@ -129,6 +130,8 @@ local DANGER_STEP = 1.5     -- surcoût d'un pas dans une case dangereuse (Dange
 local CELL = 100 / GRID     -- taille d'une case, en % de la carte
 local floor, sqrt = math.floor, math.sqrt
 local index = {}
+local INDEX_EVERY = 10      -- s : le graphe d'une carte est refait au plus aussi souvent
+function ns.PathIndexReset(mapID) index[mapID] = nil end
 
 -- Un passage reçu sert s'il est confirmé par 2 joueurs, ou relevé par un joueur assez crédible
 local function NetEdgeOK(v, need)
@@ -147,7 +150,15 @@ local function Index(mapID)
   local ver = own .. "+" .. net .. "+" .. nd .. "+" .. (ns.repVersion or 0)
   local ix = index[mapID]
   if ix and ix.n == ver then return ix end
-  ix = { n = ver, adj = {}, any = {} }
+  -- en marchant, tu apprends un passage par seconde et les autres joueurs en envoient : on
+  -- garde le graphe un moment plutôt que de le refaire à chaque calcul (petits blocages du jeu).
+  -- Seulement pour quelques passages en plus : chemins effacés, importés ou dangers changés, on refait tout de suite.
+  local now = GetTime and GetTime() or 0
+  if ix and ix.t and now - ix.t < INDEX_EVERY and ix.p == p and ix.g == g and ix.nd == nd and ix.rep == (ns.repVersion or 0)
+    and own >= ix.own and net >= ix.net and (own - ix.own) + (net - ix.net) <= math.max(50, (ix.own + ix.net) * 0.05) then
+    return ix
+  end
+  ix = { n = ver, t = now, adj = {}, any = {}, p = p, g = g, own = own, net = net, nd = nd, rep = ns.repVersion or 0 }
   local seen = {}
   local function add(k, sw)
     if seen[k] then return end
@@ -345,7 +356,8 @@ local function Chains(edges, swim, ok)
   local keys = {}
   for k, v in pairs(edges) do if ok(v) then keys[#keys + 1] = k end end
   table.sort(keys)
-  for _, k0 in ipairs(keys) do
+  for i0, k0 in ipairs(keys) do
+    if i0 % 200 == 0 and ns.Slice then ns.Slice() end   -- grosse carte : pauses possibles (tâche de fond)
     if not used[k0] then
       local cur = floor(k0 / EDGE_MUL)
       local parts, len, k = { EncCell(cur) }, 3, k0
@@ -375,31 +387,54 @@ local function NetStore(mapID, create)
 end
 ns.PathNetStore = NetStore
 
--- Tes chemins, prêts à partir (mis en cache tant qu'ils ne changent pas)
-local ownChains = { key = nil, list = {} }
-function ns.PathOwnRecords()
-  local parts = {}
-  for m, p in pairs(FogbreakerDB.paths or {}) do parts[#parts + 1] = m .. ":" .. (p.n or 0) end
-  table.sort(parts)
-  local key = table.concat(parts, "|")
-  if ownChains.key == key then return ownChains.list end
-  local list = {}
-  for m, p in pairs(FogbreakerDB.paths or {}) do
-    for _, c in ipairs(Chains(p.e, p.sw, function() return true end)) do list[#list + 1] = "G," .. m .. "," .. c end
+-- Chaînes prêtes à partir, gardées carte par carte : quand tu explores, seule la carte où tu
+-- marches change, et recalculer toutes les cartes à chaque envoi figeait le jeu un instant.
+-- `maps` = { [mapID] = store }, `ver(store)` = signature de la carte, `ok` = filtre des passages
+local function ChainsByMap(cache, maps, ver, ok)
+  local list, changed, seen = {}, false, {}
+  local ids = {}
+  for m in pairs(maps) do ids[#ids + 1] = m end
+  table.sort(ids)
+  for _, m in ipairs(ids) do
+    if ns.Slice then ns.Slice() end      -- tâche de fond : une pause possible entre deux cartes
+    local p = maps[m]
+    seen[m] = p ~= nil
+    local v = p and ver(p)
+    local c = cache.maps[m]
+    if p and (not c or c.v ~= v) then
+      local chains = {}
+      if v then
+        for _, s in ipairs(Chains(p.e, p.sw, ok)) do chains[#chains + 1] = "G," .. m .. "," .. s end
+      end
+      c = { v = v, list = chains }
+      cache.maps[m] = c
+      changed = true
+    end
   end
-  ownChains.key, ownChains.list = key, list
+  for m in pairs(cache.maps) do if not seen[m] then cache.maps[m] = nil; changed = true end end
+  if not changed and cache.list then return cache.list end
+  for _, m in ipairs(ids) do
+    for _, s in ipairs((cache.maps[m] or { list = {} }).list) do list[#list + 1] = s end
+  end
+  cache.list = list
   return list
 end
 
+-- Tes chemins, prêts à partir (mis en cache tant qu'ils ne changent pas)
+local ownChains = { maps = {} }
+function ns.PathOwnRecords()
+  return ChainsByMap(ownChains, FogbreakerDB.paths or {}, function(p) return p.n or 0 end, function() return true end)
+end
+
 -- Les chemins confirmés par d'autres joueurs, à relayer
+local relayChains = { maps = {} }
 function ns.PathRelayRecords()
-  local list = {}
-  for m, g in pairs((FogbreakerDB.net and FogbreakerDB.net.G) or {}) do
-    if ((g.ok or 0) + (g.n or 0)) > 0 then
-      for _, c in ipairs(Chains(g.e, g.sw, function(v) return NetEdgeOK(v, ns.TRUST_RELAY or 0.75) end)) do list[#list + 1] = "G," .. m .. "," .. c end
-    end
-  end
-  return list
+  local rep = ns.repVersion or 0
+  return ChainsByMap(relayChains, (FogbreakerDB.net and FogbreakerDB.net.G) or {}, function(g)
+    local n = (g.ok or 0) + (g.n or 0)
+    if n == 0 then return nil end
+    return (g.ok or 0) .. "+" .. (g.n or 0) .. "+" .. rep
+  end, function(v) return NetEdgeOK(v, ns.TRUST_RELAY or 0.75) end)
 end
 
 -- Réception d'une chaîne ; `sender` est une empreinte (jamais un nom)
@@ -420,13 +455,45 @@ function ns.PathReceive(sender, mapID, chain)
     local nb = cx * GRID + cy
     local k = cur * EDGE_MUL + nb
     local v = g.e[k]
-    if v == nil then g.e[k] = sender; g.n = (g.n or 0) + 1
+    local full = (g.ok or 0) + (g.n or 0) >= (ns.PATH_NET_MAX or math.huge) * 1.25   -- carte pleine : plus de nouveaux passages
+    if v == nil then if not full then g.e[k] = sender; g.n = (g.n or 0) + 1 end
     elseif v ~= true and v ~= sender then g.e[k] = true; g.ok = g.ok + 1; g.n = math.max(0, (g.n or 1) - 1) end
     if swim then g.sw[cur] = true; g.sw[nb] = true end
     cur = nb; n = n + 1
   end
   return n
 end
+
+-- Les chemins reçus grossissaient sans limite (plusieurs Mo de sauvegarde, plus de mémoire et
+-- de calcul) : au-delà de NET_MAX_EDGES passages pour une carte, on oublie d'abord ceux qu'un
+-- seul joueur a envoyés. Les passages confirmés par deux joueurs ne partent qu'en dernier.
+local NET_MAX_EDGES = 8000
+ns.PATH_NET_MAX = NET_MAX_EDGES
+function ns.PathNetPrune()
+  local removed = 0
+  for mapID, g in pairs((FogbreakerDB.net and FogbreakerDB.net.G) or {}) do
+    local total = 0
+    for _ in pairs(g.e) do total = total + 1 end
+    if total > NET_MAX_EDGES then
+      local extra = total - NET_MAX_EDGES
+      for pass = 1, 2 do                  -- 1 : non confirmés ; 2 : confirmés, si cela ne suffit pas
+        if extra <= 0 then break end
+        local drop = {}
+        for k, v in pairs(g.e) do
+          if (pass == 1) == (v ~= true) then drop[#drop + 1] = k; if #drop >= extra then break end end
+        end
+        for _, k in ipairs(drop) do g.e[k] = nil end
+        extra, removed = extra - #drop, removed + #drop
+      end
+      local ok, n = 0, 0
+      for _, v in pairs(g.e) do if v == true then ok = ok + 1 else n = n + 1 end end
+      g.ok, g.n = ok, n
+      if ns.PathIndexReset then ns.PathIndexReset(mapID) end
+    end
+  end
+  return removed
+end
+if ns.On then ns.On("LOGIN", function() pcall(ns.PathNetPrune) end) end
 
 -- Passages confirmés par le réseau (pour les statistiques)
 function ns.PathNetStats()

@@ -215,9 +215,11 @@ function ns.EntryOwnRecords()
 end
 
 function ns.EntryRelayRecords()
-  local out = {}
-  for key in pairs(NetT() or {}) do
+  local out, keys = {}, {}
+  for key in pairs(NetT() or {}) do keys[#keys + 1] = key end    -- les clés d'abord : pauses possibles (ns.Slice)
+  for i, key in ipairs(keys) do
     for _, e in ipairs(NetEntries(key)) do if (e.conf or 0) >= (ns.TRUST_RELAY or 0.75) then out[#out + 1] = string.format("T,%s,%s,%.1f,%.1f", tostring(key), tostring(e.m), e.x, e.y) end end
+    if i % 10 == 0 and ns.Slice then ns.Slice() end
   end
   return out
 end
