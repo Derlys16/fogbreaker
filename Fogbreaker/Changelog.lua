@@ -4,6 +4,15 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.54", date = "2026-12-21", title = "Encore moins de calculs",
+    notes = {
+      "Données reçues des autres joueurs : les calculs lourds ne sont relancés que si le résultat change vraiment. Avant, une donnée déjà connue suffisait.",
+      "La progression des zones est gardée tant que rien ne change (découverte, relevé, niveau, continent), au lieu d'être refaite toutes les 3 secondes.",
+      "Le calcul de confiance des données reçues crée beaucoup moins de mémoire, pour un résultat identique.",
+      "Les positions, passages et raccourcis que plus personne n'a renvoyés depuis 60 jours sont oubliés à la connexion.",
+    },
+  },
+  {
     v = "1.0.53", date = "2026-12-21", title = "Moins d'à-coups en jeu",
     notes = {
       "Le partage relançait tous les calculs (itinéraire, « Et ensuite ? », carte) à chaque donnée reçue : avec beaucoup de joueurs, le jeu se figeait par instants et le personnage pouvait revenir en arrière. Ces calculs suivent désormais au plus toutes les 15 secondes.",

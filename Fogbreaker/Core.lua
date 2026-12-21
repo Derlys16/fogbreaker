@@ -220,8 +220,9 @@ local function Criteria(a)
     -- partage entre joueurs : une position reçue assez crédible remplace les estimations
     if ns.NetPosition and not item.custom then
       local trusted = item.src == "guide" or item.src == "verified"
-      local nx, ny, count, conf = ns.NetPosition(item.key)
-      if nx and not trusted then
+      local nx, ny, count, conf
+      if not trusted then nx, ny, count, conf = ns.NetPosition(item.key) end   -- inutile si la base est sûre
+      if nx then
         item.x, item.y, item.map, item.src, item.netCount, item.netConf = nx, ny, item.map or a.mapID, "network", count, conf
       end
     end
@@ -1320,7 +1321,13 @@ end
 -- Progression de toutes les zones (onglet Azeroth et /fog tout)
 local AllProgressRaw
 function ns.AllProgress()
-  return ns.Cached("progress", "", 3, AllProgressRaw)
+  -- refaite quand quelque chose change : découverte, relevé, donnée reçue (versions du cache),
+  -- niveau, faction ou continent ; sinon une fois par minute, par sécurité
+  local lvl = (ns.profile and ns.profile.level) or (UnitLevel and UnitLevel("player")) or 1
+  local here = ns.CurrentDataZone and ns.CurrentDataZone()
+  local info = here and ns.ZONE_INFO and ns.ZONE_INFO[here]
+  local key = lvl .. "|" .. tostring(MyFaction()) .. "|" .. tostring(info and info[1])
+  return ns.Cached("progress", key, 60, AllProgressRaw)
 end
 AllProgressRaw = function()
   local rows = {}
@@ -1430,6 +1437,7 @@ function ns.SaveHere(it, mapID)
   local x, y = PlayerXY(mapID)
   if not x then return false end
   FogbreakerDB.pos[it.key] = { m = mapID, x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
+  ns.Invalidate()
   return true, math.floor(x + 0.5), math.floor(y + 0.5)
 end
 
@@ -2327,6 +2335,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, ...)
       ns.OnSpellCast(name)
     end
   elseif event == "PLAYER_LOGOUT" then
+    ns.Invalidate()
     ns.SaveChar()
   elseif event == "TAXIMAP_OPENED" then
     ScanTaxi()
@@ -2334,6 +2343,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, ...)
     if C_Timer and C_Timer.After then C_Timer.After(0.5, function() ScanTaxi(); ns.Invalidate(); Soon() end) end
     Soon()
   elseif event == "ACHIEVEMENT_EARNED" then
+    ns.Invalidate()
     for _, a in ipairs(achs) do
       if a.id == arg1 then Fire("COMPLETE", a) break end
     end

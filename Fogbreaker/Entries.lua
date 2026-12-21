@@ -167,10 +167,18 @@ function ns.EntryReceive(sender, key, m, x, y)
   local b = floor(x / BUCKET) .. ":" .. floor(y / BUCKET)
   local bucket = byKey[b] or {}
   byKey[b] = bucket
+  local old = bucket[sender]
+  if old and old.m == m and old.x == x and old.y == y then return true, false end   -- déjà connu
+  local before = ns.TrustCluster and ns.TrustCluster(bucket, 3)
   bucket[sender] = { m = m, x = x, y = y }
   local n = 0
   for s in pairs(bucket) do n = n + 1; if n > 8 then bucket[s] = nil end end
-  return true
+  -- le point retenu pour ce secteur a-t-il bougé ? (sinon, rien à recalculer)
+  local after = ns.TrustCluster and ns.TrustCluster(bucket, 3)
+  local use = ns.TRUST_USE or 0.5
+  local a, b = before and before.conf >= use and before, after and after.conf >= use and after
+  if a and b then return true, a.m ~= b.m or math.abs(a.x - b.x) > 0.3 or math.abs(a.y - b.y) > 0.3 end
+  return true, (a and true or false) ~= (b and true or false)
 end
 
 local function Median(t) table.sort(t); local n = #t; if n % 2 == 1 then return t[(n + 1) / 2] end return (t[n / 2] + t[n / 2 + 1]) / 2 end

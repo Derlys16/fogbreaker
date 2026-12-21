@@ -1491,6 +1491,48 @@ do
   check(ns.Update == before, "/fog mem : fonctions d'origine remises en place après la mesure")
 end
 
+-- données reçues : seuls les vrais changements relancent les calculs lourds
+do
+  local saveNet, saveRep, saveShare = FogbreakerDB.net, FogbreakerDB.rep, FogbreakerDB.share
+  FogbreakerDB.net, FogbreakerDB.rep, FogbreakerDB.share = nil, nil, true
+  ns.NetDirty()
+  ns.Receive("P,88001,20.0,30.0", "V1-R"); ns.Receive("P,88001,20.0,30.0", "V2-R")
+  check(ns.NetPosition(88001) == 20, "position reçue utilisée")
+  local v = ns.netVersion
+  ns.Receive("P,88001,20.0,30.0", "V1-R"); ns.Receive("P,88001,20.1,30.0", "V3-R")
+  check(ns.netVersion == v, "donnée répétée ou qui confirme : aucun recalcul")
+  for i = 4, 9 do ns.Receive("P,88001,60.0,70.0", "V" .. i .. "-R") end
+  check(ns.netVersion > v and ns.NetPosition(88001) == 60, "consensus déplacé : nouveau résultat, recalcul demandé")
+  ns.Receive("W,Elwynn>Westfall,1429,31.0,80.0", "V1-R")
+  local w = ns.NetPass("Elwynn>Westfall")
+  ns.Receive("W,Elwynn>Westfall,1429,60.0,20.0", "V2-R"); ns.Receive("W,Elwynn>Westfall,1429,60.0,20.0", "V3-R")
+  check(w.x == 31 and ns.NetPass("Elwynn>Westfall").x == 60, "passage reçu : suit le consensus")
+  v = ns.netVersion
+  ns.Receive("D,1418,600,1,0,40", "V1-R"); check(ns.netVersion > v, "nouveau danger : recalcul demandé")
+  v = ns.netVersion
+  ns.Receive("D,1418,600,1,0,40", "V1-R"); check(ns.netVersion == v, "même danger : aucun recalcul")
+  ns.Receive("T,88001,1418,33.0,70.0", "V1-R"); v = ns.netVersion
+  ns.Receive("T,88001,1418,33.0,70.0", "V2-R"); check(ns.netVersion == v, "même point d'entrée : aucun recalcul")
+  -- expiration : 60 jours sans nouvelles
+  local P = FogbreakerDB.net.P
+  P[88002] = { vieux = { x = 1, y = 1, t = os.time() - 61 * 86400 } }
+  check(ns.NetExpire() == 1 and P[88002] == nil and P[88001] ~= nil, "donnée de plus de 60 jours oubliée, les récentes gardées")
+  FogbreakerDB.net, FogbreakerDB.rep, FogbreakerDB.share = saveNet, saveRep, saveShare
+  ns.NetDirty()
+end
+
+-- progression : gardée tant que rien ne change, refaite après un relevé
+do
+  local a = ns.AllProgress()
+  clock = clock + 20
+  check(ns.AllProgress() == a, "progression gardée tant que rien ne change")
+  local lv = UnitLevel; UnitLevel = function() return 39 end
+  check(ns.AllProgress() ~= a, "progression refaite quand le niveau change")
+  UnitLevel = lv
+  a = ns.AllProgress(); ns.Invalidate()
+  check(ns.AllProgress() ~= a, "progression refaite après une découverte ou un relevé")
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

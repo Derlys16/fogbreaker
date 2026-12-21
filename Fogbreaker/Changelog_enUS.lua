@@ -1,6 +1,12 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.54"] = { title = "Even fewer calculations", notes = {
+    "Data received from other players: heavy calculations only restart when the result really changes. Before, already known data was enough.",
+    "Zone progress is kept as long as nothing changes (discovery, record, level, continent), instead of being recomputed every 3 seconds.",
+    "Weighing the trust of received data creates much less memory, with identical results.",
+    "Positions, crossings and shortcuts that nobody has sent again for 60 days are forgotten at login.",
+  } },
   ["1.0.53"] = { title = "Smoother in game", notes = {
     "Sharing restarted every heavy calculation (route, \"What next?\", map) on each piece of data received: with many players, the game froze for an instant and your character could snap back. These calculations now follow at most every 15 seconds.",
     "Paths to send and relay are prepared map by map: a step or a received record no longer recomputes everything.",

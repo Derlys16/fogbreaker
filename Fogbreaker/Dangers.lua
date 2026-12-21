@@ -58,8 +58,11 @@ function ns.DangerReceive(sender, mapID, id, d, c, lv)
   local N = Net(true)
   N[mapID] = N[mapID] or {}
   N[mapID][id] = N[mapID][id] or {}
-  N[mapID][id][sender] = { d = math.min(d, 20), c = math.min(c, 50), lv = lv }
-  return true
+  d, c = math.min(d, 20), math.min(c, 50)
+  local old = N[mapID][id][sender]
+  if old and old.d == d and old.c == c and old.lv == lv then return true, false end   -- déjà connu
+  N[mapID][id][sender] = { d = d, c = c, lv = lv }
+  return true, true
 end
 
 -- Dangers connus d'avance (relevés envoyés par les joueurs) : [carte][case] = { morts, combats, niveau }

@@ -223,12 +223,14 @@ local function BumpNet()
   netBumpT = GetTime and GetTime() or 0
   ns.netVersion = ns.netVersion + 1
 end
-local function Dirty()
-  memo = {}
+-- Les calculs lourds sont à refaire (au plus toutes les NET_REFRESH secondes)
+local function Touch()
   local now = GetTime and GetTime() or 0
   if not (C_Timer and C_Timer.NewTicker) or not netBumpT or now - netBumpT >= NET_REFRESH then BumpNet()
   else netPending = true end
 end
+-- Tout le consensus est à refaire (crédit d'un joueur, partage coupé ou rallumé, nettoyage)
+local function Dirty() memo = {}; Touch() end
 if C_Timer and C_Timer.NewTicker then
   C_Timer.NewTicker(5, function()
     if netPending and (GetTime() - (netBumpT or 0)) >= NET_REFRESH then BumpNet() end
@@ -242,13 +244,26 @@ local function Memo(tag, key, fn)
   return unpack(m)
 end
 
+-- Le résultat du consensus pour une donnée : deux valeurs et la confiance
+local function Result(kind, key)
+  if kind == "P" then local x, y, _, c = ns.NetPosition(key); return x, y, c end
+  if kind == "L" then local r, _, c = ns.NetLeg(key); return r, 0, c end
+  if kind == "R" then local r, _, c = ns.NetRugged(key); return r, 0, c end
+  if kind == "W" then local w = ns.NetPass(key); if w then return w.x, w.y, w.conf end return nil end
+end
+local TOLERANCE = { P = 0.3, W = 0.3, L = 0.03, R = 0.03 }
+
+-- Les joueurs renvoient sans cesse les mêmes relevés. Les calculs lourds ne sont relancés que si
+-- le résultat du consensus change vraiment, et seulement s'il a déjà servi (sinon, rien n'en dépend).
 local function Remember(kind, key, sender, value)
-  Dirty()
   local store = Store()[kind]
   store[key] = store[key] or {}
   local entry = store[key]
-  entry[sender] = value
+  local old = entry[sender]
   value.t = time and time() or 0
+  entry[sender] = value
+  if type(old) == "table" and old.x == value.x and old.y == value.y and old.r == value.r
+    and old.m == value.m and old.min == value.min then return end
   -- garder au plus MAX_SENDERS empreintes, les plus récentes
   local n, oldestK, oldestT = 0, nil, math.huge
   for s, v in pairs(entry) do
@@ -256,6 +271,14 @@ local function Remember(kind, key, sender, value)
     if v.t < oldestT then oldestK, oldestT = s, v.t end
   end
   if n > MAX_SENDERS and oldestK then entry[oldestK] = nil end
+  local tol, k = TOLERANCE[kind], kind .. "+" .. tostring(key)
+  if not tol then Touch() return end          -- raccourcis : peu nombreux, pas de consensus gardé
+  if memo[k] == nil then return end           -- jamais demandé : rien n'en dépend
+  local a, b, c = Result(kind, key)           -- l'ancien résultat (gardé en mémoire)
+  memo[k] = nil
+  local a2, b2, c2 = Result(kind, key)
+  if (a == nil) ~= (a2 == nil) or (a and (math.abs(a - a2) > tol or math.abs(b - b2) > tol
+    or (c >= RELAY) ~= (c2 >= RELAY))) then Touch() end
 end
 
 function ns.Receive(text, senderName)
@@ -287,14 +310,38 @@ function ns.Receive(text, senderName)
       local x, y = Num(f[4], 0, 100), Num(f[5], 0, 100)
       if f[2] and x and y then Remember("W", f[2], sender, { m = tonumber(f[3]), x = x, y = y }); ns.net.received = ns.net.received + 1 end
     elseif kind == "D" and ns.DangerReceive then
-      if ns.DangerReceive(sender, f[2], f[3], f[4], f[5], f[6]) then Dirty(); ns.net.received = ns.net.received + 1 end
+      local ok, changed = ns.DangerReceive(sender, f[2], f[3], f[4], f[5], f[6])
+      if ok then ns.net.received = ns.net.received + 1 end
+      if changed then Touch() end
     elseif kind == "T" and ns.EntryReceive then
-      if ns.EntryReceive(sender, f[2], f[3], f[4], f[5]) then Dirty(); ns.net.received = ns.net.received + 1 end
+      local ok, changed = ns.EntryReceive(sender, f[2], f[3], f[4], f[5])
+      if ok then ns.net.received = ns.net.received + 1 end
+      if changed then Touch() end
     elseif kind == "G" and ns.PathReceive then
-      if ns.PathReceive(sender, f[2], f[3]) > 0 then Dirty(); ns.net.received = ns.net.received + 1 end
+      -- le graphe et la carte suivent d'eux-mêmes le nombre de passages (Paths.lua, MapPins.lua)
+      if ns.PathReceive(sender, f[2], f[3]) > 0 then ns.net.received = ns.net.received + 1 end
     end
   end
 end
+
+-- À la connexion : ce que personne n'a renvoyé depuis longtemps est oublié (la date est remise à
+-- jour à chaque réception, un relevé encore partagé ne part donc jamais).
+local MAX_AGE = 60 * 86400
+function ns.NetExpire()
+  local net, now, removed = FogbreakerDB.net, time and time() or 0, 0
+  if not net then return 0 end
+  for _, kind in ipairs({ "P", "L", "R", "W", "S" }) do
+    for key, entry in pairs(net[kind] or {}) do
+      for sender, v in pairs(entry) do
+        if type(v) == "table" and v.t and now - v.t > MAX_AGE then entry[sender] = nil; removed = removed + 1 end
+      end
+      if next(entry) == nil then net[kind][key] = nil end
+    end
+  end
+  if removed > 0 then Dirty() end
+  return removed
+end
+ns.On("LOGIN", function() pcall(ns.NetExpire) end)
 
 ---------------------------------------------------------------- consensus
 ---------------------------------------------------------------- confiance pondérée
@@ -357,24 +404,31 @@ function ns.VerifyPass(key, x, y, m)
 end
 
 -- Groupe de points d'accord (à `tol` près) le plus crédible : médiane, nombre, confiance
+-- Appelé très souvent : listes de travail réutilisées, et listes de la médiane pour le seul gagnant.
+local cX, cY, cW, cM = {}, {}, {}, {}
 local function Cluster(entry, tol)
   if not entry then return nil end
-  local pts = {}
+  local n = 0
   for sender, v in pairs(entry) do
-    if type(v) == "table" and v.x and ns.SenderWeight(sender) > 0 then pts[#pts + 1] = { s = sender, v = v } end
-  end
-  local best
-  for _, c in ipairs(pts) do
-    local group, xs, ys = {}, {}, {}
-    for _, p in ipairs(pts) do
-      if math.abs(p.v.x - c.v.x) <= tol and math.abs(p.v.y - c.v.y) <= tol then
-        group[#group + 1] = p.s; xs[#xs + 1] = p.v.x; ys[#ys + 1] = p.v.y
-      end
+    if type(v) == "table" and v.x then
+      local w = ns.SenderWeight(sender)
+      if w > 0 then n = n + 1; cX[n], cY[n], cW[n], cM[n] = v.x, v.y, w, v.m or false end
     end
-    local conf = ns.Confidence(group)
-    if not best or conf > best.conf then best = { x = Median(xs), y = Median(ys), n = #group, conf = conf, m = c.v.m } end
   end
-  return best
+  local best, bestConf
+  for i = 1, n do
+    local x, y, p = cX[i], cY[i], 1
+    for j = 1, n do
+      if math.abs(cX[j] - x) <= tol and math.abs(cY[j] - y) <= tol then p = p * (1 - cW[j]) end
+    end
+    if not best or 1 - p > bestConf then best, bestConf = i, 1 - p end
+  end
+  if not best then return nil end
+  local x, y, xs, ys = cX[best], cY[best], {}, {}
+  for j = 1, n do
+    if math.abs(cX[j] - x) <= tol and math.abs(cY[j] - y) <= tol then xs[#xs + 1] = cX[j]; ys[#ys + 1] = cY[j] end
+  end
+  return { x = Median(xs), y = Median(ys), n = #xs, conf = bestConf, m = cM[best] or nil }
 end
 ns.TrustCluster = Cluster
 
@@ -412,9 +466,11 @@ end
 -- Passage : le groupe d'accord le plus crédible (à 3 unités près)
 function ns.NetPass(key)
   if not Enabled() then return nil end
-  local c = Cluster(Store().W[key], 3)
-  if not c or c.conf < USE then return nil end
-  return { x = c.x, y = c.y, m = c.m, n = c.n, conf = c.conf }
+  return Memo("W", key, function()
+    local c = Cluster(Store().W[key], 3)
+    if not c or c.conf < USE then return nil end
+    return { x = c.x, y = c.y, m = c.m, n = c.n, conf = c.conf }
+  end)
 end
 
 -- Raccourcis : temps et départ médians, si la confiance d'usage est atteinte
