@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.56"] = { title = "A player's contribution", notes = {
+    "Contribution integrated (issue #7): 581 record(s) added to the base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Thank you Gros Pépère!",
+  } },
   ["1.0.55"] = { title = "Fix: unknown zone", notes = {
     "A discovery in a zone missing from the base (a Forever-only zone…) caused the error \"Core.lua:1540: table index is nil\" on every update, and the addon stayed stuck in that zone. Fixed (thanks for the report, issue #6).",
   } },

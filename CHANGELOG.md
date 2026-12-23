@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.56 — Contribution d'un joueur (2026-12-23)
+
+- Contribution intégrée (issue #7) : 581 relevé(s) ajouté(s) à la base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Merci Gros Pépère !
+
 ## v1.0.55 — Correctif : zone inconnue (2026-12-23)
 
 - Une découverte dans une zone absente de la base (zone propre à Forever…) provoquait l'erreur « Core.lua:1540: table index is nil » à chaque mise à jour, et l'addon restait bloqué dans cette zone. Corrigé (merci pour le signalement, issue #6).

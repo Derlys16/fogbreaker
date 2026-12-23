@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.56", date = "2026-12-23", title = "Contribution d'un joueur",
+    notes = {
+      "Contribution intégrée (issue #7) : 581 relevé(s) ajouté(s) à la base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Merci Gros Pépère !",
+    },
+  },
+  {
     v = "1.0.55", date = "2026-12-23", title = "Correctif : zone inconnue",
     notes = {
       "Une découverte dans une zone absente de la base (zone propre à Forever…) provoquait l'erreur « Core.lua:1540: table index is nil » à chaque mise à jour, et l'addon restait bloqué dans cette zone. Corrigé (merci pour le signalement, issue #6).",

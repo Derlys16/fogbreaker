@@ -62,6 +62,8 @@ local TRANSPORTS = {
 -- Raccourcis connus d'avance (vérifiés par des joueurs) : à sens unique
 -- passages à pied relevés sur le terrain (premiers relevés de joueurs) : point de sortie d'une zone vers sa voisine
 local SEED_PASSES = {
+  ["Mulgore>Shen'dralas"] = { m = 1412, x = 34, y = 61 },
+  ["Shen'dralas>Mulgore"] = { m = 2652, x = 76, y = 23 },
   ["Badlands>Riverglades"] = { m = 1418, x = 55, y = 87 },
   ["Duskwood>Westfall"] = { m = 1431, x = 3, y = 28 },
   ["Hillsbrad Foothills>The Hinterlands"] = { m = 1424, x = 90, y = 26 },
