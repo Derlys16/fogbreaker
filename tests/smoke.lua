@@ -1533,6 +1533,15 @@ do
   check(ns.AllProgress() ~= a, "progression refaite après une découverte ou un relevé")
 end
 
+-- découverte dans une zone absente de la base : pas d'erreur (signalé dans l'issue #6)
+do
+  playerMap = 2; ppx, ppy = 0.40, 0.65; onTaxi, dead, inCombat = false, false, false
+  ns.TrailTick(); ns.ResetTrail(nil, "zone-a", 0, 400, 650)   -- un relevé d'abord : sinon, saut depuis le test précédent
+  for k = 0, 10 do clock = clock + 1; ppx = 0.40 + k * 0.01; ns.TrailTick() end
+  local ok, err = pcall(ns.CloseTrail, "zone-b", nil)
+  check(ok, "zone inconnue : la découverte se termine sans erreur" .. (ok and "" or (" (" .. tostring(err) .. ")")))
+end
+
 -- notes de version
 check(ns.CHANGELOG and #ns.CHANGELOG > 0, "notes de version chargées")
 print("SMOKE OK")

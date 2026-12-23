@@ -352,6 +352,7 @@ def main():
     ap.add_argument("--issue", type=int, default=0)
     ap.add_argument("--author", default="")
     ap.add_argument("--review", action="store_true", help="forcer la vérification à la main")
+    ap.add_argument("--owner", default="", help="propriétaire du dépôt : ses envois ne passent pas en vérification pour leur crédit")
     ap.add_argument("--out", default="result.json")
     a = ap.parse_args()
     body = Path(a.body).read_text(encoding="utf-8", errors="replace")[:200_000]
@@ -379,7 +380,8 @@ def main():
     who = (a.author or "?").lower()
     rep = rep_all.setdefault(who, {"ok": 0, "bad": 0})
     rep["bad"] += min(len(anomalies), MALUS_CAP)
-    if rep["bad"] > LOW_TRUST and rep["bad"] > rep["ok"]:
+    # le propriétaire du dépôt garde ses malus (statistiques) mais n'est jamais « peu fiable »
+    if who != (a.owner or "").lower() and rep["bad"] > LOW_TRUST and rep["bad"] > rep["ok"]:
         reasons.append(f"contributeur peu fiable ({rep['bad']} donnée(s) étrange(s) pour {rep['ok']} envoi(s) propre(s))")
     if a.review:
         reasons.append("plusieurs publications automatiques dans les dernières 24 h")

@@ -46,6 +46,9 @@ def main():
         # trop de données étranges : ses envois passent en vérification à la main
         r = run(tmp, signed("FOGBREAKER 1 CONTRIB v0\nL;990015|990016;Badlands;9;1\nL;990017|990018;Badlands;1.2;1"), "--author", "Troll")
         assert r["status"] == "review", r
+        # le propriétaire du dépôt n'est jamais mis en vérification pour son crédit
+        r = run(tmp, signed("FOGBREAKER 1 CONTRIB v0\nL;990019|990020;Badlands;9;1\nL;990021|990022;Badlands;1.2;1"), "--author", "Troll", "--owner", "troll")
+        assert r["status"] == "ok", r
         r = run(tmp, "FOGBREAKER 1 CONTRIB v0\nL;990013|990014;Badlands;1.2;1\n", "--author", "Ami")
         assert r["status"] == "ok" and r["notes"], "sans empreinte (ancienne version) : publié, avec une remarque"
         r = run(tmp, signed("FOGBREAKER 1 CONTRIB v0\nL;990009|990010;Badlands;1.2;1"), "--review")

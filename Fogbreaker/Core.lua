@@ -1534,7 +1534,9 @@ end
 -- À une découverte : clôt le trajet depuis la découverte précédente, s'il est propre
 function ns.CloseTrail(key, zone)
   local cont, wx, wy = PlayerWorld()
-  local ok = trail.key and not trail.invalid and trail.zone == zone and wx and trail.cont == cont
+  -- zone absente de la base (zone propre à Forever…) : pas de relief à retenir. Avant, la clé nil
+  -- faisait échouer la mise à jour à chaque fois, et l'addon restait bloqué dans la zone.
+  local ok = zone and trail.key and not trail.invalid and trail.zone == zone and wx and trail.cont == cont
   if ok then
     local straight = math.sqrt((wx - trail.wx) ^ 2 + (wy - trail.wy) ^ 2)
     local elapsed = NowT() - trail.t

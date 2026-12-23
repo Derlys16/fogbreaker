@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.55", date = "2026-12-23", title = "Correctif : zone inconnue",
+    notes = {
+      "Une découverte dans une zone absente de la base (zone propre à Forever…) provoquait l'erreur « Core.lua:1540: table index is nil » à chaque mise à jour, et l'addon restait bloqué dans cette zone. Corrigé (merci pour le signalement, issue #6).",
+    },
+  },
+  {
     v = "1.0.54", date = "2026-12-21", title = "Encore moins de calculs",
     notes = {
       "Données reçues des autres joueurs : les calculs lourds ne sont relancés que si le résultat change vraiment. Avant, une donnée déjà connue suffisait.",

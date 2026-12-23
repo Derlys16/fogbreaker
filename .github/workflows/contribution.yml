@@ -79,7 +79,7 @@ jobs:
           ISSUE: ${{ github.event.issue.number }}
           AUTHOR: ${{ github.event.issue.user.login }}
         run: |
-          python3 tools/integrate.py "$RUNNER_TEMP/body.txt" --issue "$ISSUE" --author "$AUTHOR" \
+          python3 tools/integrate.py "$RUNNER_TEMP/body.txt" --issue "$ISSUE" --author "$AUTHOR" --owner "${{ github.repository_owner }}" \
             ${{ steps.cap.outputs.review }} --out "$RUNNER_TEMP/result.json"
           cat "$RUNNER_TEMP/result.json"
           echo "status=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['status'])" "$RUNNER_TEMP/result.json")" >> "$GITHUB_OUTPUT"

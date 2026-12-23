@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.55"] = { title = "Fix: unknown zone", notes = {
+    "A discovery in a zone missing from the base (a Forever-only zone…) caused the error \"Core.lua:1540: table index is nil\" on every update, and the addon stayed stuck in that zone. Fixed (thanks for the report, issue #6).",
+  } },
   ["1.0.54"] = { title = "Even fewer calculations", notes = {
     "Data received from other players: heavy calculations only restart when the result really changes. Before, already known data was enough.",
     "Zone progress is kept as long as nothing changes (discovery, record, level, continent), instead of being recomputed every 3 seconds.",
