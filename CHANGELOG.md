@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.57 — Contribution d'un joueur (2026-12-24)
+
+- Contribution intégrée (issue #8) : 248 relevé(s) ajouté(s) à la base (Badlands, Darkshore, Deadwind Pass, Dun Morogh…). Merci Basir Perry !
+
 ## v1.0.56 — Contribution d'un joueur (2026-12-23)
 
 - Contribution intégrée (issue #7) : 581 relevé(s) ajouté(s) à la base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Merci Gros Pépère !

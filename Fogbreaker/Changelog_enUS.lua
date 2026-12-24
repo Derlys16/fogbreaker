@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.57"] = { title = "A player's contribution", notes = {
+    "Contribution integrated (issue #8): 248 record(s) added to the base (Badlands, Darkshore, Deadwind Pass, Dun Morogh…). Thank you Basir Perry!",
+  } },
   ["1.0.56"] = { title = "A player's contribution", notes = {
     "Contribution integrated (issue #7): 581 record(s) added to the base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Thank you Gros Pépère!",
   } },

@@ -23,17 +23,29 @@
       "last": "1.0.56"
     },
     "Basir Perry": {
-      "records": 15,
-      "zones": 5,
+      "records": 70,
+      "zones": 17,
       "zoneList": [
+        "Badlands",
         "Darkshore",
+        "Deadwind Pass",
+        "Dun Morogh",
+        "Duskwood",
+        "Elwynn Forest",
+        "Loch Modan",
         "Mount Hyjal",
         "Mulgore",
+        "Redridge Mountains",
+        "Riverglades",
+        "Silverpine Forest",
         "Teldrassil",
-        "The Barrens"
+        "The Barrens",
+        "Western Plaguelands",
+        "Westfall",
+        "Wetlands"
       ],
       "first": "1.0.52",
-      "last": "1.0.52"
+      "last": "1.0.57"
     }
   },
   "anonymous": {

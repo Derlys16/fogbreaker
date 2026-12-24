@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.57", date = "2026-12-24", title = "Contribution d'un joueur",
+    notes = {
+      "Contribution intégrée (issue #8) : 248 relevé(s) ajouté(s) à la base (Badlands, Darkshore, Deadwind Pass, Dun Morogh…). Merci Basir Perry !",
+    },
+  },
+  {
     v = "1.0.56", date = "2026-12-23", title = "Contribution d'un joueur",
     notes = {
       "Contribution intégrée (issue #7) : 581 relevé(s) ajouté(s) à la base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Merci Gros Pépère !",
