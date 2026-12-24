@@ -4,6 +4,13 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.57", date = "2026-12-24", title = "Contribution d'un joueur, triée à la main",
+    notes = {
+      "Contribution intégrée (issue #6) : 29 relevé(s) ajouté(s) à la base (Badlands, Dun Morogh, Duskwood, Elwynn Forest, Loch Modan, Redridge Mountains, Riverglades, Westfall). Merci Basir Perry !",
+      "14 mesures de relief faussées par le bug corrigé en 1.0.55 (déjà publiées en 1.0.56 via le partage entre joueurs) sont retirées de la base.",
+    },
+  },
+  {
     v = "1.0.56", date = "2026-12-23", title = "Contribution d'un joueur",
     notes = {
       "Contribution intégrée (issue #7) : 581 relevé(s) ajouté(s) à la base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Merci Gros Pépère !",

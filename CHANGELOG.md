@@ -1,5 +1,10 @@
 # Notes de version — Fogbreaker
 
+## v1.0.57 — Contribution d'un joueur, triée à la main (2026-12-24)
+
+- Contribution intégrée (issue #6) : 29 relevé(s) ajouté(s) à la base (Badlands, Dun Morogh, Duskwood, Elwynn Forest, Loch Modan, Redridge Mountains, Riverglades, Westfall). Merci Basir Perry !
+- 14 mesures de relief faussées par le bug corrigé en 1.0.55 (déjà publiées en 1.0.56 via le partage entre joueurs) sont retirées de la base.
+
 ## v1.0.56 — Contribution d'un joueur (2026-12-23)
 
 - Contribution intégrée (issue #7) : 581 relevé(s) ajouté(s) à la base (Alterac Mountains, Ashenvale, Badlands, Hillsbrad Foothills…). Merci Gros Pépère !
