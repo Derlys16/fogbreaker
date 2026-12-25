@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.58"] = { title = "A player's contribution", notes = {
+    "Contribution integrated (issue #9): 329 record(s) added to the base (Alterac Mountains, Arathi Highlands, Ashenvale, Azshara…). Thank you Marnak Ashenhide!",
+  } },
   ["1.0.57"] = { title = "A player's contribution, sorted by hand", notes = {
     "Contribution integrated (issue #6): 29 record(s) added to the base (Badlands, Dun Morogh, Duskwood, Elwynn Forest, Loch Modan, Redridge Mountains, Riverglades, Westfall). Thank you Basir Perry!",
     "14 terrain measurements distorted by the bug fixed in 1.0.55 (already released in 1.0.56 through sharing between players) are removed from the base.",

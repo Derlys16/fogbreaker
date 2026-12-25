@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.58 — Contribution d'un joueur (2026-12-25)
+
+- Contribution intégrée (issue #9) : 329 relevé(s) ajouté(s) à la base (Alterac Mountains, Arathi Highlands, Ashenvale, Azshara…). Merci Marnak Ashenhide !
+
 ## v1.0.57 — Contribution d'un joueur, triée à la main (2026-12-24)
 
 - Contribution intégrée (issue #6) : 29 relevé(s) ajouté(s) à la base (Badlands, Dun Morogh, Duskwood, Elwynn Forest, Loch Modan, Redridge Mountains, Riverglades, Westfall). Merci Basir Perry !

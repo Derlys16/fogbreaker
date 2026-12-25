@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.58", date = "2026-12-25", title = "Contribution d'un joueur",
+    notes = {
+      "Contribution intégrée (issue #9) : 329 relevé(s) ajouté(s) à la base (Alterac Mountains, Arathi Highlands, Ashenvale, Azshara…). Merci Marnak Ashenhide !",
+    },
+  },
+  {
     v = "1.0.57", date = "2026-12-24", title = "Contribution d'un joueur, triée à la main",
     notes = {
       "Contribution intégrée (issue #6) : 29 relevé(s) ajouté(s) à la base (Badlands, Dun Morogh, Duskwood, Elwynn Forest, Loch Modan, Redridge Mountains, Riverglades, Westfall). Merci Basir Perry !",

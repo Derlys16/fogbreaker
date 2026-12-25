@@ -68,6 +68,9 @@ end
 -- Dangers connus d'avance (relevés envoyés par les joueurs) : [carte][case] = { morts, combats, niveau }
 -- (liste à plat { carte, case, morts, combats, niveau } : tools/integrate.py y ajoute des lignes)
 local SEED_DANGER_LIST = {
+  { 1430, 1132, 1, 0, 60 },
+  { 1444, 1155, 1, 0, 60 },
+  { 1444, 1471, 1, 0, 59 },
   { 1413, 1241, 1, 0, 23 },
   { 1413, 1462, 1, 0, 20 },
   { 1424, 1132, 1, 0, 28 },
