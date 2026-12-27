@@ -1051,18 +1051,20 @@ end
 
 ---------------------------------------------------------------- vue « Persos »
 local charPool = {}
-local CROW_H = 28
+local CROW_H = 30
 local function NewCharRow()
   local r = CreateFrame("Frame", nil, aContent)
   r:SetHeight(CROW_H)
   local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
   r:EnableMouse(true)
   r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  r.name:SetPoint("TOPLEFT", 4, -2); r.name:SetPoint("RIGHT", -150, 0); r.name:SetJustifyH("LEFT")
+  r.name:SetPoint("TOPLEFT", 4, -2); r.name:SetPoint("RIGHT", -124, 0); r.name:SetJustifyH("LEFT")
+  r.name:SetWordWrap(false)   -- une seule ligne : coupée par « … » plutôt que de déborder sur la suivante
   r.sub = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  r.sub:SetPoint("BOTTOMLEFT", 4, 2); r.sub:SetPoint("RIGHT", -150, 0); r.sub:SetJustifyH("LEFT")
+  r.sub:SetPoint("BOTTOMLEFT", 4, 2); r.sub:SetPoint("RIGHT", -124, 0); r.sub:SetJustifyH("LEFT")
+  r.sub:SetWordWrap(false)
   r.right = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  r.right:SetPoint("RIGHT", -4, 0); r.right:SetWidth(146); r.right:SetJustifyH("RIGHT")
+  r.right:SetPoint("RIGHT", -4, 0); r.right:SetWidth(120); r.right:SetJustifyH("RIGHT")
   return r
 end
 

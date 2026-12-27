@@ -4,6 +4,12 @@
 local _, ns = ...
 ns.CHANGELOG = {
   {
+    v = "1.0.59", date = "2026-12-27", title = "Vue Persos lisible",
+    notes = {
+      "Vue Persos : la ligne sous le nom de chaque personnage (niveau, vols connus, dernière connexion) ne déborde plus sur le nom. Un texte trop long est coupé par « … ».",
+    },
+  },
+  {
     v = "1.0.58", date = "2026-12-25", title = "Contribution d'un joueur",
     notes = {
       "Contribution intégrée (issue #9) : 329 relevé(s) ajouté(s) à la base (Alterac Mountains, Arathi Highlands, Ashenvale, Azshara…). Merci Marnak Ashenhide !",

@@ -1,5 +1,9 @@
 # Notes de version — Fogbreaker
 
+## v1.0.59 — Vue Persos lisible (2026-12-27)
+
+- Vue Persos : la ligne sous le nom de chaque personnage (niveau, vols connus, dernière connexion) ne déborde plus sur le nom. Un texte trop long est coupé par « … ».
+
 ## v1.0.58 — Contribution d'un joueur (2026-12-25)
 
 - Contribution intégrée (issue #9) : 329 relevé(s) ajouté(s) à la base (Alterac Mountains, Arathi Highlands, Ashenvale, Azshara…). Merci Marnak Ashenhide !

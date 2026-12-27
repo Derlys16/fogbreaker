@@ -1,6 +1,9 @@
 -- Fogbreaker - patch notes in English (one entry per version of Changelog.lua; checked by the build)
 local _, ns = ...
 ns.CHANGELOG_EN = {
+  ["1.0.59"] = { title = "Readable Characters view", notes = {
+    "Characters view: the line under each character's name (level, known flight paths, last login) no longer overlaps the name. Text that is too long is cut with “…”.",
+  } },
   ["1.0.58"] = { title = "A player's contribution", notes = {
     "Contribution integrated (issue #9): 329 record(s) added to the base (Alterac Mountains, Arathi Highlands, Ashenvale, Azshara…). Thank you Marnak Ashenhide!",
   } },
