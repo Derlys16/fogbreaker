@@ -1,8 +1,10 @@
 # Fogbreaker
 
-*Exploration Legacy route planner for WoW Forever.*
+*Exploration guide and GPS for WoW Forever: unexplored zones and subzones, fastest route, flight paths, arrow and map path.*
 
-**Finish the exploration Legacy challenge of WoW Forever as fast as possible.**
+**Finish the exploration Legacy challenge (Explore Azeroth) of WoW Forever as fast as possible.**
+Looking for an exploration addon, an explorer achievement helper or a GPS to find your unexplored areas? That is what Fogbreaker does, from your first missing subzone to the last one.
+
 One Legacy point for exploring all 43 zones of Azeroth (23 in the Eastern Kingdoms, 20 in Kalimdor). Fogbreaker tells you which subzones you're missing, in which order to visit them, and how to get there: on foot, by flight path, boat, zeppelin or tram — for your faction, at your speed.
 
 ## What it does
@@ -13,7 +15,7 @@ One Legacy point for exploring all 43 zones of Azeroth (23 in the Eastern Kingdo
 - **Built-in arrow** (distance, time left), **numbered route on the world map**, or TomTom waypoints if you use it.
 - **Flight paths** of your faction: which ones you're missing, shown on the world map, and in-zone flight shortcuts when they save time.
 - **Learns the real ground**: paths you actually walk, detours around mountains, the exact spot where each subzone triggers, passes between zones, places where players die. Routes get better the more people play.
-- **Your characters at a glance**: progress per character (exploration counts per character), and which one is closest to the Legacy point. What you learn on one character helps all your alts.
+- **Your characters at a glance**: exploration counts for the whole account, so Fogbreaker tells you which of your characters would finish the challenge fastest (level, known flight paths, speed, last position), and which zones are still too high for each one. What you learn on one character helps all your alts.
 - **Travel journal look**: aged page, leather tabs, gold ornaments, and a matching compact frame to keep your next steps in view.
 - **Zone recaps** and time estimates calibrated on your own pace.
 - Right-click a subzone to make it your next stop. ON/OFF switch to hide everything from the map.
@@ -33,7 +35,7 @@ Automatic sharing helps the players you meet on your realm. Your **Contribute** 
 
 In game: *Data* tab → **Contribute**, or `/fog contribute`. Tick *Credit me as* in that window to be thanked by name (unticked, you stay anonymous).
 
-**Thanks to the contributors:** Gros Pépère
+**Thanks to the contributors:** Gros Pépère, Basir Perry
 
 ## Commands
 
@@ -50,7 +52,9 @@ World of Warcraft is a trademark of Blizzard Entertainment; this addon is not af
 
 ## Français
 
-**Termine le défi d'Héritage d'exploration de WoW Forever au plus vite.**
+**Termine le défi d'Héritage d'exploration (Explorer Azeroth) de WoW Forever au plus vite.**
+Tu cherches un addon d'exploration, une aide pour le haut fait d'explorateur ou un GPS pour trouver les zones qu'il te manque ? C'est ce que fait Fogbreaker, de la première sous-zone manquante à la dernière.
+
 Un point d'Héritage pour explorer les 43 zones d'Azeroth (23 dans les Royaumes de l'Est, 20 à Kalimdor). Fogbreaker te dit quelles sous-zones il te manque, dans quel ordre les faire et comment t'y rendre : à pied, en vol, en bateau, en zeppelin ou en tram, selon ta faction et ta vitesse.
 
 - **Trajet optimisé dans chaque zone** : étapes numérotées selon les distances réelles, le relief et les endroits dangereux, avec distance et temps.
@@ -59,7 +63,7 @@ Un point d'Héritage pour explorer les 43 zones d'Azeroth (23 dans les Royaumes 
 - **Flèche intégrée**, trajet numéroté sur la carte du monde, ou marqueurs TomTom.
 - **Points de vol** de ta faction affichés sur la carte, et raccourcis en vol quand ils font gagner du temps.
 - **Apprend le vrai terrain** : chemins parcourus, détours, points de déclenchement exacts, passages entre zones, endroits dangereux.
-- **Tes personnages** : la progression de chacun, et lequel est le plus proche du point d'Héritage. Ce que tu apprends sur l'un sert à tous tes rerolls.
+- **Tes personnages** : l'exploration compte pour tout le compte, donc Fogbreaker te dit avec lequel de tes personnages finir le plus vite (niveau, vols connus, vitesse, dernière position), et quelles zones sont encore trop hautes pour chacun. Ce que tu apprends sur l'un sert à tous tes rerolls.
 - **Style carnet de voyage**, avec un cadre réduit assorti pour garder tes prochaines étapes sous les yeux.
 - Bilans de zone et estimations calibrées sur ton rythme.
 - Commandes : `/fog`, en français ou en anglais (ex. `/fog suite` ou `/fog next`).
@@ -68,4 +72,4 @@ Un point d'Héritage pour explorer les 43 zones d'Azeroth (23 dans les Royaumes 
 
 **Contribue à la base.** Le partage automatique aide les joueurs que tu croises. Le bouton **Contribuer** (onglet *Données*, ou `/fog contribuer`) rassemble seulement ce que la base de l'addon n'a pas encore, et le nombre affiché te dit ce que tu apporterais. Colle-le sur GitHub (*Issues → Partager mes relevés*) : il entre dans la prochaine version, **pour tous les joueurs dès l'installation, sur tous les royaumes et dans les deux factions**. Coche *Me remercier sous le nom* dans cette fenêtre pour être cité (décoché, tu restes anonyme).
 
-**Merci aux contributeurs :** Gros Pépère
+**Merci aux contributeurs :** Gros Pépère, Basir Perry
